@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+:root {
+  font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+  background: #090d16;
+}
+
+main {
+  background: radial-gradient(ellipse at 50% 42%, #11282f 0%, #0b1422 42%, transparent 76%);
+}
+
+.orbits {
+  position: absolute;
+  z-index: -1;
+  width: clamp(20rem, 65vmin, 34rem);
+  aspect-ratio: 1;
+  border: 1px solid rgb(153 246 228 / 10%);
+  border-radius: 50%;
+  outline: 1px solid rgb(153 246 228 / 5%);
+  outline-offset: 8vmin;
+}
+
+.orbits::before,
+.orbits::after {
+  content: "";
+  position: absolute;
+  width: 6px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #99f6e4;
+  box-shadow: 0 0 12px #5eead4;
+}
+
+.orbits::before {
+  top: 20%;
+  left: 90%;
+  translate: -50% -50%;
+}
+
+.orbits::after {
+  bottom: 20%;
+  right: 90%;
+  translate: 50% 50%;
+  opacity: 0.45;
+}
