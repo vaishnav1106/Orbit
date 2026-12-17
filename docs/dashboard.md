@@ -1,0 +1,65 @@
+# Dashboard design and verification
+
+## Component boundaries
+
+All UI paths below are relative to `src/renderer/src/`.
+
+| Path | Responsibility |
+| --- | --- |
+| `layout/navigation.ts` | Single list of destinations and icons for the sidebar and palette |
+| `layout/AppLayout.tsx` | Active page, sidebar state, Ctrl+K and scrolling |
+| `layout/CommandPalette.tsx` | Search, keyboard selection and navigation in a native modal dialog |
+| `components/` | Card, badge, buttons, slider, progress bar and dialog primitives |
+| `dashboard/` | Six Home widgets, countdown hook and responsive grid |
+| `store/tasks.ts` | Shared task list, validated storage reads and write failure handling |
+| `assets/` | Local SVG landscape and preview album art |
+
+React Activity preserves dashboard state while another page is visible. It pauses
+the hidden widgets' effects. The focus timer keeps a deadline and recalculates the
+remaining time when Home becomes visible again. The clock refreshes on minute
+boundaries and visibility changes. Playback is a silent preview and pauses away
+from Home.
+
+The task store saves `id`, `title` and `done` under `orbit.tasks.v1` in localStorage.
+Home, Tasks and the focus selector share this store. The selector offers incomplete
+tasks and falls back to Deep work when a selected task is completed or removed.
+If storage is unavailable, the UI warns that changes might be lost.
+
+## Design system
+
+`styles.css` defines CSS variables with Tailwind's `@theme static`. Use utilities
+such as `bg-card`, `text-secondary`, `border-line` and `rounded-card` in components.
+Layout and dashboard styles use the same tokens. The system font stack starts
+with Segoe UI Variable and Segoe UI. Cards have a 12 px radius. Hover transitions
+respect reduced motion and interactive controls have keyboard focus indicators.
+
+The Electron window requests 1280 × 800 and uses the native title bar. The sidebar
+collapses automatically at 1100 px or less. Container queries measure the actual
+width inside the scrollable main area, so opening the sidebar can also reflow
+cards. At 840 px and above, media, quick controls and system health sit in one
+row. Narrower layouts use two columns, then one below 660 px.
+
+## Electron boundaries
+
+The main process owns the window and denies permission requests, redirects and
+pop-ups. Context isolation and sandboxing are enabled. Node integration is off.
+The preload exposes only `window.orbit.getVersion()`. The handler checks the
+sender's window, frame and URL. The renderer uses no new IPC channels. The
+development server binds to loopback. Production loads bundled files and the
+content security policy blocks network connections.
+
+## Manual verification
+
+1. Run `npm run typecheck` and `npm run build`. Check both `npm run dev` and
+   `npm run preview`. Use the same mode and origin when checking persistence.
+2. Resize to 1280 × 800 and 1024 × 640. Toggle the sidebar and verify vertical
+   scrolling, no horizontal overflow, readable labels and visible keyboard focus.
+3. Open all destinations. Open Ctrl+K, filter pages, use the arrow keys and
+   Enter, then reopen it and dismiss with Escape. Try an unmatched query.
+4. Add tasks with Enter and the plus button. Toggle completion, check progress
+   and verify the same tasks on the Tasks page. Relaunch and delete a test task.
+5. Assign a task to a focus session. Check the 45-minute default, edit it to one
+   minute, start, pause, resume, switch pages and return. Check completion at
+   zero and reset. Try an invalid duration.
+6. Check play, pause, track changes and both sliders. Verify that the previews
+   and demo readings are labeled and that the microphone is unavailable.

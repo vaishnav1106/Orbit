@@ -1,46 +1,171 @@
 @import "tailwindcss";
+@import "./layout/shell.css";
+@import "./dashboard/dashboard.css";
 
-:root {
-  font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
-  color-scheme: dark;
-  background: #090d16;
+@theme static {
+  --color-base-bg: #0c1017;
+  --color-sidebar: #0f131c;
+  --color-card: #171d29;
+  --color-hover: #20283a;
+  --color-line: #272e3b;
+  --color-accent: #8b9dff;
+  --color-primary: #f4f6ff;
+  --color-secondary: #a1aaba;
+  --color-muted: #8490a6;
+  --color-success: #65cba3;
+  --color-warning: #f5b971;
+  --color-error: #f87171;
+  --radius-card: 12px;
+  --font-sans: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
 }
 
-main {
-  background: radial-gradient(ellipse at 50% 42%, #11282f 0%, #0b1422 42%, transparent 76%);
+@layer base {
+  :root {
+    color-scheme: dark;
+    font-family: var(--font-sans);
+    font-size: 16px;
+    color: var(--color-primary);
+    background: var(--color-base-bg);
+    --track: #30394c;
+    --accent-soft: color-mix(in srgb, var(--color-accent) 14%, transparent);
+    --gutter: clamp(16px, 2vw, 28px);
+    --gap: 18px;
+    --bar: 68px;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #394357 transparent;
+  }
+  body {
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  button, select, input[type="checkbox"], input[type="range"] {
+    cursor: pointer;
+  }
+  button:disabled, [aria-disabled="true"] {
+    cursor: not-allowed;
+    color: var(--color-muted);
+  }
+  button {
+    transition: background-color 140ms, color 140ms, border-color 140ms;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  input::placeholder {
+    color: var(--color-muted);
+  }
+  option {
+    background: var(--color-card);
+  }
+  .lucide {
+    stroke-width: 1.8;
+    flex-shrink: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
 }
 
-.orbits {
-  position: absolute;
-  z-index: -1;
-  width: clamp(20rem, 65vmin, 34rem);
-  aspect-ratio: 1;
-  border: 1px solid rgb(153 246 228 / 10%);
-  border-radius: 50%;
-  outline: 1px solid rgb(153 246 228 / 5%);
-  outline-offset: 8vmin;
-}
-
-.orbits::before,
-.orbits::after {
-  content: "";
-  position: absolute;
-  width: 6px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: #99f6e4;
-  box-shadow: 0 0 12px #5eead4;
-}
-
-.orbits::before {
-  top: 20%;
-  left: 90%;
-  translate: -50% -50%;
-}
-
-.orbits::after {
-  bottom: 20%;
-  right: 90%;
-  translate: 50% 50%;
-  opacity: 0.45;
+@layer components {
+  .icon-button, .primary-button, .secondary-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 36px;
+    border-radius: 8px;
+    font-weight: 600;
+  }
+  .icon-button {
+    width: 36px;
+    flex-shrink: 0;
+    color: var(--color-secondary);
+  }
+  .icon-button:enabled:not([aria-disabled="true"]):hover,
+  .secondary-button:hover {
+    color: var(--color-primary);
+    background-color: var(--color-hover);
+  }
+  .primary-button, .secondary-button {
+    padding-inline: 16px;
+  }
+  .primary-button {
+    color: var(--color-base-bg);
+    background: var(--color-accent);
+  }
+  .primary-button:hover {
+    background: #a4b2ff;
+  }
+  .modal {
+    margin: auto;
+    width: min(460px, 90vw);
+    background: var(--color-card);
+    color: var(--color-primary);
+    border-radius: var(--radius-card);
+    border: 1px solid var(--track);
+    box-shadow: 0 16px 60px #0006;
+  }
+  .modal::backdrop {
+    background: #03060caa;
+  }
+  .modal [role="combobox"]:focus-visible {
+    outline: none;
+  }
+  .modal:has([role="combobox"]:focus-visible) {
+    border-color: var(--color-accent);
+  }
+  .progress-bar {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    height: 5px;
+    appearance: none;
+    color: var(--color-accent);
+    overflow: hidden;
+    border-radius: 999px;
+  }
+  .progress-bar::-webkit-progress-bar {
+    background: var(--track);
+  }
+  .progress-bar::-webkit-progress-value {
+    background: currentColor;
+    border-radius: 999px;
+  }
+  .slider {
+    display: grid;
+    gap: 7px;
+    isolation: isolate;
+  }
+  .slider input {
+    appearance: none;
+    width: 100%;
+    height: 18px;
+    background: linear-gradient(var(--color-accent), var(--color-accent)) left center no-repeat;
+    position: relative;
+  }
+  .slider input::before {
+    content: "";
+    position: absolute;
+    inset: calc(50% - 2.5px) 0;
+    background: var(--track);
+    border-radius: 99px;
+    z-index: -1;
+  }
+  .slider input::-webkit-slider-thumb {
+    appearance: none;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: var(--color-accent);
+    box-shadow: 0 0 0 2px var(--color-card);
+  }
+  .slider input:hover::-webkit-slider-thumb {
+    box-shadow: 0 0 0 4px var(--accent-soft);
+  }
 }

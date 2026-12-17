@@ -1,0 +1,234 @@
+@layer components {
+  .dashboard {
+    --row-height: clamp(214px, 28vh, 240px);
+    --clock-height: calc(100dvh - var(--bar) - 2 * (var(--gutter) + var(--gap) + var(--row-height)));
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: var(--gap);
+    align-items: start;
+  }
+  .clock-widget {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: start;
+    height: clamp(160px, var(--clock-height), 235px);
+    border-radius: var(--radius-card);
+    overflow: hidden;
+    padding-inline: clamp(22px, 3.3cqw, 50px);
+    background: #1d2544 url("../assets/horizon.svg") center 65% / cover no-repeat;
+    box-shadow: inset 0 0 0 1px #ffffff12;
+  }
+  .clock-widget h2 {
+    font-size: 16px;
+  }
+  .clock-widget p {
+    color: #d3d9ed;
+  }
+  .clock-time {
+    font-size: clamp(42px, 5.2cqw, 56px);
+    font-weight: 550;
+    letter-spacing: -0.035em;
+    line-height: 1.15;
+    margin-block: 5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .clock-time span {
+    display: inline-block;
+    margin-left: 9px;
+    font-size: 19px;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+  .widget {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    padding: 18px 20px;
+    border-radius: var(--radius-card);
+    background: var(--color-card);
+    border: 1px solid var(--color-line);
+  }
+  .dashboard .widget {
+    grid-column: span 2;
+    min-height: var(--row-height);
+  }
+  .dashboard :is(.focus-widget, .tasks-widget) { grid-column: span 3; }
+  .widget h2 { font-size: 15px; }
+  .badge {
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 16px;
+    color: #b0bbd1;
+    background: #242d40;
+    border-radius: 6px;
+    cursor: help;
+  }
+  .media-content, .health-metrics {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+  .media-content {
+    justify-content: space-between;
+    padding-top: 16px;
+    gap: 8px;
+  }
+  .album-art {
+    width: 52px;
+    height: 52px;
+    border-radius: 8px;
+  }
+  .transport {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+  }
+  .transport .icon-button { height: 34px; width: 34px; color: var(--color-primary); }
+  .transport .play-button {
+    background: var(--color-accent);
+    color: var(--color-base-bg);
+    border-radius: 50%;
+  }
+  .transport .play-button:enabled:not([aria-disabled="true"]):hover {
+    background: #a4b2ff;
+    color: var(--color-base-bg);
+  }
+  .transport svg, .focus-content button.primary-button svg { fill: currentColor; }
+  .transport .lucide-play { margin-left: 2px; }
+  .health-metrics { justify-content: space-around; padding-top: 12px; }
+  .health-reading {
+    display: grid;
+    grid-template-columns: 17px 54px 1fr 34px;
+    gap: 10px;
+    align-items: center;
+  }
+  .edit-duration {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-radius: 6px;
+    font-size: 13px;
+    color: var(--color-secondary);
+    padding: 5px 7px;
+    margin: -5px -7px;
+  }
+  .edit-duration:hover { background: var(--color-hover); color: var(--color-primary); }
+  .focus-content {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 35% 1fr;
+    align-items: center;
+    justify-content: space-evenly;
+    padding: 14px 4% 0;
+    gap: 10%;
+  }
+  .timer-dial {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    justify-self: center;
+    flex-direction: column;
+    aspect-ratio: 1;
+    width: min(100%, 134px);
+    container-type: inline-size;
+  }
+  .timer-dial svg {
+    position: absolute;
+    inset: 0;
+    transform: rotate(-90deg);
+    stroke-width: 5px;
+    fill: transparent;
+  }
+  .timer-dial time {
+    font-size: 20cqw;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .focus-content .reset-button {
+    background-color: var(--color-hover);
+    border: 1px solid var(--track);
+    color: var(--color-primary);
+  }
+  .focus-content .reset-button:hover { border-color: var(--color-muted); }
+  .empty-tasks {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 90px;
+    flex: 1;
+    color: var(--color-muted);
+  }
+  .task-list { flex: 1; padding-block: 5px; }
+  .task-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .task-row input {
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 5px;
+    border: 1.5px solid var(--color-muted);
+  }
+  .task-row input:checked {
+    border-color: var(--color-success);
+    background: var(--color-success);
+  }
+  .task-row .icon-button { width: 28px; height: 28px; color: var(--color-muted); }
+  .task-row .icon-button:enabled:not([aria-disabled="true"]):hover { color: var(--color-error); }
+  .task-form {
+    display: flex;
+    border: 1px solid #303a4e;
+    background: var(--color-sidebar);
+    border-radius: 8px;
+  }
+  .task-form:focus-within { border-color: var(--color-accent); }
+  .task-form input:focus-visible { outline: none; }
+  .task-form .icon-button:enabled { color: var(--color-accent); }
+
+  @container (width < 950px) {
+    .widget { padding-inline: 15px; }
+    .badge { padding-inline: 6px; }
+    .health-reading { gap: 7px; }
+    .focus-content { padding-inline: 0; }
+  }
+  @media (max-height: 680px) {
+    @container (width >= 840px) {
+      .dashboard { --row-height: 180px; }
+      .clock-widget { height: clamp(124px, var(--clock-height), 170px); }
+      .clock-time { font-size: 40px; margin-block: 2px; }
+      .widget { padding-block: 12px; }
+      .media-content { padding-top: 8px; gap: 6px; }
+      .album-art { width: 44px; height: 44px; }
+      .focus-content { padding-top: 8px; }
+      .timer-dial { max-width: 120px; }
+      .empty-tasks { min-height: 64px; }
+      .health-metrics { padding-top: 6px; }
+    }
+  }
+  @container (width < 840px) {
+    .dashboard .widget { grid-column: span 3; }
+    .dashboard .tasks-widget { grid-column: 1 / -1; }
+    .focus-content { gap: 5%; }
+    .clock-widget { height: 164px; }
+  }
+  @container (width < 660px) {
+    .dashboard .widget { grid-column: 1 / -1; }
+    .clock-widget { background-position: 39% center; }
+    .focus-content { grid-template-columns: minmax(110px, 35%) minmax(0, 1fr); }
+  }
+  @container (width < 330px) {
+    .focus-content { grid-template-columns: 1fr; gap: 16px; }
+    .widget > header { flex-wrap: wrap; }
+    .clock-widget { padding-inline: 14px; }
+  }
+}

@@ -19,11 +19,11 @@ async function createWindow(): Promise<void> {
   const rendererUrl = getRendererUrl()
   const window = new BrowserWindow({
     title: 'ORBIT Control Center',
-    width: 960,
-    height: 640,
+    width: 1280,
+    height: 800,
     minWidth: 460,
     minHeight: 380,
-    backgroundColor: '#090d16',
+    backgroundColor: '#0C1017',
     show: false,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),

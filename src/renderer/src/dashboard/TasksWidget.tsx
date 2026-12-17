@@ -1,0 +1,80 @@
+import { useRef, useState } from 'react'
+import { Check, ListChecks, Plus, Trash2 } from 'lucide-react'
+import { IconButton } from '../components/IconButton'
+import { ProgressBar } from '../components/ProgressBar'
+import { WidgetCard } from '../components/WidgetCard'
+import { useTasks } from '../store/tasks'
+
+function AddTask() {
+  const [title, setTitle] = useState('')
+  const add = useTasks((state) => state.add)
+  const input = useRef<HTMLInputElement>(null)
+
+  return (
+    <form
+      className="task-form"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (!title.trim()) return
+        add(title)
+        setTitle('')
+        input.current?.focus()
+      }}
+    >
+      <input
+        ref={input}
+        aria-label="New task"
+        className="min-w-0 flex-1 px-3"
+        type="text"
+        placeholder="Add a task..."
+        maxLength={180}
+        value={title}
+        onChange={(event) => setTitle(event.target.value)}
+      />
+      <IconButton type="submit" icon={Plus} label="Add task" disabled={!title.trim()} />
+    </form>
+  )
+}
+
+export function TasksWidget() {
+  const { tasks, toggle, remove, storageError } = useTasks()
+  const completed = tasks.filter((task) => task.done).length
+
+  return (
+    <WidgetCard
+      title="Today’s tasks"
+      icon={ListChecks}
+      className="tasks-widget"
+      action={
+        <span className="text-[13px] text-secondary tabular-nums" aria-live="polite">
+          {completed} of {tasks.length} done
+        </span>
+      }
+    >
+      <ProgressBar label="Task completion" max={tasks.length || 1} value={completed} className="mt-3 text-success" />
+      {storageError && <p role="alert" className="mt-3 text-warning">Local storage unavailable. Changes may be lost.</p>}
+      {tasks.length > 0 ? (
+        <ul className="task-list">
+          {tasks.map((task) => (
+            <li key={task.id} className="task-row">
+              <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-2">
+                <span className="relative grid shrink-0 place-items-center">
+                  <input type="checkbox" checked={task.done} onChange={() => toggle(task.id)} />
+                  {task.done && <Check size={13} strokeWidth={3} aria-hidden="true" className="pointer-events-none absolute text-base-bg" />}
+                </span>
+                <span className={`wrap-anywhere ${task.done ? 'text-muted line-through' : ''}`}>{task.title}</span>
+              </label>
+              <IconButton icon={Trash2} label={`Delete ${task.title}`} size={15} onClick={() => remove(task.id)} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="empty-tasks">
+          <ListChecks size={24} aria-hidden="true" />
+          <span>No tasks yet</span>
+        </div>
+      )}
+      <AddTask />
+    </WidgetCard>
+  )
+}
