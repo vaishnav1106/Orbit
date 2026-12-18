@@ -1,6 +1,15 @@
 import type { PowerAction, PowerResult, SystemSnapshot } from './system'
+import type { Command, Result, NoteOutput, Workspace } from './productivity'
+
+export interface DueUpdate {
+  workspace: Workspace
+  notices: { title: string; body: string }[]
+}
 
 export const channels = {
+  productivity: 'orbit:productivity',
+  noteOutput: 'orbit:note-output',
+  due: 'orbit:due',
   version: 'orbit:get-version',
   read: 'orbit:system-read',
   update: 'orbit:system-update',
@@ -11,6 +20,9 @@ export const channels = {
 } as const
 
 export interface OrbitApi {
+  productivity(command: Command): Promise<Result>
+  noteOutput(request: NoteOutput): Promise<boolean>
+  onDue(callback: (update: DueUpdate) => void): () => void
   getVersion(): Promise<string>
   getSystem(): Promise<SystemSnapshot>
   onSystem(callback: (state: SystemSnapshot) => void): () => void

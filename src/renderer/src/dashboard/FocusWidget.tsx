@@ -3,7 +3,8 @@ import { ChevronDown, Pause, Pencil, Play, RotateCcw, Timer } from 'lucide-react
 import { Dialog } from '../components/Dialog'
 import { IconButton } from '../components/IconButton'
 import { WidgetCard } from '../components/WidgetCard'
-import { useTasks } from '../store/tasks'
+import { run, useWorkspace } from '../store/tasks'
+import { isBreak } from '../../../shared/productivity'
 import { useCountdown } from './useCountdown'
 
 interface DurationEditorProps {
@@ -29,7 +30,7 @@ function DurationEditor({ minutes, onSave, onClose }: DurationEditorProps) {
           Minutes
           <input className="rounded-lg border border-line bg-base-bg px-3 py-2" type="number" name="minutes"
             min={1} max={180} step={1} defaultValue={minutes} required />
-          <span className="text-[13px] text-secondary">Choose 1–180 minutes. Changing the duration resets the session.</span>
+          <span className="text-[13px] text-secondary">Choose 1–180 minutes for this mode.</span>
         </label>
         <div className="flex justify-end gap-2">
           <button type="button" className="secondary-button" onClick={onClose}>Cancel</button>
@@ -41,10 +42,12 @@ function DurationEditor({ minutes, onSave, onClose }: DurationEditorProps) {
 }
 
 const TaskChoice = memo(function TaskChoice() {
-  const tasks = useTasks((state) => state.tasks)
-  const [id, setId] = useState('')
-  const available = tasks.filter((task) => !task.done)
+  const tasks = useWorkspace(s => s.tasks)
+  const timer = useWorkspace(s => s.timer)
+  const id = timer.taskId
+  const available = tasks.filter(task => task.id === id || (!task.archived && task.status !== 'Completed'))
   const selected = available.find((task) => task.id === id)
+  if (isBreak(timer.mode)) return <span className="text-secondary">{timer.mode}</span>
 
   return (
     <label className="grid min-w-0 gap-1">
@@ -53,10 +56,11 @@ const TaskChoice = memo(function TaskChoice() {
         <select
           className="w-full cursor-pointer appearance-none truncate pr-5 font-medium"
           value={selected?.id ?? ''}
-          onChange={(event) => setId(event.target.value)}
+          disabled={timer.since !== null || !!timer.elapsed}
+          onChange={event => void run({ type: 'configure', mode: timer.mode, minutes: timer.durations[timer.mode], taskId: event.target.value })}
           title={selected?.title ?? 'Deep work'}
         >
-          <option value="">Deep work</option>
+          <option value="">{timer.mode}</option>
           {available.map((task) => <option key={task.id} value={task.id}>{task.title}</option>)}
         </select>
         <ChevronDown className="pointer-events-none absolute right-0 text-muted" size={16} aria-hidden="true" />
@@ -67,7 +71,7 @@ const TaskChoice = memo(function TaskChoice() {
 
 export function FocusWidget() {
   const [editing, setEditing] = useState(false)
-  const { minutes, seconds, running, paused, toggle, reset } = useCountdown()
+  const { minutes, seconds, running, paused, toggle, reset, changeDuration, mode } = useCountdown()
   const total = minutes * 60
   const time = [Math.floor(seconds / 60), seconds % 60].map((n) => String(n).padStart(2, '0')).join(':')
   const label = running ? 'Pause' : paused ? 'Resume' : 'Start'
@@ -78,7 +82,7 @@ export function FocusWidget() {
       title="Focus session"
       icon={Timer}
       action={
-        <button className="edit-duration" aria-label="Edit focus duration" title="Edit focus duration"
+        <button className="edit-duration" disabled={running || paused} aria-label="Edit focus duration" title="Edit focus duration"
           onClick={() => setEditing(true)}>
           {minutes} min <Pencil size={13} aria-hidden="true" />
         </button>
@@ -93,7 +97,7 @@ export function FocusWidget() {
           </svg>
           <time role="timer" aria-label={`${time} remaining`}>{time}</time>
           <span role="status" className="text-xs text-secondary">
-            {seconds === 0 ? 'Complete' : running ? 'Focusing' : paused ? 'Paused' : 'Ready'}
+            {seconds === 0 ? 'Complete' : running ? isBreak(mode) ? 'Resting' : 'Focusing' : paused ? 'Paused' : 'Ready'}
           </span>
         </div>
         <div className="grid min-w-0 gap-5">
@@ -107,7 +111,7 @@ export function FocusWidget() {
           </div>
         </div>
       </div>
-      {editing && <DurationEditor minutes={minutes} onSave={reset} onClose={() => setEditing(false)} />}
+      {editing && <DurationEditor minutes={minutes} onSave={changeDuration} onClose={() => setEditing(false)} />}
     </WidgetCard>
   )
 }

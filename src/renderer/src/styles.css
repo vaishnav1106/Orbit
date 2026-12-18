@@ -2,6 +2,8 @@
 @import "./layout/shell.css";
 @import "./dashboard/dashboard.css";
 @import "./system/system.css";
+@import "./productivity/suite.css";
+@import "./productivity/writing.css";
 
 @theme static {
   --color-base-bg: #0c1017;

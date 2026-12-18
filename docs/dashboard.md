@@ -11,7 +11,8 @@ All UI paths below are relative to `src/renderer/src/`.
 | `layout/CommandPalette.tsx` | Search, keyboard selection and navigation in a native modal dialog |
 | `components/` | Card, badge, buttons, slider, progress bar and dialog primitives |
 | `dashboard/` | Six Home widgets, countdown hook and responsive grid |
-| `store/tasks.ts` | Shared task list, validated storage reads and write failure handling |
+| `store/tasks.ts` | Shared productivity state, legacy import, undo, note autosave and write errors |
+| `productivity/` | Tasks, projects, notes, Focus, scheduling, daily tracking and insights |
 | `store/system.ts` | One subscription for Home and System, including display selection |
 | `system/` | System page, performance charts and power controls |
 | `assets/` | Local SVG landscape and preview album art |
@@ -22,10 +23,10 @@ remaining time when Home becomes visible again. The clock refreshes on minute
 boundaries and visibility changes. Playback is a silent preview and pauses away
 from Home.
 
-The task store saves `id`, `title` and `done` under `orbit.tasks.v1` in localStorage.
-Home, Tasks and the focus selector share this store. The selector offers incomplete
-tasks and falls back to Deep work when a selected task is completed or removed.
-If storage is unavailable, the UI warns that changes might be lost.
+The main process persists [productivity data](productivity.md) in SQLite.
+Home, Tasks and the focus selector share a Zustand store. The selector offers
+incomplete tasks. Completing a task during a session retains its association
+until the session ends.
 
 ## Design system
 
@@ -45,7 +46,8 @@ row. Narrower layouts use two columns, then one below 660 px.
 
 The main process owns the window and denies permission requests, redirects and
 pop-ups. Context isolation and sandboxing are enabled. Node integration is off.
-The preload exposes the version and narrowly scoped [Windows APIs](windows.md).
+The preload exposes the version, [Windows APIs](windows.md) and validated
+productivity commands.
 Handlers check the sender's window, frame, URL, argument count and inputs. The
 development server binds to loopback. Production loads bundled files and the
 content security policy blocks network connections.

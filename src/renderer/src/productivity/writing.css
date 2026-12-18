@@ -1,0 +1,66 @@
+@layer components {
+  .notes-layout { grid-template-columns: minmax(262px, 30%) minmax(0, 1fr); }
+  .note-library, .writing { display: flex; flex-direction: column; gap: 14px; height: max(485px, 100dvh - var(--bar) - 2 * var(--gutter)); }
+  .note-library { padding: 16px; }
+  .note-library > :not(.note-list), .writing > :not(.note-body,.markdown) { flex: none; }
+  .note-library .field-pair { gap: 6px; }
+  .note-library select { font-size: 12px; padding: 0 5px; }
+  .note-list, .markdown { min-height: 0; overflow-y: auto; }
+  .note-list button {
+    display: grid; gap: 5px; text-align: left; width: 100%; padding: 12px; border-radius: 8px;
+    grid-template-columns: minmax(0,1fr); margin-bottom: 4px;
+  }
+  .note-title { font-size: 24px; font-weight: 620; letter-spacing: -.02em; padding-block: 4px; min-width: 0; }
+  .writing { padding: 18px 24px; }
+  .writing > .suite-tools { gap: 5px; }
+  .note-body, .markdown {
+    resize: none; flex: 1; font-size: 15px; line-height: 1.75; padding-block: 10px;
+    overflow-wrap: anywhere; border-block: 1px solid var(--color-line); min-height: 110px;
+  }
+  .note-body:focus-visible, .note-title:focus-visible { outline: 0; box-shadow: 0 1px 0 var(--color-accent); }
+  [data-quiet=true] { grid-template-columns: minmax(0,1fr); }
+  [data-quiet=true] .writing { width: min(100%,850px); margin-inline: auto; padding-inline: clamp(16px,5vw,60px); }
+  .app-layout:has([data-quiet=true]) { grid-template: minmax(0,1fr) / minmax(0,1fr); --bar: 0px; }
+  .app-layout:has([data-quiet=true]) :is(.sidebar,.top-bar) { display: none; }
+  .app-layout:has([data-quiet=true]) .note-library { display: none; }
+  .markdown :is(p,ul,ol,blockquote,pre,table,hr) { margin-block: 12px; }
+  .markdown :is(h1,h2,h3,h4,h5,h6) { display: block; font-weight: 650; margin-block: 14px 8px; font-size: 1.1em; }
+  .markdown h1 { font-size: 1.6em; }
+  .markdown h2 { font-size: 1.35em; }
+  .markdown ul { list-style: disc; padding-left: 24px; }
+  .markdown ol { list-style: decimal; padding-left: 24px; }
+  .markdown blockquote { border-left: 3px solid var(--color-accent); color: var(--color-secondary); padding-left: 12px; }
+  .markdown :is(code,pre) { padding: 2px 6px; background: var(--color-base-bg); border-radius: 5px; font-size: 14px; }
+  .markdown pre { padding: 12px; overflow-x: auto; }
+  .markdown :is(th,td) { border: 1px solid var(--track); padding: 5px 12px; }
+  .markdown a { color: var(--color-accent); text-decoration: underline; }
+  @container (width < 848px) {
+    .notes-layout, .calendar-layout, .focus-grid { grid-template-columns: minmax(0, 1fr); }
+    .note-library { height: auto; }
+    .note-list { max-height: 154px; }
+    .kanban { gap: 8px; }
+    .lane { padding: 6px; }
+    .lane .work-item { padding: 9px; }
+    .item-actions { flex-wrap: wrap; }
+  }
+  @container (width < 710px) {
+    .metrics, .kanban { grid-template-columns: minmax(0,1fr); }
+    .lane { min-height: 120px; }
+    .work-list .work-item { display: grid; grid-template-columns: minmax(0,1fr); }
+    .work-list .item-actions { justify-content: end; }
+    .tracker { flex-wrap: wrap; }
+    .tracker label { flex-basis: 60%; }
+    .habit-week { order: 4; flex-basis: 100%; gap: 3px; }
+    .suite-line { flex-wrap: wrap; }
+    .suite-card { padding: 14px; }
+    .suite-toast { max-width: calc(100vw - 52px); }
+    .insights-table { font-size: 12px; }
+    .insights-table :is(th,td) { padding-inline: 4px; }
+    .insights-table td:first-of-type { width: auto; }
+    .month { gap: 2px; padding: 9px; }
+  }
+  @media (max-width: 560px) {
+    .suite-form { padding: 14px; }
+    .suite-form .field-pair { grid-template-columns: minmax(0, 1fr); }
+  }
+}

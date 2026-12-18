@@ -24,7 +24,7 @@ remain available and device controls report that the helper is unavailable.
 | --- | --- |
 | `npm run dev` | Launch Electron with the loopback Vite server and React Fast Refresh |
 | `npm run typecheck` | Check the Electron and renderer TypeScript projects |
-| `npm test` | Compile and run Node tests with mock hardware and power operations |
+| `npm test` | Run in-memory SQLite tests and mock Windows hardware and power tests |
 | `npm run build` | Run both type checks and build the three bundles in `out/` |
 | `npm run preview` | Build and open the production UI from local files |
 
@@ -33,13 +33,18 @@ remain available and device controls report that the helper is unavailable.
 - **Navigate** with the sidebar or press Ctrl+K, type a page name and use the
   arrow keys and Enter. Escape closes the command palette. The panel button
   toggles the sidebar. Narrow windows start with the sidebar collapsed.
-- **Tasks** are shared between Home and Tasks. Type a title and press Enter or
-  click the plus button. Check tasks to complete them or use the trash button
-  to delete them. The list starts empty and stays available until you edit it.
-- **Focus** starts at 45 minutes. Click the duration to choose 1 to 180 minutes.
-  Changing it resets the countdown. Choose an incomplete task or use Deep work.
-  Start, pause, resume or reset the session. Navigating away keeps the timer
-  running. Closing the app or reloading the page ends the session.
+- **Tasks** on Home shows today's work and undated inbox items. Press Enter to
+  add a task due today. Open Tasks for the list, board, projects and recurring
+  work. Click a task title to edit, duplicate, archive or delete it.
+- **Notes** supports Markdown, preview, folders, tags and automatic saves.
+  Use the expand button for writing mode and Escape to exit.
+- **Focus** defaults to 45 minutes. Select a preset or customize its duration
+  before starting. Finish now logs the elapsed time. Reset discards it.
+  A running timer keeps its deadline across navigation, reloads and restarts.
+- **Calendar** shows scheduled tasks, events and reminders. Reminders alert
+  while ORBIT is running and catch up on the next launch.
+- **Routines** and **Habits** track daily steps and streaks. **Insights**
+  summarizes the last seven days of tasks, focus time and daily check-ins.
 - **System** displays live CPU, memory, battery, network and storage data. Open
   Logical processor usage for individual readings. Charts cover the last minute.
 - **Quick controls** and **System controls** affect actual hardware. Click the
@@ -50,9 +55,11 @@ remain available and device controls report that the helper is unavailable.
 - **Now playing** still simulates playback without audio. Voice input and the
   remaining placeholder pages are outside this phase.
 
-Tasks use local browser storage in the current Electron profile. The development
-server and production files have different storage origins. Changing the dev
-server port also changes which list you see. There is no account or cloud sync.
+Productivity data lives in `productivity.sqlite` in the current Electron user
+profile. ORBIT imports Phase 2 tasks once per original ID and keeps their
+localStorage source intact. Open each previously used development or production
+origin once to import its list. There is no account or cloud sync.
 
-See [dashboard architecture](docs/dashboard.md) and [Windows integration](docs/windows.md)
+See [dashboard architecture](docs/dashboard.md), [productivity](docs/productivity.md)
+and [Windows integration](docs/windows.md)
 for device requirements, privacy, capability limits and verification.

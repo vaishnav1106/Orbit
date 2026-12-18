@@ -3,21 +3,22 @@ import { Check, ListChecks, Plus, Trash2 } from 'lucide-react'
 import { IconButton } from '../components/IconButton'
 import { ProgressBar } from '../components/ProgressBar'
 import { WidgetCard } from '../components/WidgetCard'
-import { useTasks } from '../store/tasks'
+import { addToday, toggleTask, trash, useWorkspace } from '../store/tasks'
+import { dayKey } from '../../../shared/productivity'
+import { useNow } from '../productivity/Common'
 
 function AddTask() {
   const [title, setTitle] = useState('')
-  const add = useTasks((state) => state.add)
+  const ready = useWorkspace(s => s.ready)
   const input = useRef<HTMLInputElement>(null)
 
   return (
     <form
       className="task-form"
-      onSubmit={(event) => {
+      onSubmit={async (event) => {
         event.preventDefault()
         if (!title.trim()) return
-        add(title)
-        setTitle('')
+        if (await addToday(title)) setTitle(current => current === title ? '' : current)
         input.current?.focus()
       }}
     >
@@ -31,14 +32,15 @@ function AddTask() {
         value={title}
         onChange={(event) => setTitle(event.target.value)}
       />
-      <IconButton type="submit" icon={Plus} label="Add task" disabled={!title.trim()} />
+      <IconButton type="submit" icon={Plus} label="Add task" disabled={!ready || !title.trim()} />
     </form>
   )
 }
 
 export function TasksWidget() {
-  const { tasks, toggle, remove, storageError } = useTasks()
-  const completed = tasks.filter((task) => task.done).length
+  const today = dayKey(new Date(useNow()))
+  const tasks = useWorkspace(s => s.tasks).filter(t => !t.archived && (t.date === today || (!t.date && !t.project)))
+  const completed = tasks.filter(task => task.status === 'Completed').length
 
   return (
     <WidgetCard
@@ -52,19 +54,18 @@ export function TasksWidget() {
       }
     >
       <ProgressBar label="Task completion" max={tasks.length || 1} value={completed} className="mt-3 text-success" />
-      {storageError && <p role="alert" className="mt-3 text-warning">Local storage unavailable. Changes may be lost.</p>}
       {tasks.length > 0 ? (
         <ul className="task-list">
           {tasks.map((task) => (
             <li key={task.id} className="task-row">
               <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-2">
                 <span className="relative grid shrink-0 place-items-center">
-                  <input type="checkbox" checked={task.done} onChange={() => toggle(task.id)} />
-                  {task.done && <Check size={13} strokeWidth={3} aria-hidden="true" className="pointer-events-none absolute text-base-bg" />}
+                  <input type="checkbox" checked={task.status === 'Completed'} onChange={() => void toggleTask(task)} />
+                  {task.status === 'Completed' && <Check size={13} strokeWidth={3} aria-hidden="true" className="pointer-events-none absolute text-base-bg" />}
                 </span>
-                <span className={`wrap-anywhere ${task.done ? 'text-muted line-through' : ''}`}>{task.title}</span>
+                <span className={`wrap-anywhere ${task.status === 'Completed' ? 'text-muted line-through' : ''}`}>{task.title}</span>
               </label>
-              <IconButton icon={Trash2} label={`Delete ${task.title}`} size={15} onClick={() => remove(task.id)} />
+              <IconButton icon={Trash2} label={`Delete ${task.title}`} size={15} onClick={() => void trash('task', task.id)} />
             </li>
           ))}
         </ul>

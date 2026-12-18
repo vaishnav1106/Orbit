@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { channels, type OrbitApi } from '../shared/ipc'
+import { channels, type OrbitApi, type DueUpdate } from '../shared/ipc'
 import type { SystemSnapshot } from '../shared/system'
 
 // Chromium can skip Electron's will-navigate event for internal pages like about:blank.
@@ -8,6 +8,13 @@ window.navigation.addEventListener('navigate', (event) => {
 })
 
 const orbit: OrbitApi = {
+  productivity: command => ipcRenderer.invoke(channels.productivity, command),
+  noteOutput: request => ipcRenderer.invoke(channels.noteOutput, request),
+  onDue(callback) {
+    const receive = (_event: Electron.IpcRendererEvent, update: DueUpdate) => callback(update)
+    ipcRenderer.on(channels.due, receive)
+    return () => { ipcRenderer.removeListener(channels.due, receive) }
+  },
   getVersion: () => ipcRenderer.invoke(channels.version),
   getSystem: () => ipcRenderer.invoke(channels.read),
   onSystem(callback) {

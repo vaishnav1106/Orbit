@@ -1,42 +1,17 @@
-import { useEffect, useState } from 'react'
+import { milliseconds } from '../../../shared/productivity'
+import { run, useWorkspace } from '../store/tasks'
+import { useNow } from '../productivity/Common'
 
 export function useCountdown() {
-  const [minutes, setMinutes] = useState(45)
-  const [remaining, setRemaining] = useState(minutes * 60000)
-  const [deadline, setDeadline] = useState<number | null>(null)
-
-  useEffect(() => {
-    if (deadline === null) return
-    let timeout: number
-    function tick(end: number) {
-      const left = Math.max(0, end - Date.now())
-      setRemaining(left)
-      if (left === 0) {
-        setDeadline(null)
-      } else {
-        timeout = window.setTimeout(() => tick(end), left % 1000 || 1000)
-      }
-    }
-    tick(deadline)
-    return () => window.clearTimeout(timeout)
-  }, [deadline])
-
-  function toggle() {
-    if (deadline !== null) {
-      setRemaining(Math.max(0, deadline - Date.now()))
-      setDeadline(null)
-    } else {
-      setDeadline(Date.now() + (remaining || minutes * 60000))
-    }
+  const timer = useWorkspace(s => s.timer)
+  const running = timer.since !== null
+  const now = useNow(running ? 250 : 60000)
+  const { left } = milliseconds(timer, Math.max(now, timer.since ?? 0))
+  return {
+    minutes: timer.durations[timer.mode], seconds: timer.finished ? 0 : Math.ceil(left / 1000),
+    running, paused: !running && !!timer.elapsed, mode: timer.mode,
+    toggle: () => void run({ type: 'timer', action: running ? 'pause' : 'start' }),
+    reset: () => void run({ type: 'timer', action: 'reset' }),
+    changeDuration: (minutes: number) => void run({ type: 'configure', mode: timer.mode, minutes, taskId: timer.taskId })
   }
-
-  function reset(duration = minutes) {
-    setDeadline(null)
-    setMinutes(duration)
-    setRemaining(duration * 60000)
-  }
-
-  const running = deadline !== null
-  const paused = !running && remaining > 0 && remaining < minutes * 60000
-  return { minutes, seconds: Math.ceil(remaining / 1000), running, paused, toggle, reset }
 }

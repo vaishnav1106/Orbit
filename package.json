@@ -10,15 +10,18 @@
   },
   "scripts": {
     "dev": "install-electron && electron-vite dev",
-    "test": "tsc -p tests/tsconfig.json && node --test .cache/tests/tests/system.test.js",
+    "test": "tsc -p tests/tsconfig.json && node --test .cache/tests/tests/system.test.js .cache/tests/tests/productivity.test.js",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "build": "npm run typecheck && electron-vite build",
     "preview": "install-electron && electron-vite preview"
   },
   "dependencies": {
+    "dompurify": "3.5.1",
     "lucide-react": "1.94.0",
+    "marked": "18.4.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "zod": "4.6.7",
     "zustand": "5.1.0"
   },
   "devDependencies": {
