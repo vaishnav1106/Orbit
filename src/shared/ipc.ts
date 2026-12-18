@@ -1,5 +1,21 @@
-export const getVersionChannel = 'orbit:get-version'
+import type { PowerAction, PowerResult, SystemSnapshot } from './system'
+
+export const channels = {
+  version: 'orbit:get-version',
+  read: 'orbit:system-read',
+  update: 'orbit:system-update',
+  volume: 'orbit:set-volume',
+  mute: 'orbit:set-mute',
+  brightness: 'orbit:set-brightness',
+  power: 'orbit:request-power'
+} as const
 
 export interface OrbitApi {
   getVersion(): Promise<string>
+  getSystem(): Promise<SystemSnapshot>
+  onSystem(callback: (state: SystemSnapshot) => void): () => void
+  setVolume(value: number): Promise<boolean>
+  setMute(value: boolean): Promise<boolean>
+  setBrightness(id: string, value: number): Promise<boolean>
+  requestPower(action: PowerAction): Promise<PowerResult>
 }

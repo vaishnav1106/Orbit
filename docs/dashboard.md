@@ -12,6 +12,8 @@ All UI paths below are relative to `src/renderer/src/`.
 | `components/` | Card, badge, buttons, slider, progress bar and dialog primitives |
 | `dashboard/` | Six Home widgets, countdown hook and responsive grid |
 | `store/tasks.ts` | Shared task list, validated storage reads and write failure handling |
+| `store/system.ts` | One subscription for Home and System, including display selection |
+| `system/` | System page, performance charts and power controls |
 | `assets/` | Local SVG landscape and preview album art |
 
 React Activity preserves dashboard state while another page is visible. It pauses
@@ -43,8 +45,8 @@ row. Narrower layouts use two columns, then one below 660 px.
 
 The main process owns the window and denies permission requests, redirects and
 pop-ups. Context isolation and sandboxing are enabled. Node integration is off.
-The preload exposes only `window.orbit.getVersion()`. The handler checks the
-sender's window, frame and URL. The renderer uses no new IPC channels. The
+The preload exposes the version and narrowly scoped [Windows APIs](windows.md).
+Handlers check the sender's window, frame, URL, argument count and inputs. The
 development server binds to loopback. Production loads bundled files and the
 content security policy blocks network connections.
 
@@ -61,5 +63,6 @@ content security policy blocks network connections.
 5. Assign a task to a focus session. Check the 45-minute default, edit it to one
    minute, start, pause, resume, switch pages and return. Check completion at
    zero and reset. Try an invalid duration.
-6. Check play, pause, track changes and both sliders. Verify that the previews
-   and demo readings are labeled and that the microphone is unavailable.
+6. Check the media preview and disabled microphone. Compare Home and System
+   readings. Test slider writes and power commands only during an explicitly
+   authorized manual session or against mocks.

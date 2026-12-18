@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'electron-vite'
+import { buildWindowsHelper } from './build/windows'
 
 export default defineConfig(({ command }) => {
   // Some editor terminals inherit this flag and would launch Electron as a Node CLI.
@@ -21,7 +22,7 @@ export default defineConfig(({ command }) => {
   ].join('; ')
 
   return {
-    main: {},
+    main: { define: { __WINDOWS_HELPER_SHA256__: JSON.stringify(buildWindowsHelper()) } },
     preload: {},
     renderer: {
       server: { host: '127.0.0.1' },

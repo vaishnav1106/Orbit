@@ -1,7 +1,13 @@
-import { app, BrowserWindow, session } from 'electron'
+import { app, BrowserWindow, dialog, session } from 'electron'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { getVersionChannel } from '../shared/ipc'
+import { channels } from '../shared/ipc'
+import { SystemMonitor } from './system/monitor'
+import { PowerService, performPower } from './system/power'
+import { WindowsHost } from './system/windows'
+import { bindSystemIpc } from './system/ipc'
+
+declare const __WINDOWS_HELPER_SHA256__: string
 
 function getRendererUrl(): string {
   if (import.meta.env.DEV && process.env.ELECTRON_RENDERER_URL) {
@@ -39,16 +45,29 @@ async function createWindow(): Promise<void> {
   contents.on('will-navigate', (event) => event.preventDefault())
   contents.on('will-redirect', (event) => event.preventDefault())
 
-  // Scope the handler to this window and its original top-level document.
-  contents.ipc.handle(getVersionChannel, ({ senderFrame }) => {
-    if (senderFrame !== contents.mainFrame || senderFrame.url !== rendererUrl) {
-      throw new Error('Unexpected IPC sender')
+  const host = new WindowsHost(__WINDOWS_HELPER_SHA256__)
+  const monitor = new SystemMonitor(host, (snapshot) => {
+    if (!contents.isDestroyed() && contents.getURL() === rendererUrl) {
+      contents.send(channels.update, snapshot)
     }
-    return app.getVersion()
+  }, () => window.isMinimized() || !window.isVisible())
+  const power = new PowerService(
+    async (options) => (await dialog.showMessageBox(window, options)).response,
+    (action) => window.isDestroyed() ? Promise.resolve(false) : performPower(action, host)
+  )
+  bindSystemIpc(window, rendererUrl, monitor, power, () => app.getVersion())
+  const refresh = () => monitor.refresh()
+  window.on('restore', refresh)
+  window.on('show', refresh)
+  window.once('closed', () => {
+    window.off('restore', refresh)
+    window.off('show', refresh)
+    monitor.stop()
   })
 
   window.once('ready-to-show', () => window.show())
   await window.loadURL(rendererUrl)
+  if (!window.isDestroyed()) monitor.start()
 }
 
 app.whenReady().then(() => {

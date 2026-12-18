@@ -1,6 +1,7 @@
 import { Activity, useEffect, useRef, useState } from 'react'
 import { Dashboard } from '../dashboard/Dashboard'
 import { TasksWidget } from '../dashboard/TasksWidget'
+import { SystemPage } from '../system/SystemPage'
 import { CommandPalette } from './CommandPalette'
 import { PlaceholderPage } from './PlaceholderPage'
 import { Sidebar } from './Sidebar'
@@ -53,7 +54,8 @@ export function AppLayout() {
             <Dashboard />
           </Activity>
           {current === 'Tasks' && <TasksWidget />}
-          {current !== 'Home' && current !== 'Tasks' && <PlaceholderPage page={current} />}
+          {current === 'System' && <SystemPage />}
+          {current !== 'Home' && current !== 'Tasks' && current !== 'System' && <PlaceholderPage page={current} />}
         </div>
       </main>
       {paletteOpen && (

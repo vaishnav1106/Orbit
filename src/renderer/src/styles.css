@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./layout/shell.css";
 @import "./dashboard/dashboard.css";
+@import "./system/system.css";
 
 @theme static {
   --color-base-bg: #0c1017;
@@ -142,6 +143,12 @@
     gap: 7px;
     isolation: isolate;
   }
+  .slider .mute-control {
+    height: 28px;
+    width: 28px;
+    margin: -4px -5.5px;
+  }
+  .slider .mute-control[aria-pressed=true] { color: var(--color-warning); }
   .slider input {
     appearance: none;
     width: 100%;

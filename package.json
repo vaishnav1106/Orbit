@@ -10,6 +10,7 @@
   },
   "scripts": {
     "dev": "install-electron && electron-vite dev",
+    "test": "tsc -p tests/tsconfig.json && node --test .cache/tests/tests/system.test.js",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "build": "npm run typecheck && electron-vite build",
     "preview": "install-electron && electron-vite preview"

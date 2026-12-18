@@ -1,0 +1,84 @@
+import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+export type Operation = 'sample' | 'hardware' | 'drives' | 'displays' | 'lock' | 'sleep'
+  | `volume|${number}` | 'mute|0' | 'mute|1' | `brightness|${number}|${string}`
+
+export interface NativeHost {
+  request(operation: Operation): Promise<unknown>
+  close(): void
+}
+
+// One short, ordered line protocol. Never pass through renderer-provided commands.
+export class WindowsHost implements NativeHost {
+  private child?: ChildProcessWithoutNullStreams
+  private tail = Promise.resolve()
+  private pending?: (line: string | null) => void
+  private closed = false
+  private retryAfter = 0
+
+  constructor(private readonly expectedHash: string) {}
+
+  private connect() {
+    if (this.child) return this.child
+    if (!this.expectedHash || process.platform !== 'win32' || Date.now() < this.retryAfter) return
+    this.retryAfter = Date.now() + 10000
+    const file = join(__dirname, '../native', this.expectedHash, 'Orbit.Windows.exe')
+    if (createHash('sha256').update(readFileSync(file)).digest('hex') !== this.expectedHash) return
+    const child = spawn(file, [], { windowsHide: true, shell: false, stdio: 'pipe' })
+    this.child = child
+    child.stderr.resume()
+    child.once('error', () => this.disconnect(child))
+    child.once('exit', () => this.disconnect(child))
+    child.stdin.on('error', () => this.disconnect(child))
+    child.stdout.on('error', () => this.disconnect(child))
+    child.stdout.setEncoding('utf8')
+    let buffer = ''
+    child.stdout.on('data', (chunk: string) => {
+      if (this.child !== child) return
+      buffer += chunk
+      if (buffer.length > 262144) return this.disconnect(child)
+      if (!buffer.endsWith('\n')) return
+      this.pending?.(buffer.trim())
+      buffer = ''
+    })
+    return child
+  }
+
+  private disconnect(child: ChildProcessWithoutNullStreams) {
+    if (this.child !== child) return
+    this.child = undefined
+    this.pending?.(null)
+    child.stdin.end()
+    if (child.exitCode === null) child.kill()
+  }
+
+  request(operation: Operation): Promise<unknown> {
+    const queued = Date.now()
+    const result = this.tail.then(async () => {
+      if (this.closed || Date.now() - queued > 8000) return null
+      const child = this.connect()
+      if (!child) return null
+      const timeout = operation === 'hardware' ? 10000 : 5000
+      const line = await new Promise<string | null>((resolve) => {
+        const timer = setTimeout(() => this.disconnect(child), timeout)
+        this.pending = (data) => {
+          clearTimeout(timer)
+          this.pending = undefined
+          resolve(data)
+        }
+        child.stdin.write(operation + '\n')
+      })
+      return line ? JSON.parse(line) as unknown : null
+    }).catch(() => null)
+    this.tail = result.then(() => undefined)
+    return result
+  }
+
+  close() {
+    this.closed = true
+    if (this.child) this.disconnect(this.child)
+  }
+}
