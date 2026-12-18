@@ -14,6 +14,8 @@ function listen<T>(channel: string, callback: (value: T) => void) {
 }
 
 const orbit: OrbitApi = {
+  mixer: request => ipcRenderer.invoke(channels.mixer, request),
+  soundSettings: () => ipcRenderer.invoke(channels.soundSettings),
   sessions: () => ipcRenderer.invoke(channels.sessions),
   onSessions: callback => listen(channels.sessionsChanged, callback),
   transport: request => ipcRenderer.invoke(channels.transport, request),

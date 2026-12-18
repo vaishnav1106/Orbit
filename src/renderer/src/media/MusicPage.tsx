@@ -4,6 +4,7 @@ import { positionAt, resolveAction, type MediaSession } from '../../../shared/me
 import { IconButton } from '../components/IconButton'
 import { Empty, useNow } from '../productivity/Common'
 import { selectedSession, transport, useMedia } from './store'
+import { AudioMixer, MasterVolume } from './AudioMixer'
 
 export function timestamp(seconds: number | null) {
   if (seconds === null) return '–:––'
@@ -68,6 +69,7 @@ function NowPlaying() {
         </div>
         <Progress key={s.id} session={s} />
         <Transport session={s} />
+        <MasterVolume />
       </> : <Empty icon={Music2}>Start playback in a Windows media app.</Empty>}
     </section>
     <section className="suite-card sources">
@@ -86,6 +88,13 @@ function NowPlaying() {
   </div>
 }
 
+export const tabs = ['Now playing', 'Audio mixer'] as const
 export function MusicPage() {
-  return <section className="suite music-page"><NowPlaying /></section>
+  const [tab, change] = useState<typeof tabs[number]>('Now playing')
+  return <section className="suite music-page">
+    <nav className="suite-tabs" aria-label="Music views">{tabs.map(t =>
+      <button key={t} aria-pressed={t === tab} onClick={() => change(t)}>{t}</button>)}</nav>
+    {tab === 'Now playing' && <NowPlaying />}
+    {tab === 'Audio mixer' && <AudioMixer />}
+  </section>
 }

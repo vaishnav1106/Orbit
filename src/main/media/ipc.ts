@@ -1,4 +1,5 @@
-import type { BrowserWindow } from 'electron'
+import { shell, type BrowserWindow } from 'electron'
+import { Mixer } from './mixer'
 import { channels } from '../../shared/ipc'
 import type { WindowsHost } from '../system/windows'
 import { MediaSessions } from './sessions'
@@ -16,6 +17,10 @@ export function register(window: BrowserWindow, url: string) {
 
 export function bindMedia(window: BrowserWindow, url: string, host: WindowsHost) {
   const bind = register(window, url)
+  const mixer = new Mixer(host)
+  bind(channels.mixer, 1, value => mixer.handle(value))
+  bind(channels.soundSettings, 0, () => window.isFocused() && process.platform === 'win32'
+    ? shell.openExternal('ms-settings:sound').then(() => true, () => false) : false)
   const send = (channel: string, value: unknown) => {
     const contents = window.webContents
     if (!window.isDestroyed() && !contents.isDestroyed() && contents.getURL() === url) contents.send(channel, value)

@@ -16,6 +16,7 @@ internal static class Host
 
     static object Dispatch(string[] parts)
     {
+        if (parts[0] == "mixer") return Audio.Mixer(parts);
 #if WINRT
         if (parts[0] == "media") return Media.Dispatch(parts);
 #endif

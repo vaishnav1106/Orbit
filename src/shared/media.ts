@@ -3,6 +3,10 @@ export type Action = typeof actions[number]
 export type PlaybackCapabilities = Action[]
 export type PlaybackState = 'Playing' | 'Paused' | 'Stopped' | 'Opened' | 'Closed' | 'Changing' | 'Unavailable'
 export type Repeat = 'None' | 'List' | 'Track'
+export interface AudioSession { id: string; endpoint: string; name: string; volume: number; active: boolean; muted: boolean }
+export interface AudioDevice { id: string; name: string; kind: string; current: boolean }
+export interface MixerState { sessions: AudioSession[]; devices: AudioDevice[] }
+export type MixRequest = { type: 'read' } | { type: 'volume'; id: string; level: number } | { type: 'mute'; id: string; muted: boolean }
 export interface MediaMetadata {
   title: string
   artist: string

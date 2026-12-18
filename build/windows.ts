@@ -33,7 +33,7 @@ export function buildWindowsHelper(): string {
     '/nologo', '/optimize+', '/target:exe', '/warnaserror+', '/out:' + output,
     '/reference:System.Management.dll', '/reference:System.Web.Extensions.dll',
     ...winrt,
-    ...['Host', 'Metrics', 'Audio', 'Displays', 'Power', 'Media'].map((name) => join('native', name + '.cs'))
+    ...['Host', 'Metrics', 'Audio', 'Displays', 'Power', 'Media', 'Mixer'].map((name) => join('native', name + '.cs'))
   ], { stdio: 'inherit', windowsHide: true, timeout: 60000 })
   const digest = createHash('sha256').update(readFileSync(output)).digest('hex')
   mkdirSync(join(folder, digest), { recursive: true })

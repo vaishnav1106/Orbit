@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { MediaSessions, sessions } from '../src/main/media/sessions'
+import { Mixer } from '../src/main/media/mixer'
 import { positionAt, resolveAction } from '../src/shared/media'
 
 const entry = {
@@ -8,6 +9,20 @@ const entry = {
   status: 'Playing', capabilities: ['pause', 'seek'], shuffle: null, repeat: '', rate: 1,
   timeline: { position: 10, updated: 1000, start: 0, end: 90, min: 0, max: 90 }
 }
+
+test('mixer accepts only known session IDs and bounded integral volumes', async () => {
+  const id = 'A'.repeat(64)
+  const commands: string[] = []
+  const mixer = new Mixer({ request: async op => {
+    commands.push(op)
+    return { devices: [], sessions: [{ id, name: 'Test', volume: 40, active: true, muted: false, endpoint: id }] }
+  }, close() {} })
+  await mixer.handle({ type: 'read' })
+  for (const level of [-1, 1.2, 101, NaN, '99']) await mixer.handle({ type: 'volume', id, level })
+  await mixer.handle({ type: 'mute', id: 'B'.repeat(64), muted: true })
+  await mixer.handle({ type: 'volume', id, level: 40 })
+  assert.deepEqual(commands, ['mixer', 'mixer|volume|40|' + id])
+})
 
 test('media interpolates only playing sessions and guards unsupported controls', () => {
   const state = sessions([entry, { id: 'no' }])!
