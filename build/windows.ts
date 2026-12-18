@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, renameSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 
 // Build only the checked-in sources with the compiler provided by Windows.
@@ -20,10 +20,20 @@ export function buildWindowsHelper(): string {
   const folder = join('out', 'native')
   mkdirSync(folder, { recursive: true })
   const output = join(folder, `build-${process.pid}.exe`)
+  const metadata = ['Media', 'Foundation', 'Storage', 'System', 'ApplicationModel']
+    .map(name => join(root, 'System32', 'WinMetadata', 'Windows.' + name + '.winmd'))
+  const projection = ['System.Runtime', 'System.Runtime.InteropServices.WindowsRuntime'].map(name => {
+    const dir = join(root, 'Microsoft.NET', 'assembly', 'GAC_MSIL', name)
+    return existsSync(dir) ? readdirSync(dir).map(v => join(dir, v, name + '.dll')).find(existsSync) : undefined
+  })
+  const winrt = metadata.every(existsSync) && projection.every(Boolean)
+    ? ['/define:WINRT', '/reference:System.Runtime.WindowsRuntime.dll',
+      ...[...metadata, ...projection].map(file => '/reference:' + file)] : []
   execFileSync(compiler, [
     '/nologo', '/optimize+', '/target:exe', '/warnaserror+', '/out:' + output,
     '/reference:System.Management.dll', '/reference:System.Web.Extensions.dll',
-    ...['Host', 'Metrics', 'Audio', 'Displays', 'Power'].map((name) => join('native', name + '.cs'))
+    ...winrt,
+    ...['Host', 'Metrics', 'Audio', 'Displays', 'Power', 'Media'].map((name) => join('native', name + '.cs'))
   ], { stdio: 'inherit', windowsHide: true, timeout: 60000 })
   const digest = createHash('sha256').update(readFileSync(output)).digest('hex')
   mkdirSync(join(folder, digest), { recursive: true })

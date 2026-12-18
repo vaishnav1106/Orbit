@@ -1,4 +1,5 @@
 import type { PowerAction, PowerResult, SystemSnapshot } from './system'
+import type { ExternalRequest, MediaSession } from './media'
 import type { Command, Result, NoteOutput, Workspace } from './productivity'
 
 export interface DueUpdate {
@@ -7,6 +8,9 @@ export interface DueUpdate {
 }
 
 export const channels = {
+  sessions: 'orbit:media-sessions',
+  sessionsChanged: 'orbit:media-sessions-changed',
+  transport: 'orbit:transport',
   productivity: 'orbit:productivity',
   noteOutput: 'orbit:note-output',
   due: 'orbit:due',
@@ -20,6 +24,9 @@ export const channels = {
 } as const
 
 export interface OrbitApi {
+  sessions(): Promise<MediaSession[] | null>
+  onSessions(callback: (sessions: MediaSession[] | null) => void): () => void
+  transport(request: ExternalRequest): Promise<boolean>
   productivity(command: Command): Promise<Result>
   noteOutput(request: NoteOutput): Promise<boolean>
   onDue(callback: (update: DueUpdate) => void): () => void

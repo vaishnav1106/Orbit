@@ -1,0 +1,35 @@
+import type { BrowserWindow } from 'electron'
+import { channels } from '../../shared/ipc'
+import type { WindowsHost } from '../system/windows'
+import { MediaSessions } from './sessions'
+
+export function register(window: BrowserWindow, url: string) {
+  const contents = window.webContents
+  return (channel: string, count: number, handler: (value: unknown) => unknown) => {
+    contents.ipc.handle(channel, (event, ...args: unknown[]) => {
+      if (event.sender !== contents || !event.senderFrame || event.senderFrame !== contents.mainFrame ||
+        event.senderFrame.url !== url || args.length !== count) throw new Error('Invalid ORBIT media request')
+      return handler(args[0])
+    })
+  }
+}
+
+export function bindMedia(window: BrowserWindow, url: string, host: WindowsHost) {
+  const bind = register(window, url)
+  const send = (channel: string, value: unknown) => {
+    const contents = window.webContents
+    if (!window.isDestroyed() && !contents.isDestroyed() && contents.getURL() === url) contents.send(channel, value)
+  }
+  const service = new MediaSessions(host, value => send(channels.sessionsChanged, value),
+    () => window.isMinimized() || !window.isVisible())
+  host.onMediaChanged = service.changed
+  bind(channels.sessions, 0, () => service.state)
+  bind(channels.transport, 1, value => service.control(value))
+  window.on('show', service.changed)
+  window.on('restore', service.changed)
+  window.once('closed', () => {
+    host.onMediaChanged = undefined
+    service.close()
+  })
+  void service.refresh()
+}

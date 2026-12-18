@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 export type Operation = 'sample' | 'hardware' | 'drives' | 'displays' | 'lock' | 'sleep'
+  | 'media' | `media|${string}|${string}|${number}`
   | `volume|${number}` | 'mute|0' | 'mute|1' | `brightness|${number}|${string}`
 
 export interface NativeHost {
@@ -18,6 +19,7 @@ export class WindowsHost implements NativeHost {
   private pending?: (line: string | null) => void
   private closed = false
   private retryAfter = 0
+  onMediaChanged?: () => void
 
   constructor(private readonly expectedHash: string) {}
 
@@ -29,7 +31,7 @@ export class WindowsHost implements NativeHost {
     if (createHash('sha256').update(readFileSync(file)).digest('hex') !== this.expectedHash) return
     const child = spawn(file, [], { windowsHide: true, shell: false, stdio: 'pipe' })
     this.child = child
-    child.stderr.resume()
+    child.stderr.on('data', () => { if (this.child === child) this.onMediaChanged?.() })
     child.once('error', () => this.disconnect(child))
     child.once('exit', () => this.disconnect(child))
     child.stdin.on('error', () => this.disconnect(child))
@@ -39,7 +41,7 @@ export class WindowsHost implements NativeHost {
     child.stdout.on('data', (chunk: string) => {
       if (this.child !== child) return
       buffer += chunk
-      if (buffer.length > 262144) return this.disconnect(child)
+      if (buffer.length > 2097152) return this.disconnect(child)
       if (!buffer.endsWith('\n')) return
       this.pending?.(buffer.trim())
       buffer = ''

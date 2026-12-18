@@ -1,0 +1,22 @@
+@layer components {
+  .music-panes { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(290px,1fr); gap: var(--gap); align-items: start; }
+  .record-face { display: flex; align-items: center; gap: 24px; padding: 12px 0 24px; overflow-wrap: anywhere; }
+  .cover { width: 40px; aspect-ratio: 1; object-fit: cover; flex-shrink: 0; border-radius: 7px; }
+  .vinyl { display: grid; place-items: center; background: #232e47; color: var(--color-accent); }
+  .record-face .cover { width: min(40%,230px); border-radius: 12px; }
+  .record-face h2 { margin: 7px 0; font-size: clamp(18px,2.3cqw,28px); line-height: 1.18; letter-spacing: -.025em; font-weight: 650; }
+  .music-progress { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--color-secondary); font-variant-numeric: tabular-nums; }
+  .music-progress input { width: 0; flex: 1; height: 5px; accent-color: var(--color-accent); }
+  .music-progress input:disabled { cursor: default; }
+  .music-buttons { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .music-buttons button:disabled { opacity: .42; }
+  .now-card > .music-buttons { margin-block: 16px 8px; }
+  .now-card .play-button { width: 44px; height: 44px; }
+  .source { display: flex; align-items: center; margin-block: 6px; }
+  .source > button:first-child { display: flex; align-items: center; gap: 12px; flex: 1; text-align: left; padding: 10px; border-radius: 8px; min-width: 0; }
+  .source button:hover { background: var(--color-hover); }
+  .source button > span:last-child { display: grid; min-width: 0; }
+  .source strong, .source .subtle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .source small { color: var(--color-muted); }
+  @container (width < 790px) { .music-panes { grid-template-columns: minmax(0,1fr); } }
+}

@@ -4,6 +4,7 @@
 @import "./system/system.css";
 @import "./productivity/suite.css";
 @import "./productivity/writing.css";
+@import "./media/music.css";
 
 @theme static {
   --color-base-bg: #0c1017;

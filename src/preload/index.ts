@@ -7,7 +7,16 @@ window.navigation.addEventListener('navigate', (event) => {
   if (event.destination.url !== window.location.href) event.preventDefault()
 })
 
+function listen<T>(channel: string, callback: (value: T) => void) {
+  const receive = (_event: Electron.IpcRendererEvent, value: T) => callback(value)
+  ipcRenderer.on(channel, receive)
+  return () => { ipcRenderer.removeListener(channel, receive) }
+}
+
 const orbit: OrbitApi = {
+  sessions: () => ipcRenderer.invoke(channels.sessions),
+  onSessions: callback => listen(channels.sessionsChanged, callback),
+  transport: request => ipcRenderer.invoke(channels.transport, request),
   productivity: command => ipcRenderer.invoke(channels.productivity, command),
   noteOutput: request => ipcRenderer.invoke(channels.noteOutput, request),
   onDue(callback) {

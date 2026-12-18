@@ -7,6 +7,7 @@ import { PowerService, performPower } from './system/power'
 import { WindowsHost } from './system/windows'
 import { bindSystemIpc } from './system/ipc'
 import { bindProductivity } from './productivity/ipc'
+import { bindMedia } from './media/ipc'
 
 declare const __WINDOWS_HELPER_SHA256__: string
 
@@ -58,6 +59,7 @@ async function createWindow(): Promise<void> {
   )
   bindSystemIpc(window, rendererUrl, monitor, power, () => app.getVersion())
   bindProductivity(window, rendererUrl)
+  bindMedia(window, rendererUrl, host)
   const refresh = () => monitor.refresh()
   window.on('restore', refresh)
   window.on('show', refresh)

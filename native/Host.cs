@@ -16,6 +16,9 @@ internal static class Host
 
     static object Dispatch(string[] parts)
     {
+#if WINRT
+        if (parts[0] == "media") return Media.Dispatch(parts);
+#endif
         if (parts.Length == 1)
         {
             switch (parts[0])
