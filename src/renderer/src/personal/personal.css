@@ -50,3 +50,9 @@
 @media(max-width:800px) { .workspace-picker svg {display:none} .workspace-picker .field {width:60px;padding-inline:3px} }
 :root .nav-item:last-child:not([aria-label=Settings]) {margin-top:0}
 :root .nav-item:last-child:not([aria-label=Settings])::before {display:none}
+@media(prefers-reduced-motion:no-preference){
+  @keyframes orbit-pulse {50%{transform:scale(.84);opacity:.7}}
+  @keyframes orbit-wave {50%{transform:scaleY(.56)}}
+  .orbital-core[data-active=true][data-style="Minimal pulse"] svg{animation:orbit-pulse 1.3s ease-in-out infinite}
+  .orbital-core[data-active=true][data-style="Digital waveform"] svg{animation:orbit-wave .8s ease-in-out infinite}
+}

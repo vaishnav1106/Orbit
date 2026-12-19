@@ -4,6 +4,8 @@ import { resolveTheme,tokens,type ThemeDefinition } from '../../../shared/person
 
 import {current,type WorkspaceProfile} from '../../../shared/personal/profiles'
 
+import type { DesktopStatus } from '../../../shared/personal/desktop'
+export const useDesktop=create<DesktopStatus>(()=>({keys:{assistant:'',talk:''},conflicts:[],packaged:false,login:false,tray:false}))
 export const usePersonal = create<Personal & { dark:boolean; high:boolean; error:string; ready:boolean }>(() =>
   ({ ...defaults(),dark:matchMedia('(prefers-color-scheme: dark)').matches,high:false,error:'',ready:false }))
 const { getState, setState } = usePersonal
@@ -24,6 +26,7 @@ export function settings(): Personal {
 export async function personal(request: PersonalRequest) {
   try {
     const result = await window.orbit.personal(request)
+    if(result.desktop)useDesktop.setState(result.desktop)
     setState({ error:result.error ?? '' })
     return result
   } catch {

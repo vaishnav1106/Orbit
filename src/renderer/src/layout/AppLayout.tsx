@@ -27,6 +27,14 @@ import { Profiles, NavigationSettings } from '../personal/Profiles'
 import { current as activeProfile } from '../../../shared/personal/profiles'
 import { usePersonal } from '../personal/store'
 
+import {Identity,Shortcuts,WindowSettings,stroke} from '../personal/Desktop'
+import {actions,type DesktopCommand} from '../../../shared/personal/desktop'
+import {changeWorkspace} from '../personal/store'
+import {useAssistant,ask} from '../assistant/store'
+import {listen,voice,useVoice} from '../assistant/voice'
+import {center} from '../media/center'
+import {notify} from '../store/tasks'
+
 const compactWindow = window.matchMedia('(max-width: 1100px)')
 
 export function AppLayout() {
@@ -40,19 +48,53 @@ export function AppLayout() {
   useEffect(() => {
     const resize = () => setCollapsed(profile.nav.icons || compactWindow.matches)
     resize()
+    compactWindow.addEventListener('change',resize)
+    return ()=>compactWindow.removeEventListener('change',resize)
+  },[profile.id,profile.nav.icons])
+
+  useEffect(()=>{
+    function command(action:DesktopCommand,id?:string) {
+      const {profiles}=usePersonal.getState()
+      const index=profiles.list.findIndex(w=>w.id===profiles.active)
+      const editing=useEditing.getState().active
+      if(document.querySelector('dialog[open]')&&!paletteOpen)return
+      switch(action) {
+        case 'Command palette':setPaletteOpen(v=>!v);break
+        case 'Toggle sidebar':setCollapsed(v=>!v);break
+        case 'Edit dashboard':navigate('Home');useEditing.setState({active:!editing});break
+        case 'Switch workspace':case 'Profile':
+          if(editing){notify('Save or cancel the layout before switching.');return}
+          changeWorkspace(id??profiles.list[(index+1)%profiles.list.length].id);navigate('Home');break
+        case 'Create task':case 'Create note': {
+          navigate(action==='Create task'?'Tasks':'Notes')
+          requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('main [data-create]')?.click()))
+          break
+        }
+        case 'Mini':void center({type:'open'});break
+        case 'Start focus':case 'Pause focus':case 'Pause media':navigate('Assistant');void ask(action);break
+        case 'Voice':
+          navigate('Assistant')
+          if(useAssistant.getState().config.rules.microphone==='Disabled'){notify('Microphone disabled in Settings.');return}
+          if(useVoice.getState().listening)void voice({type:'finish'})
+          else listen()
+          break
+        default:navigate(action)
+      }
+    }
     function shortcut(event: KeyboardEvent) {
-      if (!event.ctrlKey || event.key.toLowerCase() !== 'k') return
+      if(event.repeat||event.isComposing||event.defaultPrevented)return
+      const keys=profile.keys??usePersonal.getState().keys
+      const key=stroke(event)
+      if(!key)return
+      const action=actions.find(a=>keys[a]===key)
+      if(!action || (action!=='Command palette'&&event.target instanceof HTMLElement&&event.target.closest('input,textarea,select,[contenteditable]')))return
       event.preventDefault()
-      if (event.repeat || (!paletteOpen && document.querySelector('dialog[open]'))) return
-      setPaletteOpen((open) => !open)
+      command(action)
     }
-    compactWindow.addEventListener('change', resize)
-    window.addEventListener('keydown', shortcut)
-    return () => {
-      compactWindow.removeEventListener('change', resize)
-      window.removeEventListener('keydown', shortcut)
-    }
-  }, [paletteOpen,profile.id,profile.nav.icons])
+    const off=window.orbit.onPersonal(event=>{if(event.type==='command')command(event.command,event.id)})
+    window.addEventListener('keydown',shortcut)
+    return ()=>{off();window.removeEventListener('keydown',shortcut)}
+  },[paletteOpen,profile])
 
   function navigate(page: Page) {
     setPaletteOpen(false)
@@ -88,7 +130,7 @@ export function AppLayout() {
           {current === 'System' && <SystemPage />}
           {current === 'Music' && <MusicPage />}
           {current === 'Assistant' && <AssistantPage settings={() => navigate('Settings')} />}
-          {current === 'Settings' && <><Appearance /><Profiles editDashboard={()=>{navigate('Home');useEditing.setState({active:true})}}/><NavigationSettings/><AssistantSettings /></>}
+          {current === 'Settings' && <><Appearance /><Profiles editDashboard={()=>{navigate('Home');useEditing.setState({active:true})}}/><NavigationSettings/><Identity/><Shortcuts key={profile.id}/><WindowSettings/><AssistantSettings /></>}
           {current === 'Screen' && <PlaceholderPage page={current} />}
         </div>
       </main>

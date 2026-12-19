@@ -8,8 +8,12 @@ import { restore, defaults, personalSchema, themeSchema, type PersonalReply, typ
 import type { ProductivityDatabase } from '../productivity/database'
 import { themes, tokens, resolveTheme } from '../../shared/personal/theme'
 
+import { desktop } from './desktop'
+import { globalKeys } from '../../shared/personal/desktop'
 const operation = z.discriminatedUnion('type',[
   z.strictObject({ type:z.enum(['read','importTheme']) }),
+  z.strictObject({type:z.literal('login'),enabled:z.boolean()}),
+  z.strictObject({type:z.literal('register'),keys:globalKeys}),
   z.strictObject({ type:z.literal('exportTheme'), theme:themeSchema }),
   z.strictObject({ type:z.literal('save'), value:personalSchema })
 ])
@@ -23,6 +27,7 @@ export function bindPreferences(win: BrowserWindow,url: string,db: ProductivityD
   const emit = (event: PersonalEvent) => {
     if (!win.isDestroyed() && win.webContents.getURL() === url) win.webContents.send(channels.personalEvent,event)
   }
+  const system=desktop(win,db.db,()=>value,emit)
   const update = () => {
     const dark = nativeTheme.shouldUseDarkColors, high = nativeTheme.shouldUseHighContrastColors
     emit({ type:'appearance', dark, high })
@@ -49,15 +54,22 @@ export function bindPreferences(win: BrowserWindow,url: string,db: ProductivityD
     try {
       const op = operation.safeParse(input).data
       if (!op) return { error:'Unsupported preference or invalid value.' }
-      if (op.type === 'read') { update(); return { value,recovered } }
+      if (op.type === 'read') { update(); return { value,recovered,desktop:system.status() } }
       if (op.type === 'save') {
         db.db.prepare('UPDATE personalization SET body=? WHERE id=1').run(JSON.stringify(op.value))
+        const previous=value.window
         value = op.value
+        system.apply(previous)
         recovered = false
         update()
-        return { value }
+        return { value,desktop:system.status() }
       }
       if (!win.isFocused()) return { error:'Bring ORBIT to the foreground.' }
+      if(op.type==='login'||op.type==='register'){
+        if(op.type==='login')await system.login(op.enabled)
+        else await system.register(op.keys)
+        return {desktop:system.status()}
+      }
       const filters = [{ name:'ORBIT theme', extensions:['json'] }]
       if (op.type === 'exportTheme') {
         const { filePath } = await dialog.showSaveDialog(win,{ filters,defaultPath:'orbit-theme.json' })

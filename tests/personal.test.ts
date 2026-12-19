@@ -55,3 +55,20 @@ test('workspace templates, switching, navigation guards and deletion preserve a 
   first.nav.hidden.push('Settings')
   assert.ok(!profileSet.safeParse(next).success)
 })
+import {availableKey,DesktopKeys,defaultKeys,keysSchema,desktopSchema,windowDefaults,fit} from '../src/shared/personal/desktop'
+test('keyboard conflicts and shutdown only release owned accelerators',()=>{
+  assert.ok(keysSchema.safeParse(defaultKeys).success)
+  assert.ok(!keysSchema.safeParse({...defaultKeys,Home:'Ctrl+K'}).success)
+  for(const key of ['Ctrl+C','Win+R','Ctrl+Shift+I','Alt+F4'])assert.ok(!availableKey(key))
+  const released:string[]=[]
+  const owner=new DesktopKeys({register:key=>key.endsWith('A'),unregister:key=>released.push(key)},()=>{})
+  assert.equal(owner.apply({assistant:'A',talk:'B'}).length,1)
+  owner.close();owner.close()
+  assert.deepEqual(released,['CommandOrControl+Alt+A'])
+})
+test('window placement recovers an absent monitor and rejects unreadable opacity',()=>{
+  const area={x:0,y:0,width:1024,height:640}
+  assert.deepEqual(fit({x:-2500,y:1800,width:1920,height:1080},area),area)
+  assert.ok(!desktopSchema.safeParse({...windowDefaults,opacity:0}).success)
+  assert.ok(!desktopSchema.safeParse({...windowDefaults,login:true}).success)
+})

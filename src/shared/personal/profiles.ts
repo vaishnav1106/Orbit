@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { initialLayout, layoutSchema, widget, type WidgetType } from './widgets'
 export const pages=['Home','Assistant','Tasks','Notes','Focus','Calendar','Reminders','Routines','Habits','Insights','Music','Screen','System','Settings'] as const
+import { keysSchema } from './desktop'
 const page=z.enum(pages)
 const unique=(list:string[])=>new Set(list).size===list.length
 const optionalPages=z.array(page).max(pages.length).refine(unique)
@@ -13,7 +14,7 @@ export const symbols=['Orbit','Code','Book','Music','Sun','Moon','Star'] as cons
 export const title=z.string().trim().max(64).min(1).regex(/^[^<>\\/:\x00-\x1f\u202a-\u202e\u2066-\u2069]+$/).refine(t=>!/sk-[a-z0-9_-]{16}/i.test(t))
 export const profileSchema=z.strictObject({
   id:z.uuid(),name:title,description:z.string().max(180).regex(/^[^<>\\/:\x00-\x1f]*$/).refine(t=>!/sk-[a-z0-9_-]{16}/i.test(t)),
-  icon:z.enum(symbols),theme:title.or(z.literal('')),layout:layoutSchema,nav:navigationSchema
+  keys:keysSchema.optional(),icon:z.enum(symbols),theme:title.or(z.literal('')),layout:layoutSchema,nav:navigationSchema
 })
 export type WorkspaceProfile=z.infer<typeof profileSchema>
 export const profileSet=z.strictObject({

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { ArrowUp, Check, History, Orbit, Settings, Trash2, X } from 'lucide-react'
+import { ArrowUp, Check, History, Activity, AudioLines, Orbit, Settings, Trash2, X } from 'lucide-react'
 import { definitions } from '../../../shared/assistant/actions'
 import { IconButton } from '../components/IconButton'
 import { ask, askAI, cancel, execute, request, useAssistant } from './store'
@@ -9,12 +9,20 @@ import { useVoice } from './voice'
 
 import { WorkflowControls } from './Builder'
 
+import {usePersonal} from '../personal/store'
+import {readable} from '../../../shared/personal/theme'
+
 export const examples = ['Give me today’s summary', 'What should I work on today?', 'Check CPU usage', 'What music is playing?', 'Start a 25 minute focus session']
 export function Core({ active }: { active: boolean }) {
-  return <span className="orbital-core" data-active={active}><Orbit size={26} aria-hidden="true" /></span>
+  const {accent,style}=usePersonal(s=>s.identity)
+  const error=useAssistant(s=>s.messages.at(-1)?.kind==='error')
+  const Icon=style==='Minimal pulse'?Activity:style==='Digital waveform'?AudioLines:Orbit
+  const color=accent?readable(accent,[getComputedStyle(document.documentElement).getPropertyValue('--color-card').trim()]):undefined
+  return <span className="orbital-core" data-style={style} style={{color:error&&!active?'var(--color-error)':color}} data-active={active&&style!=='Static icon'}><Icon size={26} aria-hidden="true" /></span>
 }
 
 export function AssistantPage({ settings }: { settings: () => void }) {
+  const identity=usePersonal(s=>s.identity)
   const { config, messages, draft, plan, busy, progress } = useAssistant()
   const { listening, starting, speaking, error } = useVoice()
   const status = listening ? 'Listening' : starting ? 'Requesting microphone' : speaking !== 'Ready' ? speaking : ''
@@ -35,7 +43,7 @@ export function AssistantPage({ settings }: { settings: () => void }) {
     <section className="suite-card assistant-panel">
       <div className="conversation" role="log" aria-label="Conversation">
         {!messages.length && <div className="assistant-intro">
-          <h2>{config.preferences.name ? 'Hello, ' + config.preferences.name + '. ' : ''}What would you like to do?</h2>
+          <h2>{identity.greeting ? identity.greeting+' ' : config.preferences.name ? 'Hello, ' + config.preferences.name + '. ' : ''}What would you like to do?</h2>
           <p className="subtle">Choose an example or describe one action. Review the details before you run it.</p>
         </div>}
         {messages.map((m,i) => <article key={m.at + '-' + i} data-role={m.role} data-kind={m.kind}>
@@ -56,7 +64,7 @@ export function AssistantPage({ settings }: { settings: () => void }) {
         <div ref={end} />
       </div>
       <div className="suite-tools prompts">
-        {examples.map(text => <button key={text} disabled={busy} onClick={() => void ask(text.replace('’',"'"))}>{text}</button>)}
+        {(identity.suggestions.length?identity.suggestions:examples).map(text => <button key={text} disabled={busy} onClick={() => void ask(text.replace('’',"'"))}>{text}</button>)}
       </div>
       <WorkflowControls />
       <VoiceStatus />

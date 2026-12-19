@@ -6,6 +6,9 @@ import { VoiceButton } from '../assistant/Speech'
 
 import {WorkspacePicker} from '../personal/Profiles'
 
+import {usePersonal} from '../personal/store'
+import {current as workspace} from '../../../shared/personal/profiles'
+
 interface TopBarProps {
   current: Page
   collapsed: boolean
@@ -16,6 +19,7 @@ interface TopBarProps {
 }
 
 export function TopBar({ current, collapsed, onToggle, onSearch, onVoice, onSettings }: TopBarProps) {
+  const key=usePersonal(s=>(workspace(s.profiles).keys??s.keys)['Command palette'])
   return (
     <header className="top-bar">
       <div className="flex items-center gap-3">
@@ -35,11 +39,11 @@ export function TopBar({ current, collapsed, onToggle, onSearch, onVoice, onSett
         onClick={onSearch}
         aria-label="Search or type a command"
         aria-haspopup="dialog"
-        aria-keyshortcuts="Control+k"
+        aria-keyshortcuts={key.replace('Ctrl','Control')||undefined}
       >
         <Search size={17} aria-hidden="true" />
         <span className="truncate">Search or type a command.</span>
-        <kbd className="ml-auto">Ctrl + K</kbd>
+        {key&&<kbd className="ml-auto">{key.replaceAll('+',' + ')}</kbd>}
       </button>
       <div className="flex items-center justify-end gap-2">
         <WorkspacePicker/>

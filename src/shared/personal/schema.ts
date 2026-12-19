@@ -21,12 +21,14 @@ const look: z.ZodType<AppearancePreferences> = z.strictObject({
 import { initialProfiles,profileSet } from './profiles'
 import { layoutSchema } from './widgets'
 
+import { defaultKeys,desktopSchema,identity,identitySchema,keysSchema,windowDefaults,type DesktopStatus,type DesktopCommand,type GlobalKeys } from './desktop'
 export const personalSchema = z.strictObject({
+  window:desktopSchema.default(windowDefaults),identity:identitySchema.default(identity),keys:keysSchema.default(defaultKeys),
   version: z.literal(1), profiles:profileSet, look, onboarded: z.boolean()
 })
 export type Personal = z.infer<typeof personalSchema>
 export function defaults(existing=true): Personal {
-  return { version: 1, profiles:initialProfiles(), look: structuredClone(appearance), onboarded: existing }
+  return { window:windowDefaults,identity,keys:defaultKeys,version: 1, profiles:initialProfiles(), look: structuredClone(appearance), onboarded: existing }
 }
 export function recover(input: unknown): Personal {
   return restore(input) ?? defaults()
@@ -40,6 +42,6 @@ export function restore(input: unknown) {
   }
   return personalSchema.safeParse(input).data
 }
-export type PersonalRequest = { type: 'read' | 'importTheme' } | { type: 'exportTheme'; theme: ThemeDefinition } | { type: 'save'; value: Personal }
-export interface PersonalReply { value?: Personal; theme?: ThemeDefinition; error?: string; recovered?: boolean }
-export type PersonalEvent = { type: 'appearance'; dark: boolean; high: boolean }
+export type PersonalRequest = {type:'register';keys:GlobalKeys} | {type:'login';enabled:boolean} | { type: 'read' | 'importTheme' } | { type: 'exportTheme'; theme: ThemeDefinition } | { type: 'save'; value: Personal }
+export interface PersonalReply { desktop?:DesktopStatus; value?: Personal; theme?: ThemeDefinition; error?: string; recovered?: boolean }
+export type PersonalEvent = {type:'command';command:DesktopCommand;id?:string} | { type: 'appearance'; dark: boolean; high: boolean }

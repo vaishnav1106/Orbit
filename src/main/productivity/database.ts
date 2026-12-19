@@ -54,6 +54,7 @@ export class ProductivityDatabase {
           PRAGMA user_version=4`)
         this.db.prepare('INSERT INTO personalization VALUES (1,?)').run(JSON.stringify(defaults(version !== 0)))
       }
+      this.db.exec('CREATE TABLE IF NOT EXISTS personalization_device(key TEXT PRIMARY KEY,body TEXT NOT NULL CHECK(json_valid(body))) STRICT')
       this.db.prepare('DELETE FROM records WHERE deleted > 0 AND deleted < ?').run(this.clock() - 86_400_000)
     })
   }

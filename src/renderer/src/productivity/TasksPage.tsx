@@ -149,7 +149,7 @@ export function TasksPage() {
         <p className="subtle">{view === 'Projects' && !project ? 'Select a project to see its tasks.' :
           scope.length + (scope.length === 1 ? ' task' : ' tasks') + ' · ' + done + ' completed'}</p>
       </div>
-      <button className="primary-button" onClick={() => edit('new')}><Plus size={17} />New task</button>
+      <button data-create className="primary-button" onClick={() => edit('new')}><Plus size={17} />New task</button>
     </div>
     <nav className="suite-tabs" aria-label="Task views">
       {views.map(name => <button key={name} aria-pressed={view === name}

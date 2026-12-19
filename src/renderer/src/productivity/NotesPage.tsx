@@ -78,7 +78,7 @@ export function NotesPage() {
   return <section className="suite notes-layout" data-quiet={quiet}>
     {!quiet && <aside className="suite-card note-library">
       <div className="suite-line"><h3><FileText size={16} />Library</h3>
-        <button className="primary-button" onClick={create}><Plus size={15} />New note</button></div>
+        <button data-create className="primary-button" onClick={create}><Plus size={15} />New note</button></div>
       <SearchBox label="Search notes and tags" value={query} set={search} />
       <div className="field-pair">
         <Select label="Note collection" options={sections} value={section} set={filter} />
