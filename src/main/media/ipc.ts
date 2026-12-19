@@ -6,6 +6,7 @@ import { MediaSessions } from './sessions'
 import type { DatabaseSync } from 'node:sqlite'
 import { MediaLibrary } from './library'
 import { bindLocal } from './local'
+import { bindCenter } from './center'
 
 export function register(window: BrowserWindow, url: string) {
   const contents = window.webContents
@@ -20,7 +21,8 @@ export function register(window: BrowserWindow, url: string) {
 
 export function bindMedia(window: BrowserWindow, url: string, host: WindowsHost, db?: DatabaseSync) {
   const bind = register(window, url)
-  if (db) bindLocal(window, bind, new MediaLibrary(db))
+  const library = db && new MediaLibrary(db)
+  if (library) bindLocal(window, bind, library)
   const mixer = new Mixer(host)
   bind(channels.mixer, 1, value => mixer.handle(value))
   bind(channels.soundSettings, 0, () => window.isFocused() && process.platform === 'win32'
@@ -32,6 +34,7 @@ export function bindMedia(window: BrowserWindow, url: string, host: WindowsHost,
   const service = new MediaSessions(host, value => send(channels.sessionsChanged, value),
     () => window.isMinimized() || !window.isVisible())
   host.onMediaChanged = service.changed
+  bindCenter(window, url, library, service)
   bind(channels.sessions, 0, () => service.state)
   bind(channels.transport, 1, value => service.control(value))
   window.on('show', service.changed)

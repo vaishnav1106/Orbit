@@ -7,6 +7,8 @@ import { selectedSession, transport, useMedia } from './store'
 import { AudioMixer, MasterVolume } from './AudioMixer'
 import { useLibrary } from './player'
 import { LocalVolume, Favorite, Imports } from './PlayerControls'
+import { MediaSettings, MiniButton, Sleep, Visualization } from './Extras'
+import { prefer } from './center'
 
 const LibraryPanel = lazy(() => import('./Library').then(m => ({ default: m.LibraryPanel })))
 const Collections = lazy(() => import('./Library').then(m => ({ default: m.Collections })))
@@ -77,6 +79,7 @@ function NowPlaying() {
         <Progress key={s.id} session={s} />
         <Transport session={s} />
         {s.id === 'local' ? <LocalVolume /> : <MasterVolume />}
+        {s.id === 'local' && <Visualization playing={s.status === 'Playing'} />}
       </> : <Empty icon={Music2}>Start playback in a Windows media app or add local music.<Imports /></Empty>}
     </section>
     <section className="suite-card sources">
@@ -88,21 +91,23 @@ function NowPlaying() {
             <small>{item.status} · {item.capabilities.join(', ') || 'No controls'}</small></span>
         </button>
         <IconButton label={'Prefer ' + item.name} icon={Star} aria-pressed={!!item.app && state.preferred === item.app}
-          onClick={() => useMedia.setState({ preferred: state.preferred === item.app ? '' : item.app, selected: item.id })} />
+          onClick={() => { useMedia.setState({ selected: item.id }); void prefer({ preferred: state.preferred === item.app ? '' : item.app }) }} />
       </div>)}
       {!state.sessions?.length && <p className="subtle">{state.sessions ? 'No Windows sessions available.' : 'Windows media service unavailable.'}</p>}
     </section>
   </div>
 }
 
-export const tabs = ['Now playing', 'Library', 'Playlists', 'Queue', 'Audio mixer'] as const
+export const tabs = ['Now playing', 'Library', 'Playlists', 'Queue', 'Audio mixer', 'Preferences'] as const
 export function MusicPage() {
   const [tab, change] = useState<typeof tabs[number]>('Now playing')
   const error = useLibrary(s => s.error)
+  const session = useMedia(selectedSession)
   return <section className="suite music-page">
     <nav className="suite-tabs" aria-label="Music views">{tabs.map(t =>
-      <button key={t} aria-pressed={t === tab} onClick={() => change(t)}>{t}</button>)}</nav>
-    {tab === 'Now playing' && <NowPlaying />}
+      <button key={t} aria-pressed={t === tab} onClick={() => change(t)}>{t}</button>)}<MiniButton /></nav>
+    {tab === 'Now playing' && <><NowPlaying /><Sleep session={session} /></>}
+    {tab === 'Preferences' && <MediaSettings />}
     {tab === 'Audio mixer' && <AudioMixer />}
     {error && <p role="alert" className="suite-warning">{error}</p>}
     <Suspense fallback={<p>Loading library…</p>}>

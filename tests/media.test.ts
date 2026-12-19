@@ -117,3 +117,43 @@ test('untrusted media is bounded, named by fallback and only streamed by opaque 
   assert.equal(denied.status, 403)
   assert.equal((await streamFile(new Request('orbit-media://library/' + randomUUID()), () => undefined)).status, 404)
 })
+
+import { centerRequest, MediaKeys, miniRequest, SleepClock, visibleBounds } from '../src/main/media/controls'
+
+test('media sleep reconciles the original target once after a late wake-up', () => {
+  let now = 500
+  const calls: string[] = []
+  const timer = new SleepClock(id => calls.push(id), () => now)
+  timer.set('a', 'Test', 30)
+  timer.extend(15)
+  now += 40 * 60000
+  timer.reconcile()
+  assert.equal(calls.length, 0)
+  now += 7 * 60000
+  timer.reconcile()
+  timer.reconcile()
+  assert.deepEqual(calls, ['a'])
+  timer.set('local', 'ORBIT', 1)
+  timer.cancel()
+  assert.equal(timer.current, null)
+})
+
+test('shortcuts are opt-in, report conflicts and free only their own registrations', () => {
+  const freed: string[] = []
+  const keys = new MediaKeys({ register: key => !key.endsWith('X'), unregister: key => freed.push(key) }, () => {})
+  const key = 'CommandOrControl+Alt+Q'
+  assert.deepEqual(keys.apply({}), [])
+  assert.deepEqual(keys.apply({ 'Next track': key, 'Previous track': key, 'Volume up': key.slice(0,-1)+'X' }), ['Previous track','Volume up'])
+  keys.close()
+  assert.deepEqual(freed, [key])
+})
+
+test('mini snapshots and controls validate IDs and keep bounds on a visible monitor', () => {
+  const data = { id: 'local', title: 'T', artist: 'A', art: '', toggle: true, previous: false, next: false, volume: 12, muted: false, playing: true }
+  assert.ok(centerRequest.safeParse({ type: 'snapshot', data }).success)
+  assert.ok(!miniRequest.safeParse({ type: 'control', action: 'volume', value: 101, id: 'local' }).success)
+  assert.ok(!miniRequest.safeParse({ type: 'files' }).success)
+  const bounds = visibleBounds({ x: -6000, y: 2000, width: 360, height: 180 }, { x: -1024, y: 0, width: 1024, height: 768 })
+  assert.equal(bounds.x, -1024)
+  assert.equal(bounds.y, 588)
+})

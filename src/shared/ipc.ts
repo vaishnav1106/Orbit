@@ -1,6 +1,7 @@
 import type { PowerAction, PowerResult, SystemSnapshot } from './system'
 import type { ExternalRequest, MediaSession, MixRequest, MixerState } from './media'
 import type { Library, LibraryCommand, Queue } from './library'
+import type { CenterRequest, ControlState, MediaEvent, MiniRequest, MiniState } from './controls'
 import type { Command, Result, NoteOutput, Workspace } from './productivity'
 
 export interface DueUpdate {
@@ -9,6 +10,10 @@ export interface DueUpdate {
 }
 
 export const channels = {
+  center: 'orbit:media-center',
+  mediaEvent: 'orbit:media-event',
+  mini: 'orbit:mini',
+  miniUpdate: 'orbit:mini-update',
   library: 'orbit:library',
   queue: 'orbit:queue',
   artwork: 'orbit:artwork',
@@ -31,6 +36,10 @@ export const channels = {
 } as const
 
 export interface OrbitApi {
+  center(command: CenterRequest): Promise<ControlState>
+  onMediaEvent(callback: (event: MediaEvent) => void): () => void
+  mini(command: MiniRequest): Promise<MiniState | null>
+  onMini(callback: (data: MiniState) => void): () => void
   library(command: LibraryCommand): Promise<Library>
   saveQueue(queue: Queue): Promise<boolean>
   artwork(id: string): Promise<string>

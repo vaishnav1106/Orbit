@@ -14,6 +14,10 @@ function listen<T>(channel: string, callback: (value: T) => void) {
 }
 
 const orbit: OrbitApi = {
+  center: request => ipcRenderer.invoke(channels.center, request),
+  onMediaEvent: callback => listen(channels.mediaEvent, callback),
+  mini: request => ipcRenderer.invoke(channels.mini, request),
+  onMini: callback => listen(channels.miniUpdate, callback),
   library: command => ipcRenderer.invoke(channels.library, command),
   saveQueue: queue => ipcRenderer.invoke(channels.queue, queue),
   artwork: id => ipcRenderer.invoke(channels.artwork, id),
@@ -43,4 +47,4 @@ const orbit: OrbitApi = {
   requestPower: (action) => ipcRenderer.invoke(channels.power, action)
 }
 
-contextBridge.exposeInMainWorld('orbit', orbit)
+contextBridge.exposeInMainWorld('orbit', location.hash === '#mini' ? { mini: orbit.mini, onMini: orbit.onMini } : orbit)

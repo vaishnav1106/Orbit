@@ -22,6 +22,12 @@
   .track-row { display: flex; gap: 8px; align-items: center; height: 76px; border-top: 1px solid var(--color-line); }
   .track-row[data-current=true] strong { color: var(--color-accent); }
   .track-row .item-actions { flex-wrap: nowrap; }
+  .key-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(265px,100%),1fr)); gap: 12px 36px; }
+  .mini-player { height: 100vh; background: var(--color-card); padding: 10px 16px; display: grid; align-content: space-evenly; }
+  .mini-player > .suite-line { -webkit-app-region: drag; }
+  .mini-player button { -webkit-app-region: no-drag; }
+  .mini-player .slider { gap: 2px; font-size: 12px; }
+  .mini-player .slider .icon-button { height: 22px; }
   @container (width < 550px) {
     .track-row { display: grid; grid-template-columns: 36px minmax(0,1fr) auto; gap: 1px 6px; }
     .track-row .item-actions { grid-column: 2 / -1; }
