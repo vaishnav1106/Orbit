@@ -1,0 +1,32 @@
+@layer components {
+  .assistant, .assistant-settings { max-width: 1100px; margin: auto; }
+  .assistant h2, .assistant-settings h2 { font-size: 21px; font-weight: 620; letter-spacing: -.02em; }
+  .orbital-core { display: inline-grid; place-items: center; flex: none; width: 48px; height: 48px;
+    border-radius: 50%; background: var(--accent-soft); color: var(--color-accent); border: 1px solid var(--track); }
+  @media (prefers-reduced-motion: no-preference) {
+    .orbital-core[data-active=true] svg { animation: orbit-spin 4s linear infinite; }
+    @keyframes orbit-spin { to { transform: rotate(360deg); } }
+  }
+  .assistant-panel { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; padding: clamp(14px,2cqw,24px); }
+  .conversation { display: flex; flex-direction: column; height: clamp(260px, 100vh - 455px, 720px);
+    overflow-y: auto; padding-right: 6px; gap: 12px; }
+  .assistant-intro { margin: auto; text-align: center; display: grid; gap: 8px; }
+  .conversation article { padding: 13px 16px; background: var(--color-sidebar); border-radius: 12px;
+    align-self: flex-start; max-width: 88%; overflow-wrap: anywhere; white-space: pre-line; }
+  .conversation article small { color: var(--color-secondary); text-transform: capitalize; }
+  .conversation article p { margin-top: 5px; }
+  .conversation [data-role=user] { background: var(--accent-soft); align-self: flex-end; }
+  .conversation article.plan { border: 1px solid var(--track); min-width: min(410px,100%); }
+  .conversation .plan small { color: var(--color-accent); }
+  .conversation :is([data-kind=error],[data-kind=denied]) p { color: var(--color-error); }
+  .conversation [data-kind=result] small { color: var(--color-success); }
+  .prompts button { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--track); font-size: 12px; color: var(--color-secondary); }
+  .prompts button:hover { color: var(--color-primary); background: var(--color-hover); }
+  .assistant-composer { display: flex; gap: 8px; align-items: center; padding: 8px; border-radius: 10px;
+    background-color: var(--color-sidebar); border: 1px solid var(--track); }
+  .assistant-composer:focus-within { border-color: var(--color-accent); }
+  .assistant-composer input { flex: 1; min-width: 0; outline: none; }
+  .assistant-composer button[type=submit]:enabled { background: var(--color-accent); color: var(--color-base-bg); }
+  .assistant-settings .log-row { padding-block: 9px; flex-wrap: wrap; }
+  .assistant-settings .field { max-width: 100%; }
+}

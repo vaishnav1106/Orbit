@@ -53,7 +53,7 @@ export function recognize(input: string, now = new Date()): CommandIntent {
     return parsed ? { status: 'recognized', action: parsed } : ask('Check the requested values, date or title and try again.')
   }
   if (!input.trim() || input.length > 2000) return ask('Enter one short command.')
-  const text = input.trim().replace(/^(?:hey orbit[, ]+|hello orbit[, ]+)?(?:please )?/i,'').replace(/[.?!]+$/,'').trim()
+  const text = input.trim().replaceAll('’',"'").replace(/^(?:hey orbit[, ]+|hello orbit[, ]+)?(?:please )?/i,'').replace(/[.?!]+$/,'').trim()
   if (/\b(?:and then|then (?:open|play|run|start|set|shutdown|restart))\b/i.test(text))
     return ask('Please send one action at a time, or combine steps in a workflow.')
   const question = text.replace(/^(?:what(?:'s| is| are)|how much is|read|check|give me|list|tell me|show|get)(?: me)? (?:the |my )?/i,'')

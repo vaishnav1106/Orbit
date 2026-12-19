@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Check, Search } from 'lucide-react'
+import { Check, Search, Orbit, ListChecks, NotebookPen } from 'lucide-react'
+import { useWorkspace } from '../store/tasks'
+import { ask, useAssistant } from '../assistant/store'
 import { Dialog } from '../components/Dialog'
 import { pages, type NavigationProps } from './navigation'
 import { useCommands, type CommandOption } from '../media/commands'
@@ -12,11 +14,26 @@ export function CommandPalette({ current, onNavigate, onClose }: PaletteProps) {
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const term = query.trim().toLowerCase()
+  const data = useWorkspace()
+  const rules = useAssistant(s => s.config.rules)
+  function assistant(text: string) {
+    onNavigate('Assistant')
+    void ask(text)
+  }
   const options: CommandOption[] = [
     ...pages.map(page => ({ ...page, execute: () => onNavigate(page.name) })),
     ...useCommands(onNavigate)
   ]
   const results = options.filter(({ name }) => name.toLowerCase().includes(term))
+  if (term.length > 1) {
+    if (rules.tasks === 'Allow low risk') for (const task of data.tasks.filter(t => !t.archived && t.title.toLowerCase().includes(term)).slice(0,4)) {
+      results.push({ name: 'Task · ' + task.title, icon: ListChecks, execute: () => assistant('Search tasks for ' + task.title) })
+    }
+    if (rules.notes === 'Allow low risk') for (const note of data.notes.filter(n => n.title.toLowerCase().includes(term)).slice(0,4)) {
+      results.push({ name: 'Note · ' + note.title, icon: NotebookPen, execute: () => assistant('Search notes for ' + note.title) })
+    }
+  }
+  if (term) results.push({ name: 'Ask ORBIT · ' + query.trim(), icon: Orbit, execute: () => assistant(query) })
   function execute(index: number) {
     if (results[index]?.disabled || !results[index]) return
     results[index].execute()
@@ -34,7 +51,8 @@ export function CommandPalette({ current, onNavigate, onClose }: PaletteProps) {
         <input
           type="text"
           role="combobox"
-          aria-label="Search pages"
+          aria-label="Search pages and commands"
+          maxLength={500}
           aria-autocomplete="list"
           aria-expanded="true"
           aria-controls="commands"
@@ -63,7 +81,7 @@ export function CommandPalette({ current, onNavigate, onClose }: PaletteProps) {
       <div id="commands" role="listbox" aria-label="Pages" className="max-h-[55vh] overflow-y-auto p-2">
         {results.map(({ name, icon: Icon, disabled }, index) => (
           <div
-            key={name}
+            key={name + index}
             role="option"
             id={`command-${index}`}
             aria-selected={index === active}
@@ -73,7 +91,7 @@ export function CommandPalette({ current, onNavigate, onClose }: PaletteProps) {
             className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 aria-selected:bg-hover aria-disabled:opacity-45"
           >
             <Icon size={17} className="text-accent" aria-hidden="true" />
-            {name}
+            <span className="truncate">{name}</span>
             {name === current && <Check size={16} className="ml-auto text-accent" aria-label="Current page" />}
           </div>
         ))}

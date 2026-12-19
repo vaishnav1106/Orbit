@@ -7,6 +7,7 @@ import {
 } from '../../shared/productivity'
 import { command } from './validation'
 import { migrateMedia } from '../media/schema'
+import { migrateAssistant } from '../assistant/data'
 
 interface Records {
   task: Task
@@ -43,8 +44,9 @@ export class ProductivityDatabase {
           PRAGMA user_version=1;
         `)
         this.setTimer(defaultTimer())
-      } else if (version !== 1 && version !== 2) throw new Error('Unsupported ORBIT database version')
-      if (version !== 2) migrateMedia(this.db)
+      } else if (version !== 1 && version !== 2 && version !== 3) throw new Error('Unsupported ORBIT database version')
+      if (version === 0 || version === 1) migrateMedia(this.db)
+      if (version !== 3) migrateAssistant(this.db)
       this.db.prepare('DELETE FROM records WHERE deleted > 0 AND deleted < ?').run(this.clock() - 86_400_000)
     })
   }
@@ -99,7 +101,9 @@ export class ProductivityDatabase {
     this.db.prepare('INSERT OR REPLACE INTO focus(singleton,body) VALUES(1,?)').run(JSON.stringify(value))
   }
 
-  private snapshot(): Workspace {
+  notes() { return this.all('note') }
+
+  snapshot(): Workspace {
     return {
       tasks: this.all('task'), projects: this.all('project'), trackers: this.all('tracker'),
       appointments: this.all('appointment'), sessions: this.all('session'), timer: this.timer()

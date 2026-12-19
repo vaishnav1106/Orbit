@@ -2,6 +2,7 @@ import type { PowerAction, PowerResult, SystemSnapshot } from './system'
 import type { ExternalRequest, MediaSession, MixRequest, MixerState } from './media'
 import type { Library, LibraryCommand, Queue } from './library'
 import type { HistoryCommand, HistorySummary } from './history'
+import type { AssistantRequest, AssistantResponse, AssistantEvent } from './assistant/api'
 import type { CenterRequest, ControlState, MediaEvent, MiniRequest, MiniState } from './controls'
 import type { Command, Result, NoteOutput, Workspace } from './productivity'
 
@@ -11,6 +12,8 @@ export interface DueUpdate {
 }
 
 export const channels = {
+  assistant: 'orbit:assistant',
+  assistantEvent: 'orbit:assistant-event',
   history: 'orbit:listening',
   center: 'orbit:media-center',
   mediaEvent: 'orbit:media-event',
@@ -38,6 +41,8 @@ export const channels = {
 } as const
 
 export interface OrbitApi {
+  assistant(request: AssistantRequest): Promise<AssistantResponse>
+  onAssistant(callback: (event: AssistantEvent) => void): () => void
   history(command: HistoryCommand): Promise<HistorySummary | null>
   center(command: CenterRequest): Promise<ControlState>
   onMediaEvent(callback: (event: MediaEvent) => void): () => void

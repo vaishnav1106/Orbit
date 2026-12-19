@@ -2,6 +2,8 @@ import { Activity, useEffect, useRef, useState } from 'react'
 import { Dashboard } from '../dashboard/Dashboard'
 import { TasksPage } from '../productivity/TasksPage'
 import { MusicPage } from '../media/MusicPage'
+import { AssistantPage } from '../assistant/AssistantPage'
+import { AssistantSettings } from '../assistant/Settings'
 import { FocusPage } from '../productivity/FocusPage'
 import { CalendarPage } from '../productivity/CalendarPage'
 import { InsightsPage, TrackerPage } from '../productivity/ActivityPages'
@@ -72,7 +74,9 @@ export function AppLayout() {
           {ready && current === 'Insights' && <InsightsPage />}
           {current === 'System' && <SystemPage />}
           {current === 'Music' && <MusicPage />}
-          {['Screen', 'Settings'].includes(current) && <PlaceholderPage page={current} />}
+          {current === 'Assistant' && <AssistantPage settings={() => navigate('Settings')} />}
+          {current === 'Settings' && <AssistantSettings />}
+          {current === 'Screen' && <PlaceholderPage page={current} />}
         </div>
       </main>
       {paletteOpen && (

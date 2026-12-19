@@ -5,6 +5,7 @@
 @import "./productivity/suite.css";
 @import "./productivity/writing.css";
 @import "./media/music.css";
+@import "./assistant/assistant.css";
 
 @theme static {
   --color-base-bg: #0c1017;

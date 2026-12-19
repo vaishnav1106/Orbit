@@ -1,0 +1,68 @@
+import { useEffect, useRef } from 'react'
+import { ArrowUp, Check, History, MicOff, Orbit, Settings, Trash2, X } from 'lucide-react'
+import { definitions } from '../../../shared/assistant/actions'
+import { IconButton } from '../components/IconButton'
+import { ask, cancel, execute, request, useAssistant } from './store'
+
+export const examples = ['Give me today’s summary', 'What should I work on today?', 'Check CPU usage', 'What music is playing?', 'Start a 25 minute focus session']
+export function Core({ active }: { active: boolean }) {
+  return <span className="orbital-core" data-active={active}><Orbit size={26} aria-hidden="true" /></span>
+}
+
+export function AssistantPage({ settings }: { settings: () => void }) {
+  const { config, messages, draft, plan, busy, progress } = useAssistant()
+  const end = useRef<HTMLDivElement>(null)
+  useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }) }, [messages,plan])
+  return <section className="suite assistant">
+    <header className="suite-line">
+      <div className="suite-tools"><Core active={busy} /><div>
+        <h2>ORBIT Assistant</h2><p className="subtle" role="status">{progress || (plan ? 'Ready for review' : 'Ready · Offline commands')}</p>
+      </div></div>
+      <div className="suite-tools">
+        <IconButton label="Clear conversation" icon={Trash2} disabled={busy} onClick={() => {
+          cancel(); useAssistant.setState({ messages: [], draft: '' })
+        }} />
+        <IconButton label="Assistant settings" icon={Settings} onClick={settings} />
+      </div>
+    </header>
+    <section className="suite-card assistant-panel">
+      <div className="conversation" role="log" aria-label="Conversation">
+        {!messages.length && <div className="assistant-intro">
+          <h2>What would you like to do?</h2>
+          <p className="subtle">Choose an example or describe one action. Review the details before you run it.</p>
+        </div>}
+        {messages.map((m,i) => <article key={m.at + '-' + i} data-role={m.role} data-kind={m.kind}>
+          <small>{m.role === 'user' ? 'You' : m.kind === 'result' ? 'Result' : m.kind === 'clarify' ? 'Clarification' :
+            m.kind === 'preview' ? 'Requested' : m.kind} · {new Date(m.at).toLocaleTimeString([], { hour: '2-digit',minute: '2-digit' })}</small>
+          <p>{m.text}</p>
+        </article>)}
+        {plan && <article className="plan" data-kind="preview">
+          <small>Action preview · {definitions[plan.action.id].risk} risk · {plan.origin}</small>
+          <p>{plan.detail}</p>
+          <p className="subtle">{definitions[plan.action.id].capability}{plan.asks ? ' · Permission required' : ''}</p>
+          <div className="suite-tools mt-3">
+            <button className="primary-button" onClick={() => void execute()}><Check size={16} />Run action</button>
+            <button className="secondary-button" onClick={cancel}>Cancel</button>
+          </div>
+        </article>}
+        <div ref={end} />
+      </div>
+      <div className="suite-tools prompts">
+        {examples.map(text => <button key={text} disabled={busy} onClick={() => void ask(text.replace('’',"'"))}>{text}</button>)}
+      </div>
+      <form className="assistant-composer" onSubmit={e => { e.preventDefault(); void ask(draft) }}>
+        <IconButton icon={MicOff} label="Voice unavailable" disabled />
+        <input value={draft} aria-label="Assistant command" placeholder="Ask ORBIT or type a command…" maxLength={2000}
+          onChange={e => useAssistant.setState({ draft: e.target.value })} />
+        {busy ? <IconButton label="Cancel operation" icon={X} onClick={cancel} /> :
+          <IconButton type="submit" label="Preview command" disabled={!draft.trim()} icon={ArrowUp} />}
+      </form>
+    </section>
+    <details className="suite-card">
+      <summary className="cursor-pointer font-semibold"><History className="inline text-accent mr-2" size={17} />Action history</summary>
+      {config.log.map((entry,i) => <div className="log-row" key={i}><span>{entry.action} · {entry.status}</span>
+        <span className="subtle">{entry.origin} · {new Date(entry.at).toLocaleString()}</span></div>)}
+      <button className="secondary-button mt-3" disabled={!config.log.length} onClick={() => void request({ type: 'clear' })}>Clear action history</button>
+    </details>
+  </section>
+}

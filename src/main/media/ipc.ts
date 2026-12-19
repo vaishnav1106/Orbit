@@ -54,4 +54,5 @@ export function bindMedia(window: BrowserWindow, url: string, host: WindowsHost,
     service.close()
   })
   void service.refresh()
+  return mixer
 }

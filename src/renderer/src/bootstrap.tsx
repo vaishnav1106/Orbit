@@ -7,6 +7,7 @@ import { startLocal } from './media/player'
 import { startCenter } from './media/center'
 import { startHistory } from './media/history'
 import { startFocusMedia } from './media/FocusMedia'
+import { startAssistant } from './assistant/store'
 
 void useAppStore.getState().loadVersion()
 void loadWorkspace()
@@ -14,6 +15,7 @@ startLocal()
 startCenter()
 startHistory()
 startFocusMedia()
+startAssistant()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

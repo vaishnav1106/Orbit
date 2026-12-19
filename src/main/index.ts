@@ -8,6 +8,7 @@ import { WindowsHost } from './system/windows'
 import { bindSystemIpc } from './system/ipc'
 import { bindProductivity } from './productivity/ipc'
 import { bindMedia } from './media/ipc'
+import { AssistantService } from './assistant/service'
 
 declare const __WINDOWS_HELPER_SHA256__: string
 
@@ -63,7 +64,8 @@ async function createWindow(): Promise<void> {
   )
   bindSystemIpc(window, rendererUrl, monitor, power, () => app.getVersion())
   const db = bindProductivity(window, rendererUrl)
-  bindMedia(window, rendererUrl, host, db)
+  const mixer = bindMedia(window, rendererUrl, host, db?.db)
+  if (db) new AssistantService(window, rendererUrl, db, monitor, power, mixer)
   const refresh = () => monitor.refresh()
   window.on('restore', refresh)
   window.on('show', refresh)

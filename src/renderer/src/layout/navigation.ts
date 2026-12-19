@@ -1,10 +1,11 @@
 import {
   AudioLines, ChartNoAxesCombined, Clock3, House, ListChecks, Monitor, NotebookPen,
-  Repeat2, Settings, SquareActivity, CalendarDays, Bell, Flame
+  Repeat2, Settings, SquareActivity, CalendarDays, Bell, Flame, Orbit
 } from 'lucide-react'
 
 export const pages = [
   { name: 'Home', icon: House },
+  { name: 'Assistant', icon: Orbit },
   { name: 'Tasks', icon: ListChecks },
   { name: 'Notes', icon: NotebookPen },
   { name: 'Focus', icon: Clock3 },
