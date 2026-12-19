@@ -227,3 +227,43 @@ test('suggestions respect permission, cooldowns, and category opt-outs', () => {
   context.rules.system = 'Ask every time'
   assert.equal(todayContext(context).suggestion,undefined)
 })
+
+test('v2 additive migration keeps media and productivity rows and rolls back on conflict', () => {
+  const db = new DatabaseSync(':memory:')
+  try {
+    db.exec(`CREATE TABLE records(id TEXT); INSERT INTO records VALUES ('task');
+      CREATE TABLE media_playlists(id TEXT); INSERT INTO media_playlists VALUES ('playlist');
+      PRAGMA user_version=2; BEGIN; CREATE TABLE assistant_items(id TEXT)`)
+    assert.throws(() => migrateAssistant(db))
+    db.exec('ROLLBACK')
+    assert.equal(db.prepare('PRAGMA user_version').get()?.user_version,2)
+    db.exec('BEGIN')
+    migrateAssistant(db)
+    db.exec('COMMIT')
+    assert.equal(db.prepare('PRAGMA user_version').get()?.user_version,3)
+    assert.equal(db.prepare('SELECT id FROM records').get()?.id,'task')
+    assert.equal(db.prepare('SELECT id FROM media_playlists').get()?.id,'playlist')
+    const data = new AssistantData(db)
+    assert.ok(data.claim('example',0,'first',1,true))
+    assert.ok(!data.claim('example',30000,'second',1,true))
+    assert.ok(!data.claim('example',3600000,'first',1,true))
+    assert.ok(new AssistantData(db).claim('example',3600000,'second',1,true))
+  } finally { db.close() }
+})
+
+test('ambiguous amounts request clarification, AI and unattended launch use separate authorization', async () => {
+  assert.equal(recognize('increase volume down 20').status,'clarify')
+  assert.equal(recognize('start a 5 minute focus for 20 minutes').status,'clarify')
+  const rules = defaultRules()
+  const dispatched: string[] = []
+  const engine = new ActionEngine({
+    rules: () => rules, available: () => undefined, confirm: async () => true,
+    dispatch: async action => { dispatched.push(action.id); return success('mock only') }
+  })
+  const launch = step('applications.launch',{ target: 'Editor' }).action
+  assert.equal((await engine.execute(launch,'trigger')).status,'denied')
+  assert.equal((await engine.execute(launch,'ai')).status,'denied')
+  assert.equal((await engine.execute(step('system.power.shutdown').action,'ai')).status,'denied')
+  assert.equal((await engine.execute(launch,'text')).status,'success')
+  assert.deepEqual(dispatched,['applications.launch'])
+})

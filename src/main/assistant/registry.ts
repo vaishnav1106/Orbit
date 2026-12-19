@@ -66,6 +66,8 @@ export class ActionEngine {
       const problem = this.env.available(action)
       if (problem) return failure(problem)
       if (origin === 'trigger' && definition.risk === 'high') return denied('Power actions require a manual request.')
+      if (origin === 'ai' && (definition.risk === 'high' || action.id === 'applications.launch'))
+        return denied('This action requires a direct command.')
       if (action.id === 'workflows.run' && ['trigger','workflow','ai'].includes(origin)) return denied('Nested or model-selected workflows are blocked.')
       const rule = decision(definition.permission, this.env.rules(), definition.confirmation === 'always' || origin === 'ai')
       if (rule === 'deny') return denied('Permission disabled. Review Assistant permissions in Settings.')

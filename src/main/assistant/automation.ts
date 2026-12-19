@@ -15,7 +15,6 @@ export const automationInput = z.discriminatedUnion('type',[
   z.strictObject({ type: z.enum(['pauseWorkflow','stopWorkflow']) })
 ])
 const run = z.strictObject({ name: z.string(), at: z.number(), status: z.string(), automated: z.boolean() })
-const lastRun = z.strictObject({ at: z.number(), slot: z.string() })
 
 export class Automation {
   readonly engine = new WorkflowEngine()
@@ -44,7 +43,8 @@ export class Automation {
   }
   signals(): Signals {
     const rules = this.data.rules()
-    const battery = rules.system === 'Allow low risk' && this.service.monitor.snapshot.battery
+    const sample = this.service.monitor.snapshot
+    const battery = rules.system === 'Allow low risk' && Date.now() - sample.at < 30000 && sample.battery
     const timer = rules.tasks === 'Allow low risk' ? this.service.db.timer() : undefined
     return {
       ac: battery ? battery.ac ?? undefined : undefined, battery: battery ? battery.percent ?? undefined : undefined,
@@ -74,11 +74,7 @@ export class Automation {
     return result
   }
   private fire(w: Workflow, slot: string) {
-    const now = Date.now()
-    const key = 'last-' + w.id
-    const last = lastRun.safeParse(this.data.read(key)).data
-    if (last && (now - last.at < w.trigger.cooldown * 60000 || (w.trigger.kind === 'Schedule' && last.slot === slot))) return
-    this.data.save(key,{ at: now, slot })
+    if (!this.data.claim(w.id,Date.now(),slot,w.trigger.cooldown,w.trigger.kind === 'Schedule')) return
     if (this.data.rules().workflows !== 'Allow low risk' || this.service.busy || this.engine.running || this.saving) {
       this.data.record('workflows.run','trigger','blocked or busy')
       this.service.send({ type: 'workflow', progress: this.engine.running ? this.line : '', summary: w.name + ' skipped. Check workflow permissions or concurrent runs.' })

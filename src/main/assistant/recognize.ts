@@ -67,6 +67,7 @@ export function recognize(input: string, now = new Date()): CommandIntent {
   m = text.match(/^(increase|raise|decrease|reduce|lower|turn up|turn down|turn) (?:my |the )?(?:screen |display |system )?(volume|brightness)(?: (up|down))?(?: (?:by )?(\d+)\s*(?:%|percent)?)?$/i)
   if (m) {
     if (!m[4] || (/^turn$/i.test(m[1]) && !m[3])) return ask('By how many percentage points should I change it? Include the direction.')
+    if (m[3] && !/^turn$/i.test(m[1])) return ask('Which direction should I use? Say increase or decrease with one amount.')
     const down = /lower|reduce|decrease|down/i.test(m[1] + (m[3] ?? ''))
     return action(m[2].toLowerCase() === 'volume' ? 'system.volume.adjust' : 'system.brightness.adjust',
       { delta: Number(m[4]) * (down ? -1 : 1) })
@@ -77,6 +78,7 @@ export function recognize(input: string, now = new Date()): CommandIntent {
 
   m = text.match(/^(?:start |begin )?(?:a )?(?:(\d+)[ -]minutes? )?(?:focus|pomodoro|deep work)(?: session| timer)?(?: (?:for )?(\d+) (?:mins?|minutes?))?$/i)
   if (m) {
+    if (m[1] && m[2]) return ask('Choose one focus duration in minutes.')
     const duration = m[1] || m[2] || (/pomodoro/i.test(text) ? '25' : /deep work/i.test(text) ? '45' : '')
     return action('focus.start',duration ? { minutes: Number(duration) } : {})
   }

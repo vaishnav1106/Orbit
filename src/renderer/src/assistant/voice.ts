@@ -55,7 +55,6 @@ export function listen() {
 export function bindVoice() {
   let fromVoice = false
   const off = useAssistant.subscribe((state,old) => {
-    if (!old.messages.length && state.messages.length && !state.busy && state.messages[0].at < Date.now() - 100) return
     if (state.config !== old.config && state.messages !== old.messages) return
     if (!state.config.speechEnabled && !getState().checked) return
     if (state.plan) fromVoice = state.plan.origin === 'voice'

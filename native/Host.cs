@@ -52,10 +52,15 @@ internal static class Host
         return null;
     }
 
-    [STAThread]
     static void Main(string[] args)
     {
-        if (args.Length == 1 && args[0] == "credential") { Secret.Prompt(); return; }
+        if (args.Length == 1 && args[0] == "credential") {
+            var dialog = new System.Threading.Thread(Secret.Prompt);
+            dialog.SetApartmentState(System.Threading.ApartmentState.STA);
+            dialog.Start();
+            dialog.Join();
+            return;
+        }
         Console.OutputEncoding = new UTF8Encoding(false);
         string line;
         while ((line = Console.ReadLine()) != null)

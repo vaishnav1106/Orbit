@@ -11,6 +11,8 @@ All UI paths below are relative to `src/renderer/src/`.
 | `layout/CommandPalette.tsx` | Search, keyboard selection and navigation in a native modal dialog |
 | `components/` | Card, badge, buttons, slider, progress bar and dialog primitives |
 | `dashboard/` | Six Home widgets, countdown hook and responsive grid |
+| `assistant/AssistantWidget.tsx` | Quick commands, daily counts, one permitted suggestion and latest workflow below the grid |
+| `assistant/` | Conversation, voice controls, workflow editor and assistant settings |
 | `store/tasks.ts` | Shared productivity state, legacy import, undo, note autosave and write errors |
 | `productivity/` | Tasks, projects, notes, Focus, scheduling, daily tracking and insights |
 | `store/system.ts` | One subscription for Home and System, including display selection |

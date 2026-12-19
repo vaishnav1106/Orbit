@@ -24,8 +24,10 @@ remain available and device controls report that the helper is unavailable.
 | --- | --- |
 | `npm run dev` | Launch Electron with the loopback Vite server and React Fast Refresh |
 | `npm run typecheck` | Check the Electron and renderer TypeScript projects |
-| `npm test` | Run productivity, media, SQLite, IPC and mock hardware tests |
+| `npm test` | Run assistant, productivity, media, SQLite, IPC and mock hardware tests |
 | `npm run build` | Run both type checks and build the three bundles in `out/` |
+| `npm run test:assistant` | Test the built desktop assistant in an isolated Windows profile |
+| `npm run test:media` | Test the built local player and mini player with silent audio |
 | `npm run preview` | Build and open the production UI from local files |
 
 ## Using the dashboard
@@ -59,12 +61,25 @@ remain available and device controls report that the helper is unavailable.
   actual session. Use Sound settings to change the Windows default output.
 - **Preferences** in Music lets you opt into global shortcuts and an
   always-on-top mini player. Opt into local listening records in History.
-  Configure optional focus audio in Focus. Voice input remains unavailable.
+  Configure optional focus audio in Focus.
+- **Assistant** previews offline English commands entered here, on Home or in
+  Ctrl+K. Try “Show today’s tasks” or “Check battery status”. Review the
+  resolved details and choose **Run action**. Configure permissions in Settings.
+- **Automation workflows** appear below the Routines checklist. Edit a disabled
+  template, try **Dry run**, and enable only the actions and triggers you want.
+  Scheduled runs require an open ORBIT session.
+
+Microphone access, voice replies, conversation storage, AI providers and
+automated workflows start off. Open [the assistant guide](docs/assistant.md)
+for supported commands, launcher restrictions and privacy controls. Cloud API
+charges can apply only if you configure and use a cloud provider.
 
 Productivity data and media references live in `productivity.sqlite` in the current Electron user
 profile. ORBIT imports Phase 2 tasks once per original ID and keeps their
 localStorage source intact. Open each previously used development or production
-origin once to import its list. There is no account or cloud sync.
+origin once to import its list. There is no required account or cloud sync.
+Schema version 3 adds local assistant data. Before upgrading or restoring, see
+[backup guidance](docs/media.md) and [Phase 6 verification](docs/phase-6-report.md).
 
 See [dashboard architecture](docs/dashboard.md), [productivity](docs/productivity.md),
 [media and backups](docs/media.md) and [Windows integration](docs/windows.md)

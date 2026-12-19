@@ -32,9 +32,9 @@ export function message(kind: AssistantMessage['kind'], text: string, user = fal
 export async function request(input: AssistantRequest) {
   try {
     const reply = await window.orbit.assistant(input)
-    if (reply.messages && (input.type === 'clearChat' || (input.type === 'read' && !getState().messages.length)))
-      setState({ messages: reply.messages })
-    if (reply.state) setState({ config: reply.state })
+    if (reply.messages && input.type === 'clearChat') setState({ messages: [] })
+    if (reply.state) setState({ config: reply.state, ...(input.type === 'read' && reply.messages &&
+      !getState().messages.length ? { messages: reply.messages } : {}) })
     if (reply.plan) setState({ plan: reply.plan })
     if (reply.result) result(reply.result)
     return reply

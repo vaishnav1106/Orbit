@@ -11,7 +11,7 @@ if (!process.versions.electron) {
   const env = { ...process.env, APPDATA: profile, LOCALAPPDATA: profile, ORBIT_TEST_PROFILE: profile, CI: 'true' }
   delete env.ELECTRON_RUN_AS_NODE
   const child = require('node:child_process').spawnSync(require('electron'), [__filename, '--user-data-dir=' + profile],
-    { env, windowsHide: true, stdio: 'inherit', timeout: 150000 })
+    { env, windowsHide: true, stdio: 'inherit', timeout: 240000 })
   if (child.error) throw child.error
   process.exit(child.status ?? 1)
 }
@@ -28,7 +28,7 @@ Notification.isSupported = () => false
 globalShortcut.register = () => false
 
 dialog.showMessageBox = async (_win, options) => ({
-  response: options.title === 'ORBIT Assistant' && /^(Create task|Create note|Set reminder|Run workflow)/.test(options.detail) ? 1 : 0
+  response: options.title === 'ORBIT Assistant' && /^(Create task|Create note|Set reminder|Run workflow|Time check\nSchedule\n)/.test(options.detail) ? 1 : 0
 })
 
 async function until(check, name) {
@@ -70,6 +70,18 @@ async function test(win) {
   }
   console.log('Checking assistant interactions')
   await click('Assistant')
+  if (process.env.ORBIT_PROFILE_TEST) {
+    app.getAppMetrics()
+    const rows = []
+    for (let i=0; i<8; i++) {
+      await wait(1000)
+      const metrics = app.getAppMetrics()
+      rows.push([metrics.reduce((sum,p) => sum+p.cpu.percentCPUUsage,0),
+        metrics.reduce((sum,p) => sum+p.memory.workingSetSize,0)/1024])
+    }
+    console.log('Assistant idle means, CPU % and working set MiB', [0,1].map(i => rows.reduce((sum,row) => sum+row[i],0)/rows.length))
+    fs.writeFileSync(join(profile,'assistant.png'),(await c.capturePage()).toPNG())
+  }
   const config = await run("orbit.assistant({type:'read'})")
   assert.equal(config.state.preferences.history,false)
   assert.equal(config.state.ai.provider,'Off')
@@ -121,6 +133,11 @@ async function test(win) {
   await click('Morning Routine')
   await click('Dry run')
   await until(() => run("document.body.innerText.includes('No actions executed')"),'safe dry run')
+  if (process.env.ORBIT_PROFILE_TEST) {
+    await run("document.querySelector('.builder').scrollIntoView();true")
+    await wait(250)
+    fs.writeFileSync(join(profile,'builder.png'),(await c.capturePage()).toPNG())
+  }
   await click('Cancel')
   await click('New workflow')
   await run("enter('.builder .key-grid input','Time check');true")
@@ -135,12 +152,28 @@ async function test(win) {
   await click('Review command')
   await until(() => run("!!document.querySelector('.plan')"),'Home command')
   await click('Cancel')
+  // Only the single, read-only time.get step is eligible for this simulated approval.
+  const send = op => run('orbit.assistant(' + JSON.stringify(op) + ')')
+  const { state } = await send({ type: 'read' })
+  const workflow = state.automation.workflows.find(w => w.name === 'Time check')
+  assert.deepEqual(workflow.steps.map(step => step.action.id),['time.get'])
+  await send({ type: 'rules', rules: { ...state.rules, workflows: 'Allow low risk' } })
+  const now = new Date()
+  workflow.trigger = { ...workflow.trigger, kind: 'Schedule', enabled: true,
+    time: now.toTimeString().slice(0,5), days: [now.getDay()] }
+  const saved = await send({ type: 'saveWorkflow', workflow })
+  assert.equal(saved.result.status,'success',saved.result.message)
+  await wait(21500)
+  const scheduled = (await send({ type: 'read' })).state.automation.runs.filter(r => r.automated)
+  assert.equal(scheduled.length,1)
+  assert.equal(scheduled[0].status,'success')
+  console.log('PASS · one scheduled run across two ticks')
   assert.equal(errors.length,0,errors.join(' '))
   console.log('PASS · isolated assistant command, permission, productivity and palette workflow')
   win.close()
 }
 const fail = error => { console.error(error); app.exit(1) }
-setTimeout(() => fail(new Error('Timed out')),120000)
+setTimeout(() => fail(new Error('Timed out')),210000)
 app.once('browser-window-created', (_event,window) => {
   window.webContents.once('dom-ready', () => console.log('DOM ready'))
   window.webContents.once('render-process-gone', (_event,details) => fail(new Error(details.reason)))

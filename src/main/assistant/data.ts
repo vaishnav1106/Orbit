@@ -37,6 +37,14 @@ export class AssistantData {
     this.db.prepare('DELETE FROM assistant_items WHERE kind=? AND id=?').run(kind,id)
   }
   rules(): PermissionRule { return rulesSchema.safeParse(this.read('rules')).data ?? defaultRules() }
+  // Claim a slot and enforce the cooldown in one write across app instances.
+  claim(id: string, at: number, slot: string, cooldown: number, scheduled: boolean) {
+    const result = this.db.prepare(`INSERT INTO assistant_settings(name,value) VALUES (?,?)
+      ON CONFLICT(name) DO UPDATE SET value=excluded.value
+      WHERE json_extract(value,'$.at') <= ? AND (?=0 OR json_extract(value,'$.slot')<>?)`)
+      .run('last-' + id,JSON.stringify({ at, slot }),at - cooldown * 60000,Number(scheduled),slot)
+    return result.changes === 1
+  }
   record(action: string, origin: string, status: string) {
     this.db.prepare('INSERT INTO assistant_log VALUES (?,?,?,?)').run(Date.now(),action,origin,status)
     this.db.exec('DELETE FROM assistant_log WHERE rowid NOT IN (SELECT rowid FROM assistant_log ORDER BY rowid DESC LIMIT 200)')

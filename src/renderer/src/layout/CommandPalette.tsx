@@ -29,6 +29,10 @@ export function CommandPalette({ current, onNavigate, onClose }: PaletteProps) {
   ]
   const results = options.filter(({ name }) => name.toLowerCase().includes(term))
   if (term.length > 1) {
+    const suggestions = ['Check battery status','Check CPU usage','Read volume','Read brightness','Show upcoming events',
+      'Show today’s tasks','What is my next deadline?','Give me today’s summary','Start a 25 minute focus session','What music is playing?']
+    for (const text of suggestions.filter(s => s.toLowerCase().includes(term)).slice(0,4))
+      results.push({ name: 'Preview · ' + text, icon: Orbit, execute: () => assistant(text) })
     for (const item of automation.targets.filter(t => [t.name,...t.aliases].some(n => n.toLowerCase().includes(term)))) {
       results.push({ name: 'Open · ' + item.name, icon: Orbit, execute: () => assistant('Open ' + item.name) })
     }

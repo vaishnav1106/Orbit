@@ -52,6 +52,12 @@ strict tables, validated JSON records, separate row identity and manual order,
 an import ledger, a unique recurrence ledger and a single persisted timer.
 Transactions cover related changes. A newer unsupported schema is left intact.
 
+Version 3 adds [assistant storage](assistant.md) alongside these tables.
+Checklist routines stay in records. Executable workflows live separately.
+Optional command history can contain personal task names and results. Use
+Clear conversation in Assistant to remove saved messages. Keep backup copies
+private and omit the separate encrypted credential file.
+
 Phase 2 stored tasks in `orbit.tasks.v1`. The renderer reads only its own origin,
 imports valid records using their original IDs, and retains the original key.
 The import ledger prevents resurrection after deletion. Missing creation dates
