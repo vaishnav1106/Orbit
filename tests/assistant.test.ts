@@ -5,6 +5,9 @@ import { ActionEngine, adjusted, validate } from '../src/main/assistant/registry
 import { recognize } from '../src/main/assistant/recognize'
 import { resolveWhen } from '../src/main/assistant/dates'
 
+import { SpeechService } from '../src/main/assistant/speech'
+import { initialSpeech, quiet } from '../src/shared/assistant/speech'
+
 const now = new Date(2026,11,19,12,15)
 test('natural-language volume aliases and bounded adjustments share one action', () => {
   for (const text of ['Set volume to 50.', 'Change volume to 50 percent', 'Make the volume 50%']) {
@@ -52,4 +55,26 @@ test('registry rejects unknown or malformed model output and never dispatches de
   rules.system = 'Allow low risk'
   assert.equal((await engine.execute({ id: 'system.cpu.get', params: {} },'text')).status,'success')
   assert.equal(ran,1)
+})
+
+test('speech checks consent, stops on blur and never speaks while recording', async () => {
+  const calls: string[] = []
+  let allowed = false
+  const service = new SpeechService({ close() {}, async request(op) {
+    calls.push(op)
+    return { ...quiet, listening: op.startsWith('speech|listen') }
+  } }, initialSpeech, () => {}, async () => allowed, () => true)
+  await service.handle({ type: 'listen' })
+  await service.handle({ type: 'say', text: 'disabled' })
+  assert.equal(calls.length,0)
+  allowed = true
+  await service.handle({ type: 'save', settings: { ...initialSpeech, mode: 'All responses' } })
+  await service.handle({ type: 'listen' })
+  await service.handle({ type: 'say', text: 'ignored' })
+  await service.cancel()
+  assert.deepEqual(calls,['speech|listen|' + initialSpeech.language,'speech|cancel'])
+  await service.handle({ type: 'say', text: 'test|1' })
+  assert.match(calls.at(-1)!,/^speech\|say\|/)
+  assert.ok(!calls.at(-1)!.includes('test|1'))
+  await assert.rejects(service.handle({ type: 'listen', language: 'arbitrary' }))
 })

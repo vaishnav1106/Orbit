@@ -3,6 +3,8 @@ import { levels, permissions, type Permission } from '../../../shared/assistant/
 import { Select } from '../productivity/Common'
 import { request, useAssistant } from './store'
 
+import { SpeechSettings } from './Speech'
+
 export function AssistantSettings() {
   const rules = useAssistant(s => s.config.rules)
   return <div className="suite assistant-settings">
@@ -15,5 +17,6 @@ export function AssistantSettings() {
           set={level => void request({ type: 'rules', rules: { ...rules, [key]: level } })} />
       </label>)}
     </section>
+    <SpeechSettings />
   </div>
 }

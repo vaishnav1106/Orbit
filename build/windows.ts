@@ -29,11 +29,15 @@ export function buildWindowsHelper(): string {
   const winrt = metadata.every(existsSync) && projection.every(Boolean)
     ? ['/define:WINRT', '/reference:System.Runtime.WindowsRuntime.dll',
       ...[...metadata, ...projection].map(file => '/reference:' + file)] : []
+  const speechPath = join(root, 'Microsoft.NET', 'assembly', 'GAC_MSIL', 'System.Speech')
+  const speech = existsSync(speechPath) && readdirSync(speechPath)
+    .map(dir => join(speechPath,dir,'System.Speech.dll')).find(existsSync)
   execFileSync(compiler, [
     '/nologo', '/optimize+', '/target:exe', '/warnaserror+', '/out:' + output,
     '/reference:System.Management.dll', '/reference:System.Web.Extensions.dll',
     ...winrt,
-    ...['Host', 'Metrics', 'Audio', 'Displays', 'Power', 'Media', 'Mixer'].map((name) => join('native', name + '.cs'))
+    ...(speech ? ['/define:SPEECH', '/reference:' + speech] : []),
+    ...['Host', 'Metrics', 'Audio', 'Displays', 'Power', 'Media', 'Mixer', 'Speech'].map((name) => join('native', name + '.cs'))
   ], { stdio: 'inherit', windowsHide: true, timeout: 60000 })
   const digest = createHash('sha256').update(readFileSync(output)).digest('hex')
   mkdirSync(join(folder, digest), { recursive: true })

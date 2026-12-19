@@ -65,7 +65,7 @@ async function createWindow(): Promise<void> {
   bindSystemIpc(window, rendererUrl, monitor, power, () => app.getVersion())
   const db = bindProductivity(window, rendererUrl)
   const mixer = bindMedia(window, rendererUrl, host, db?.db)
-  if (db) new AssistantService(window, rendererUrl, db, monitor, power, mixer)
+  if (db) new AssistantService(window, rendererUrl, db, monitor, power, mixer, host)
   const refresh = () => monitor.refresh()
   window.on('restore', refresh)
   window.on('show', refresh)

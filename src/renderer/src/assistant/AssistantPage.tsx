@@ -1,8 +1,11 @@
 import { useEffect, useRef } from 'react'
-import { ArrowUp, Check, History, MicOff, Orbit, Settings, Trash2, X } from 'lucide-react'
+import { ArrowUp, Check, History, Orbit, Settings, Trash2, X } from 'lucide-react'
 import { definitions } from '../../../shared/assistant/actions'
 import { IconButton } from '../components/IconButton'
 import { ask, cancel, execute, request, useAssistant } from './store'
+
+import { VoiceButton, VoiceStatus } from './Speech'
+import { useVoice } from './voice'
 
 export const examples = ['Give me today’s summary', 'What should I work on today?', 'Check CPU usage', 'What music is playing?', 'Start a 25 minute focus session']
 export function Core({ active }: { active: boolean }) {
@@ -11,12 +14,14 @@ export function Core({ active }: { active: boolean }) {
 
 export function AssistantPage({ settings }: { settings: () => void }) {
   const { config, messages, draft, plan, busy, progress } = useAssistant()
+  const { listening, starting, speaking, error } = useVoice()
+  const status = listening ? 'Listening' : starting ? 'Requesting microphone' : speaking !== 'Ready' ? speaking : ''
   const end = useRef<HTMLDivElement>(null)
   useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }) }, [messages,plan])
   return <section className="suite assistant">
     <header className="suite-line">
-      <div className="suite-tools"><Core active={busy} /><div>
-        <h2>ORBIT Assistant</h2><p className="subtle" role="status">{progress || (plan ? 'Ready for review' : 'Ready · Offline commands')}</p>
+      <div className="suite-tools"><Core active={busy || !!status} /><div>
+        <h2>ORBIT Assistant</h2><p className="subtle" role="status">{progress || status || (plan ? 'Ready for review' : error || messages.at(-1)?.kind === 'error' ? 'Check last response' : 'Ready · Offline commands')}</p>
       </div></div>
       <div className="suite-tools">
         <IconButton label="Clear conversation" icon={Trash2} disabled={busy} onClick={() => {
@@ -50,8 +55,9 @@ export function AssistantPage({ settings }: { settings: () => void }) {
       <div className="suite-tools prompts">
         {examples.map(text => <button key={text} disabled={busy} onClick={() => void ask(text.replace('’',"'"))}>{text}</button>)}
       </div>
+      <VoiceStatus />
       <form className="assistant-composer" onSubmit={e => { e.preventDefault(); void ask(draft) }}>
-        <IconButton icon={MicOff} label="Voice unavailable" disabled />
+        <VoiceButton />
         <input value={draft} aria-label="Assistant command" placeholder="Ask ORBIT or type a command…" maxLength={2000}
           onChange={e => useAssistant.setState({ draft: e.target.value })} />
         {busy ? <IconButton label="Cancel operation" icon={X} onClick={cancel} /> :

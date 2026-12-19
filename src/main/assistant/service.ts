@@ -14,6 +14,8 @@ import { ActionEngine, decision } from './registry'
 import { recognize } from './recognize'
 import { productivity } from './productivity'
 import { mixAction, systemAction } from './system'
+import type { NativeHost } from '../system/windows'
+import { SpeechService } from './speech'
 
 const token = z.uuid()
 const request = z.discriminatedUnion('type', [
@@ -35,7 +37,7 @@ export class AssistantService {
   private responses = new Map<string,(value: ActionResult) => void>()
 
   constructor(readonly window: BrowserWindow, readonly url: string, readonly db: ProductivityDatabase,
-    readonly monitor: SystemMonitor, readonly power: PowerService, readonly mixer: Mixer) {
+    readonly monitor: SystemMonitor, readonly power: PowerService, readonly mixer: Mixer, host: NativeHost) {
     this.data = new AssistantData(db.db)
     this.engine = new ActionEngine({
       rules: () => this.data.rules(), available: action => this.available(action),
@@ -43,6 +45,12 @@ export class AssistantService {
       dispatch: (action,origin) => this.dispatch(action,origin)
     })
     register(window,url)(channels.assistant,1, input => this.handle(input))
+    const speech = new SpeechService(host,this.data.read('speech'),prefs => this.data.save('speech',prefs),
+      () => this.permitted('microphone','Listen locally to one English command for up to 15 seconds. No audio is saved.'),
+      () => !window.isDestroyed() && window.isFocused())
+    register(window,url)(channels.speech,1, value => speech.handle(value))
+    window.on('blur', () => { void speech.cancel() })
+    window.webContents.on('did-start-loading', () => { void speech.cancel() })
     window.once('closed', () => {
       this.active?.abort()
       for (const reply of this.responses.values()) reply(failure('Window closed.'))

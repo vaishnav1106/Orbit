@@ -56,6 +56,7 @@ export function AppLayout() {
         collapsed={collapsed}
         onToggle={() => setCollapsed(!collapsed)}
         onSearch={() => setPaletteOpen(true)}
+        onVoice={() => navigate('Assistant')}
         onSettings={() => navigate('Settings')}
       />
       <main ref={main} aria-label={current}>

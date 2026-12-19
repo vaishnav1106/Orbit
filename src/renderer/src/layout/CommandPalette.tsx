@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Check, Search, Orbit, ListChecks, NotebookPen } from 'lucide-react'
+import { Check, Search, Orbit, ListChecks, NotebookPen, Mic } from 'lucide-react'
 import { useWorkspace } from '../store/tasks'
 import { ask, useAssistant } from '../assistant/store'
 import { Dialog } from '../components/Dialog'
 import { pages, type NavigationProps } from './navigation'
 import { useCommands, type CommandOption } from '../media/commands'
+
+import { listen } from '../assistant/voice'
 
 interface PaletteProps extends NavigationProps {
   onClose: () => void
@@ -22,7 +24,8 @@ export function CommandPalette({ current, onNavigate, onClose }: PaletteProps) {
   }
   const options: CommandOption[] = [
     ...pages.map(page => ({ ...page, execute: () => onNavigate(page.name) })),
-    ...useCommands(onNavigate)
+    ...useCommands(onNavigate),
+    { name: 'Voice input', icon: Mic, disabled: rules.microphone === 'Disabled', execute: () => { onNavigate('Assistant'); listen() } }
   ]
   const results = options.filter(({ name }) => name.toLowerCase().includes(term))
   if (term.length > 1) {

@@ -9,6 +9,9 @@ import { startHistory } from './media/history'
 import { startFocusMedia } from './media/FocusMedia'
 import { startAssistant } from './assistant/store'
 
+import { bindVoice } from './assistant/voice'
+
+bindVoice()
 void useAppStore.getState().loadVersion()
 void loadWorkspace()
 startLocal()

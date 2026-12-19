@@ -1,16 +1,19 @@
-import { MicOff, PanelLeftClose, PanelLeftOpen, Search, Settings } from 'lucide-react'
+import { PanelLeftClose, PanelLeftOpen, Search, Settings } from 'lucide-react'
 import { IconButton } from '../components/IconButton'
 import type { Page } from './navigation'
+
+import { VoiceButton } from '../assistant/Speech'
 
 interface TopBarProps {
   current: Page
   collapsed: boolean
   onToggle: () => void
   onSearch: () => void
+  onVoice: () => void
   onSettings: () => void
 }
 
-export function TopBar({ current, collapsed, onToggle, onSearch, onSettings }: TopBarProps) {
+export function TopBar({ current, collapsed, onToggle, onSearch, onVoice, onSettings }: TopBarProps) {
   return (
     <header className="top-bar">
       <div className="flex items-center gap-3">
@@ -37,7 +40,7 @@ export function TopBar({ current, collapsed, onToggle, onSearch, onSettings }: T
         <kbd className="ml-auto">Ctrl + K</kbd>
       </button>
       <div className="flex items-center justify-end gap-2">
-        <IconButton icon={MicOff} label="Voice commands unavailable" aria-disabled="true" size={19} />
+        <VoiceButton open={onVoice} />
         <span className="h-5 w-px bg-line" />
         <IconButton icon={Settings} label="Open settings" onClick={onSettings} size={20} />
       </div>
