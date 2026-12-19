@@ -88,3 +88,43 @@ test('accessibility settings and localization have safe bounds and English fallb
   assert.equal(translate('today','ml'),'Today')
   assert.match(formats(options).relative(-5),/5 minutes/)
 })
+import {archive,checked,pack,merge,reset,themeFile,uniqueName} from '../src/shared/personal/backup'
+test('JSON round trips theme, custom appearance, layout and onboarding without cloning app data',()=>{
+  const original=defaults(false)
+  const custom={...themes[1],id:crypto.randomUUID(),name:'Dawn'}
+  const file={format:'orbit-theme',version:1,theme:custom}
+  original.look.custom=[themeFile.parse(JSON.parse(JSON.stringify(file))).theme]
+  original.look.selection=custom.id
+  current(original.profiles).layout=[widget('Focus',{goal:true,duration:35})]
+  const next=merge(defaults(),archive.parse(JSON.parse(JSON.stringify(pack(original,'Configuration')))))
+  assert.deepEqual(next,{...original,onboarded:true})
+  assert.equal(recover(JSON.parse(JSON.stringify(next))).onboarded,true)
+  assert.equal(recover(original).onboarded,false)
+  assert.equal(merge(defaults(),pack(original,'Layout')).profiles.list[0].layout[0].config.duration,35)
+  const renamed=uniqueName('ORBIT',['ORBIT'])
+  assert.equal(current(merge(next,pack(original,'Workspace'),renamed).profiles).name,renamed)
+  assert.throws(()=>merge(next,pack(original,'Workspace'),'ORBIT'))
+})
+test('archive rejects unknown version, permissions, scripts, device state and paths',()=>{
+  const file=pack(defaults(),'Configuration')
+  for(const field of ['apiKey','permissions','login','microphone','globalKeys','script','__proto__']){
+    assert.ok(!archive.safeParse({...file,data:{...file.data,[field]:true}}).success)
+  }
+  assert.ok(!archive.safeParse({...file,version:2}).success)
+  assert.throws(()=>checked('alert(1)'))
+  const v=defaults()
+  current(v.profiles).description='/private/path'
+  assert.throws(()=>pack(v,'Workspace'))
+  assert.ok(!('profiles' in pack(v,'Settings').data))
+})
+test('selective resets are isolated from other preferences',()=>{
+  const p=defaults()
+  p.look.selection='Forest'
+  current(p.profiles).nav.hidden=['Notes']
+  const a=reset(p,'Appearance')
+  assert.equal(a.look.selection,'Orbit Dark')
+  assert.deepEqual(current(a.profiles).nav.hidden,['Notes'])
+  assert.equal(reset(p,'Navigation').look.selection,'Forest')
+  assert.deepEqual(current(reset(p,'All personalization').profiles).nav.hidden,[])
+  assert.equal(p.look.selection,'Forest')
+})

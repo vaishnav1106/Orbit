@@ -58,6 +58,12 @@ export function save(patch: Partial<Personal>, immediate = false) {
   if (immediate) void persist()
   else timer = window.setTimeout(persist,180)
 }
+export async function flushPersonal(){
+  if(timer===undefined)return true
+  clearTimeout(timer)
+  timer=undefined
+  return !!(await personal({type:'save',value:settings()})).value
+}
 export async function loadPersonal() {
   window.orbit.onPersonal(event => {
     if (event.type === 'appearance') {
@@ -66,7 +72,11 @@ export async function loadPersonal() {
     }
   })
   const reply = await personal({ type:'read' })
-  setState({ ...reply.value,ready:true,...(reply.recovered ? { error:'Recovered default preferences. Save changes to replace invalid settings.' } : {}) })
+  if(reply.value&&!reply.value.onboarded&&localStorage.getItem('orbit.tasks.v1')){
+    reply.value.onboarded=true
+    await personal({type:'save',value:reply.value})
+  }
+  setState({ ...reply.value,ready:true,...(reply.recovered ? { error:'Recovery mode is using defaults. Saving preferences will replace stored personalization.' } : {}) })
   paint()
   window.addEventListener('beforeunload',() => {
     if (timer !== undefined) { clearTimeout(timer); void personal({ type:'save',value:settings() }) }

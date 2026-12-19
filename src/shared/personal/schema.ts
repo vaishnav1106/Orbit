@@ -43,6 +43,7 @@ export function restore(input: unknown) {
   }
   return personalSchema.safeParse(input).data
 }
-export type PersonalRequest = {type:'alerts'|'clearAlerts'|'mediaEnded'}|{type:'snooze';id:string}| {type:'register';keys:GlobalKeys} | {type:'login';enabled:boolean} | { type: 'read' | 'importTheme' } | { type: 'exportTheme'; theme: ThemeDefinition } | { type: 'save'; value: Personal }
-export interface PersonalReply { history?:Alert[]; about?:About; desktop?:DesktopStatus; value?: Personal; theme?: ThemeDefinition; error?: string; recovered?: boolean }
+import type { Archive,Kind } from './backup'
+export type PersonalRequest = {type:'importConfig'|'normalBounds'}|{type:'exportConfig';kind:Kind}| {type:'alerts'|'clearAlerts'|'mediaEnded'}|{type:'snooze';id:string}| {type:'register';keys:GlobalKeys} | {type:'login';enabled:boolean} | { type: 'read' | 'importTheme' } | { type: 'exportTheme'; theme: ThemeDefinition } | { type: 'save'; value: Personal }
+export interface PersonalReply { file?:Archive; exported?:boolean; history?:Alert[]; about?:About; desktop?:DesktopStatus; value?: Personal; theme?: ThemeDefinition; error?: string; recovered?: boolean }
 export type PersonalEvent = {type:'alert';alert:Alert}| {type:'command';command:DesktopCommand;id?:string} | { type: 'appearance'; dark: boolean; high: boolean }

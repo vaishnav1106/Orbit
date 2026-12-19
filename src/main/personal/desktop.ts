@@ -13,8 +13,9 @@ function trayImage(){
   }
   return nativeImage.createFromBitmap(pixels,{width:32,height:32})
 }
-export function desktop(win:BrowserWindow,db:DatabaseSync,get:()=>Personal,emit:(event:PersonalEvent)=>void){
+export function desktop(win:BrowserWindow,db:DatabaseSync,get:()=>Personal,emit:(event:PersonalEvent)=>void,recovery=false){
   const read=(key:string)=>{
+    if(recovery)return undefined
     const row=db.prepare('SELECT body FROM personalization_device WHERE key=?').get(key)
     return row&&JSON.parse(String(row.body))
   }
@@ -102,7 +103,12 @@ export function desktop(win:BrowserWindow,db:DatabaseSync,get:()=>Personal,emit:
     screen.off('display-removed',constrain);screen.off('display-metrics-changed',constrain);app.off('before-quit',quit)
   })
   apply()
-  return {apply,status,async register(value:GlobalKeys){
+  return {apply,status,normal(){
+    if(win.isMaximized())win.unmaximize()
+    win.setSize(1280,800)
+    win.center()
+    constrain()
+  },async register(value:GlobalKeys){
     if((value.assistant||value.talk)&&!await approve('Register these global shortcuts?',[
       value.assistant&&'Open Assistant · Ctrl+Alt+'+value.assistant,value.talk&&'Voice command · Ctrl+Alt+'+value.talk
     ].filter(Boolean).join('\n')))return

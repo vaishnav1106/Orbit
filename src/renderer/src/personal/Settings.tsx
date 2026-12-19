@@ -14,7 +14,11 @@ import { useCenter,prefer } from '../media/center'
 import { visuals } from '../../../shared/controls'
 import { useHistory,historyRequest } from '../media/history'
 import type { Page } from '../layout/navigation'
-import { Appearance } from './Appearance'
+import {lazy,Suspense} from 'react'
+import {Welcome} from './Welcome'
+const Backup=lazy(()=>import('./Backup').then(m=>({default:m.Backup})))
+const Appearance=lazy(()=>import('./Appearance').then(m=>({default:m.Appearance})))
+
 import { Profiles,NavigationSettings } from './Profiles'
 import { Identity,Shortcuts,WindowSettings } from './Desktop'
 import { useAbout,usePersonal,personal,save } from './store'
@@ -64,7 +68,7 @@ export default function Settings({navigate,initial='General'}:{navigate:Navigate
       case 'Accessibility':return <Accessibility/>
       case 'System':return <System navigate={navigate}/>
       case 'General':return <General open={open}/>
-      case 'Backup and restore':return <p>Back up productivity.sqlite while ORBIT is fully closed. Keep the adjacent WAL and SHM files together and back up original audio files separately.</p>
+      case 'Backup and restore':return <Backup appearance={()=>open('Appearance')}/>
       default:return <p role="status">No settings match. Try “theme”, “keyboard” or “privacy”.</p>
     }
   }
@@ -77,7 +81,7 @@ export default function Settings({navigate,initial='General'}:{navigate:Navigate
     </aside>
     <section className="preferences suite min-w-0">
       {error&&<p role="alert">{error}</p>}
-      {panel()}
+      <Suspense fallback={<p role="status">Opening settings…</p>}>{panel()}</Suspense>
     </section>
   </div>
 }
@@ -93,7 +97,7 @@ function General({open}:{open:Open}){
   const f=formats(o)
   const [name,edit]=useState(prefs.name)
   return <>
-    <h2>General</h2>
+    <h2>General</h2><Welcome reopen/>
     <section className="suite-card suite">
       <h3>Personal details</h3>
       <div className="settings-grid">
@@ -185,7 +189,7 @@ function Automation({navigate}:{navigate:Navigate}){
 }
 function Privacy(){
   return <><h2>Privacy and security</h2><p className="subtle">No telemetry. Conversation history is optional. Clear history in Assistant or adjust retention below.</p>
-    <button className="secondary-button" onClick={()=>void request({type:'clearChat'})}>Clear saved conversation</button>
+    <button className="secondary-button" onClick={()=>{if(confirm('Clear saved conversation?'))void request({type:'clearChat'})}}>Clear saved conversation</button>
     <AssistantSettings privacy/></>
 }
 function Notifications(){

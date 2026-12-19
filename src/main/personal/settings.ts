@@ -1,5 +1,5 @@
 import { app, BrowserWindow, dialog, nativeTheme, powerMonitor } from 'electron'
-import { readFile, writeFile, stat } from 'node:fs/promises'
+import { open, writeFile } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { z } from 'zod'
 import { channels } from '../../shared/ipc'
@@ -13,19 +13,35 @@ import { globalKeys } from '../../shared/personal/desktop'
 import {Notices} from './notifications'
 import {release} from 'node:os'
 
+import {archive,checked,kinds,pack,themeFile,uniqueName} from '../../shared/personal/backup'
+
+async function readJson(path:string,limit:number) {
+  if (extname(path).toLowerCase()!=='.json') throw Error()
+  const f=await open(path,'r')
+  try {
+    const stat=await f.stat()
+    if(!stat.isFile()||stat.size>limit) throw Error()
+    const buffer=Buffer.alloc(stat.size)
+    if((await f.read(buffer)).bytesRead!==stat.size)throw Error()
+    return JSON.parse(buffer.toString('utf8')) as unknown
+  } finally {await f.close()}
+}
+
 const operation = z.discriminatedUnion('type',[
-  z.strictObject({ type:z.enum(['read','importTheme']) }),
+  z.strictObject({ type:z.enum(['read','importTheme','importConfig','normalBounds']) }),
   z.strictObject({type:z.enum(['alerts','clearAlerts','mediaEnded'])}),
   z.strictObject({type:z.literal('snooze'),id:z.string().max(160)}),
   z.strictObject({type:z.literal('login'),enabled:z.boolean()}),
   z.strictObject({type:z.literal('register'),keys:globalKeys}),
+  z.strictObject({type:z.literal('exportConfig'),kind:z.enum(kinds)}),
   z.strictObject({ type:z.literal('exportTheme'), theme:themeSchema }),
   z.strictObject({ type:z.literal('save'), value:personalSchema })
 ])
-const archive = z.strictObject({ format:z.literal('orbit-theme'), version:z.literal(1), theme:themeSchema })
 export function bindPreferences(win: BrowserWindow,url: string,db: ProductivityDatabase) {
   const row = db.db.prepare('SELECT body FROM personalization WHERE id=1').get()
-  const stored = restore(row && JSON.parse(String(row.body)))
+  const recovery=process.argv.includes('--orbit-recovery') || process.env.ORBIT_RECOVERY==='1'
+  let stored:ReturnType<typeof restore>
+  if(!recovery&&row)try {stored=restore(JSON.parse(String(row.body)))}catch{ /* Recover with a usable Settings page. */ }
   let value = stored ?? defaults()
   if(value.profiles.preferred) value.profiles.active=value.profiles.preferred
   let recovered = !stored
@@ -33,7 +49,7 @@ export function bindPreferences(win: BrowserWindow,url: string,db: ProductivityD
     if (!win.isDestroyed() && win.webContents.getURL() === url) win.webContents.send(channels.personalEvent,event)
   }
   const notices=new Notices(win,db,()=>value.options,alert=>emit({type:'alert',alert}))
-  const system=desktop(win,db.db,()=>value,emit)
+  const system=desktop(win,db.db,()=>value,emit,recovered)
   const update = () => {
     const dark = nativeTheme.shouldUseDarkColors, high = nativeTheme.shouldUseHighContrastColors
     emit({ type:'appearance', dark, high })
@@ -72,7 +88,7 @@ export function bindPreferences(win: BrowserWindow,url: string,db: ProductivityD
       if(op.type==='clearAlerts')notices.clear()
       if(op.type==='alerts'||op.type==='clearAlerts'||op.type==='snooze')return {history:notices.history}
       if (op.type === 'save') {
-        db.db.prepare('UPDATE personalization SET body=? WHERE id=1').run(JSON.stringify(op.value))
+        db.db.prepare('INSERT OR REPLACE INTO personalization(id,body) VALUES(1,?)').run(JSON.stringify(op.value))
         const previous=value.window
         value = op.value
         system.apply(previous)
@@ -86,21 +102,22 @@ export function bindPreferences(win: BrowserWindow,url: string,db: ProductivityD
         else await system.register(op.keys)
         return {desktop:system.status()}
       }
-      const filters = [{ name:'ORBIT theme', extensions:['json'] }]
-      if (op.type === 'exportTheme') {
-        const { filePath } = await dialog.showSaveDialog(win,{ filters,defaultPath:'orbit-theme.json' })
+      if(op.type==='normalBounds'){system.normal();return {}}
+      const filters = [{ name:'ORBIT personalization', extensions:['json'] }]
+      if (op.type === 'exportTheme'||op.type==='exportConfig') {
+        const data=op.type==='exportTheme'?checked(themeFile.parse({format:'orbit-theme',version:1,theme:op.theme})):pack(value,op.kind)
+        const defaultPath='orbit-'+(op.type==='exportTheme'?'theme':op.kind.toLowerCase())+'.json'
+        const { filePath } = await dialog.showSaveDialog(win,{filters,defaultPath})
         if (!filePath) return {}
         if (extname(filePath).toLowerCase() !== '.json') return { error:'Select a JSON file.' }
-        await writeFile(filePath,JSON.stringify({ format:'orbit-theme', version:1, theme:op.theme },null,2),'utf8')
-        return {}
+        await writeFile(filePath,JSON.stringify(data,null,2),'utf8')
+        return {exported:true}
       }
       const path = (await dialog.showOpenDialog(win,{ filters,properties:['openFile'] })).filePaths[0]
       if (!path) return {}
-      if (extname(path).toLowerCase() !== '.json' || (await stat(path)).size>32768) throw Error()
-      const result = archive.parse(JSON.parse(await readFile(path,'utf8')))
-      const theme = { ...result.theme, id:crypto.randomUUID() }
-      if ([...themes,...value.look.custom].some(t => t.name===theme.name)) theme.name = theme.name.slice(0,54)+' copy'
-      return { theme }
+      if(op.type==='importConfig')return {file:checked(archive.parse(await readJson(path,2*1024*1024)))}
+      const {theme}=checked(themeFile.parse(await readJson(path,32768)))
+      return {theme:{...theme,id:crypto.randomUUID(),name:uniqueName(theme.name,[...themes,...value.look.custom].map(t=>t.name))}}
     } catch { return { error:'Unable to read or save these preferences. Check the format and available disk space.' } }
   })
   return {get:()=>value,notices}

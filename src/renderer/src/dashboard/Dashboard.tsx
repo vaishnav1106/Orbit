@@ -1,3 +1,4 @@
+import {Welcome} from '../personal/Welcome'
 import { useState } from 'react'
 import { PanelsTopLeft } from 'lucide-react'
 import { create } from 'zustand'
@@ -19,6 +20,7 @@ export function Dashboard({navigate}:{navigate:(page:Page)=>void}) {
     useEditing.setState({active:false})
   }}/>
   return <>
+    <Welcome/>
     <div className="dashboard">
       {layout.filter(w=>!w.hidden).map(w=>{
         const Render=registry.get(w.kind)!.render
