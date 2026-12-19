@@ -12,7 +12,9 @@ export function emptySnapshot(): SystemSnapshot {
   }
 }
 
+import {intervals} from '../../shared/personal/preferences'
 export class SystemMonitor {
+  performance:()=>keyof typeof intervals=()=>'Balanced'
   private last = emptySnapshot()
   private previousCpu: os.CpuInfo[] = []
   private previousNetwork: unknown
@@ -113,7 +115,7 @@ export class SystemMonitor {
     } finally {
       this.polling = false
       if (!this.stopped) {
-        const interval = this.background() ? 15000 : 2000
+        const interval = this.background() ? this.performance()==='Lightweight'?30000:15000 : intervals[this.performance()]
         this.timer = setTimeout(() => this.refresh(), Math.max(250, interval - (Date.now() - start)))
       }
     }

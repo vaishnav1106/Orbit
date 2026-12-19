@@ -1,11 +1,12 @@
-import { app, clipboard, dialog, Notification, type BrowserWindow } from 'electron'
+import { app, clipboard, dialog, type BrowserWindow } from 'electron'
 import { writeFile } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 import { channels } from '../../shared/ipc'
 import { ProductivityDatabase } from './database'
 import { output } from './validation'
 
-export function bindProductivity(window: BrowserWindow, url: string) {
+import type {Notices} from '../personal/notifications'
+export function bindProductivity(window: BrowserWindow, url: string, getNotices:()=>Notices|undefined) {
   const contents = window.webContents
   function bind(channel: string, handler: (value: unknown) => unknown) {
     contents.ipc.handle(channel, (event, ...args: unknown[]) => {
@@ -48,18 +49,12 @@ export function bindProductivity(window: BrowserWindow, url: string) {
   const ticker = setInterval(() => {
     if (contents.isDestroyed() || contents.getURL() !== url || contents.isLoadingMainFrame()) return
     try {
+      const center=getNotices()
+      center?.tick()
       const update = database.tick()
       if (!update) return
-      contents.send(channels.due, update)
-      if (Notification.isSupported() && !window.isFocused()) {
-        for (const notice of update.notices.slice(0, 3)) {
-          const popup = new Notification(notice)
-          popup.once('click', () => {
-            if (!window.isDestroyed()) { window.show(); window.focus() }
-          })
-          popup.show()
-        }
-      }
+      const notices=update.notices.filter(n=>!center||center.publish(n.title==='Reminder'?'Reminder':'Focus',n.title,n.body,crypto.randomUUID(),true))
+      contents.send(channels.due,{...update,notices})
     } catch (error) {
       console.error('Unable to process due items', error)
     }

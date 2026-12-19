@@ -6,6 +6,7 @@ import { percent } from '../system/format'
 
 import { useEffect,useState } from 'react'
 import type { WidgetConfiguration } from '../../../shared/personal/widgets'
+import {usePersonal} from '../personal/store'
 export function SystemHealthWidget({config={}}:{config?:WidgetConfiguration}) {
   const [snapshot,set]=useState(useSystem.getState().snapshot)
   useEffect(()=>{
@@ -14,7 +15,8 @@ export function SystemHealthWidget({config={}}:{config?:WidgetConfiguration}) {
     const timer=setInterval(()=>set(useSystem.getState().snapshot),parseInt(config.refresh)*1000)
     return ()=>clearInterval(timer)
   },[config.refresh])
-  const chart=config.chart && snapshot?.history.slice(-30)
+  const detailed=usePersonal(s=>s.options.performance==='Detailed')
+  const chart=(config.chart??detailed) && snapshot?.history.slice(-30)
   const battery = snapshot?.battery
   const readings = [
     { label: 'CPU', icon: Cpu, value: snapshot?.cpu, color: 'text-accent' },

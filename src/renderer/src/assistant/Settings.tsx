@@ -11,7 +11,7 @@ import { Providers } from './Providers'
 
 import { Preferences } from './Preferences'
 
-export function AssistantSettings() {
+export function AssistantSettings({privacy=false}:{privacy?:boolean}) {
   const rules = useAssistant(s => s.config.rules)
   return <div className="suite assistant-settings">
     <div><h2>Assistant settings</h2><p className="subtle">Manage local capabilities and optional services.</p></div>
@@ -24,8 +24,6 @@ export function AssistantSettings() {
       </label>)}
     </section>
     <Preferences />
-    <SpeechSettings />
-    <Destinations />
-    <Providers />
+    {!privacy&&<><SpeechSettings /><Destinations /><Providers /></>}
   </div>
 }

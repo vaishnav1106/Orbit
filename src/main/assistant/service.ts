@@ -51,7 +51,7 @@ export class AssistantService {
   private responses = new Map<string,(value: ActionResult) => void>()
 
   constructor(readonly window: BrowserWindow, readonly url: string, readonly db: ProductivityDatabase,
-    readonly monitor: SystemMonitor, readonly power: PowerService, readonly mixer: Mixer, host: NativeHost) {
+    readonly monitor: SystemMonitor, readonly power: PowerService, readonly mixer: Mixer, host: NativeHost, private onWorkflow?:()=>void) {
     this.data = new AssistantData(db.db)
     this.engine = new ActionEngine({
       rules: () => this.data.rules(), available: action => this.available(action),
@@ -78,6 +78,7 @@ export class AssistantService {
   }
 
   send = (event: AssistantEvent) => {
+    if(event.type==='workflow'&&event.summary)this.onWorkflow?.()
     if (!this.window.isDestroyed() && this.window.webContents.getURL() === this.url) this.window.webContents.send(channels.assistantEvent,event)
   }
 

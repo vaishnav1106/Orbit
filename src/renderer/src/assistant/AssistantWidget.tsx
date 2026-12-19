@@ -12,7 +12,10 @@ import { VoiceButton } from './Speech'
 import { useVoice } from './voice'
 
 import type { WidgetConfiguration } from '../../../shared/personal/widgets'
+import {usePersonal} from '../personal/store'
+import {allowed} from '../../../shared/personal/preferences'
 export function AssistantWidget({ navigate,config:options={} }: { navigate: (page: Page) => void;config?:WidgetConfiguration }) {
+  const prefs=usePersonal(s=>s.options)
   const { config, progress, busy, workflow } = useAssistant()
   const { preferences: p, rules, automation } = config
   const { speaking, listening, starting } = useVoice()
@@ -49,11 +52,11 @@ export function AssistantWidget({ navigate,config:options={} }: { navigate: (pag
     <div className="suite-tools prompts">
       {options.commands!==false && [...new Set(shortcuts.filter(Boolean))].map(label => <button key={label} disabled={busy} onClick={() => send(label)}>{label}</button>)}
     </div>
-    {options.suggestions!==false && suggestion && <div className="suite-line flex-wrap gap-2">
+    {allowed(prefs,'Assistant') && options.suggestions!==false && suggestion && <div className="suite-line flex-wrap gap-2">
       <span>{suggestion.text}</span>
       <div className="suite-tools prompts">
         <button onClick={() => navigate(suggestion.page)}>Open {suggestion.page}</button>
-        <button onClick={() => dismiss(30)}>Snooze 30 min</button>
+        <button onClick={() => dismiss(prefs.snooze)}>Snooze {prefs.snooze} min</button>
         <button onClick={() => dismiss(1440)}>Dismiss</button>
         <button onClick={() => dismiss(0)}>Disable {suggestion.category.toLowerCase()}</button>
       </div>

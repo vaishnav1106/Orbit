@@ -84,11 +84,13 @@ async function analyse() {
   return analyser!
 }
 
+import {usePersonal} from '../personal/store'
 export function Visualization({ playing }: { playing: boolean }) {
   const visual = useCenter(s => s.prefs.visual)
+  const low=usePersonal(s=>s.options.performance==='Lightweight'||s.look.motion==='Off')
   const canvas = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
-    if (!playing || visual === 'Off' || !canvas.current) return
+    if (low || !playing || visual === 'Off' || !canvas.current) return
     const ctx = canvas.current.getContext('2d')
     if (!ctx) return
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
@@ -140,7 +142,7 @@ export function Visualization({ playing }: { playing: boolean }) {
       reduced.removeEventListener('change', schedule)
       ctx.clearRect(0, 0, 640, 66)
     }
-  }, [playing, visual])
+  }, [playing, visual,low])
   return <div className="mt-4">
     <label className="suite-line subtle">Local visualization
       <Select label="Visualization mode" value={visual} options={visuals} set={mode => void prefer({ visual: mode })} />

@@ -5,6 +5,7 @@ import { IconButton } from '../components/IconButton'
 import { archive, run, trash, useWorkspace } from '../store/tasks'
 import { duration, Editor, Select } from './Common'
 
+import {usePersonal} from '../personal/store'
 export function ProjectEditor({ project, close }: { project?: Project; close: () => void }) {
   const [name, setName] = useState(project?.name ?? '')
   const [description, setDescription] = useState(project?.description ?? '')
@@ -31,7 +32,7 @@ interface Props {
 export function TaskEditor({ task, date, project, close }: Props) {
   const projects = useWorkspace(s => s.projects)
   const [draft, set] = useState<TaskFields>(() => {
-    if (!task) return newTask('', date, project)
+    if (!task) return {...newTask('',date,project),priority:usePersonal.getState().options.priority}
     const { title, date: due, time, project: group, description, repeat, estimate, priority, tags, subtasks } = task
     return { title, date: due, time, project: group, description, repeat, estimate, priority, tags, subtasks }
   })

@@ -10,8 +10,13 @@ import { themes, tokens, resolveTheme } from '../../shared/personal/theme'
 
 import { desktop } from './desktop'
 import { globalKeys } from '../../shared/personal/desktop'
+import {Notices} from './notifications'
+import {release} from 'node:os'
+
 const operation = z.discriminatedUnion('type',[
   z.strictObject({ type:z.enum(['read','importTheme']) }),
+  z.strictObject({type:z.enum(['alerts','clearAlerts','mediaEnded'])}),
+  z.strictObject({type:z.literal('snooze'),id:z.string().max(160)}),
   z.strictObject({type:z.literal('login'),enabled:z.boolean()}),
   z.strictObject({type:z.literal('register'),keys:globalKeys}),
   z.strictObject({ type:z.literal('exportTheme'), theme:themeSchema }),
@@ -27,6 +32,7 @@ export function bindPreferences(win: BrowserWindow,url: string,db: ProductivityD
   const emit = (event: PersonalEvent) => {
     if (!win.isDestroyed() && win.webContents.getURL() === url) win.webContents.send(channels.personalEvent,event)
   }
+  const notices=new Notices(win,db,()=>value.options,alert=>emit({type:'alert',alert}))
   const system=desktop(win,db.db,()=>value,emit)
   const update = () => {
     const dark = nativeTheme.shouldUseDarkColors, high = nativeTheme.shouldUseHighContrastColors
@@ -54,7 +60,17 @@ export function bindPreferences(win: BrowserWindow,url: string,db: ProductivityD
     try {
       const op = operation.safeParse(input).data
       if (!op) return { error:'Unsupported preference or invalid value.' }
-      if (op.type === 'read') { update(); return { value,recovered,desktop:system.status() } }
+      if(op.type==='read'){
+        update()
+        return {value,recovered,desktop:system.status(),about:{app:app.getVersion(),electron:process.versions.electron,os:process.platform+' '+release()}}
+      }
+      if(op.type==='mediaEnded'){
+        notices.publish('Media','Media sleep timer','The playback timer expired.','media-'+Math.floor(Date.now()/60000))
+        return {}
+      }
+      if(op.type==='snooze')notices.snooze(op.id)
+      if(op.type==='clearAlerts')notices.clear()
+      if(op.type==='alerts'||op.type==='clearAlerts'||op.type==='snooze')return {history:notices.history}
       if (op.type === 'save') {
         db.db.prepare('UPDATE personalization SET body=? WHERE id=1').run(JSON.stringify(op.value))
         const previous=value.window
@@ -87,5 +103,5 @@ export function bindPreferences(win: BrowserWindow,url: string,db: ProductivityD
       return { theme }
     } catch { return { error:'Unable to read or save these preferences. Check the format and available disk space.' } }
   })
-  return () => value
+  return {get:()=>value,notices}
 }

@@ -55,9 +55,11 @@ async function createWindow(): Promise<void> {
   contents.on('will-redirect', (event) => event.preventDefault())
 
   const host = new WindowsHost(__WINDOWS_HELPER_SHA256__)
+  let personal:ReturnType<typeof bindPreferences>|undefined
   const monitor = new SystemMonitor(host, (snapshot) => {
     if (!contents.isDestroyed() && contents.getURL() === rendererUrl) {
       contents.send(channels.update, snapshot)
+      personal?.notices.sample(snapshot)
     }
   }, () => window.isMinimized() || !window.isVisible())
   const power = new PowerService(
@@ -65,10 +67,11 @@ async function createWindow(): Promise<void> {
     (action) => window.isDestroyed() ? Promise.resolve(false) : performPower(action, host)
   )
   bindSystemIpc(window, rendererUrl, monitor, power, () => app.getVersion())
-  const db = bindProductivity(window, rendererUrl)
-  if (db) bindPreferences(window,rendererUrl,db)
+  const db = bindProductivity(window, rendererUrl,()=>personal?.notices)
+  if (db) personal=bindPreferences(window,rendererUrl,db)
+  monitor.performance=()=>personal?.get().options.performance??'Balanced'
   const mixer = bindMedia(window, rendererUrl, host, db?.db)
-  if (db) new AssistantService(window, rendererUrl, db, monitor, power, mixer, host)
+  if (db) new AssistantService(window, rendererUrl, db, monitor, power, mixer, host,()=>personal?.notices.publish('Automation','Workflow finished','Review the workflow result in Assistant.'))
   const refresh = () => monitor.refresh()
   window.on('restore', refresh)
   window.on('show', refresh)

@@ -72,3 +72,19 @@ test('window placement recovers an absent monitor and rejects unreadable opacity
   assert.ok(!desktopSchema.safeParse({...windowDefaults,opacity:0}).success)
   assert.ok(!desktopSchema.safeParse({...windowDefaults,login:true}).success)
 })
+import { allowed,options,optionsSchema,translate,formats } from '../src/shared/personal/preferences'
+test('notifications observe quiet hours crossing midnight and opt-outs',()=>{
+  const o={...options,quiet:true}
+  assert.ok(!allowed(o,'Focus',new Date(2026,11,19,1)))
+  assert.ok(allowed(o,'Focus',new Date(2026,11,19,10)))
+  assert.ok(!allowed(o,'Battery',new Date(2026,11,19,10)))
+  assert.ok(!optionsSchema.safeParse({...o,snooze:0}).success)
+  assert.ok(!optionsSchema.safeParse({...o,performance:'Unbounded'}).success)
+})
+test('accessibility settings and localization have safe bounds and English fallback',()=>{
+  const p=defaults()
+  assert.ok(!personalSchema.safeParse({...p,look:{...p.look,scale:1}}).success)
+  assert.ok(personalSchema.safeParse({...p,look:{...p.look,highContrast:true,motion:'Off'}}).success)
+  assert.equal(translate('today','ml'),'Today')
+  assert.match(formats(options).relative(-5),/5 minutes/)
+})

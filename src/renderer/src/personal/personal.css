@@ -56,3 +56,21 @@
   .orbital-core[data-active=true][data-style="Minimal pulse"] svg{animation:orbit-pulse 1.3s ease-in-out infinite}
   .orbital-core[data-active=true][data-style="Digital waveform"] svg{animation:orbit-wave .8s ease-in-out infinite}
 }
+.settings-center { display:grid; grid-template-columns:200px minmax(0,1fr); align-items:start; gap:var(--gap); max-width:1340px; margin:auto; }
+.settings-center aside { position:sticky;top:0; display:grid;gap:12px;max-height:calc(100vh - var(--bar) - 2 * var(--gutter));overflow:auto; }
+.settings-center aside nav { display:grid;gap:4px; }
+.settings-center aside button { font-weight:500; text-align:left; padding:8px 12px; border-radius:8px; color:var(--color-secondary); }
+.settings-center aside button:hover { background:var(--color-hover); }
+.settings-center aside [aria-current] { color:var(--color-accent-ink);background:var(--accent-soft); }
+.settings-center .preferences { width:100%;min-width:0; }
+.settings-center .suite-search input {width:100%;min-width:0}
+.settings-center .log-row {flex-wrap:wrap;gap:10px}
+:root[data-focus-ring=true] :focus-visible {outline:3px solid var(--focus-ring)!important;outline-offset:3px!important}
+:root[data-performance=Lightweight] .orbital-core svg {animation:none}
+@container(width < 780px){
+  .settings-center {grid-template-columns:minmax(0,1fr)}
+  .settings-center aside {position:static}
+  .settings-center aside nav {display:flex;overflow:auto}
+  .settings-center aside button {white-space:nowrap}
+}
+@media (forced-colors:active){button,.field,.widget,.suite-card{border:1px solid ButtonText} :focus-visible{outline:3px solid Highlight!important} }

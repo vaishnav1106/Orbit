@@ -5,6 +5,8 @@ import { resolveTheme,tokens,type ThemeDefinition } from '../../../shared/person
 import {current,type WorkspaceProfile} from '../../../shared/personal/profiles'
 
 import type { DesktopStatus } from '../../../shared/personal/desktop'
+import type { About } from '../../../shared/personal/preferences'
+export const useAbout=create<About>(()=>({app:'',electron:'',os:''}))
 export const useDesktop=create<DesktopStatus>(()=>({keys:{assistant:'',talk:''},conflicts:[],packaged:false,login:false,tray:false}))
 export const usePersonal = create<Personal & { dark:boolean; high:boolean; error:string; ready:boolean }>(() =>
   ({ ...defaults(),dark:matchMedia('(prefers-color-scheme: dark)').matches,high:false,error:'',ready:false }))
@@ -16,7 +18,10 @@ export function paint(theme?: ThemeDefinition) {
   const root = document.documentElement
   const vars = tokens(look,theme ?? resolveTheme(look,dark,new Date(),current(getState().profiles).theme),high)
   for (const [key,value] of Object.entries(vars)) root.style.setProperty(key,value)
-  root.dataset.motion = look.motion
+  const options=getState().options
+  root.dataset.focusRing=String(options.focusRing)
+  root.dataset.performance=options.performance
+  root.dataset.motion = options.performance==='Lightweight'?'Off':look.motion
   root.dataset.density = look.density
 }
 export function settings(): Personal {
@@ -26,6 +31,7 @@ export function settings(): Personal {
 export async function personal(request: PersonalRequest) {
   try {
     const result = await window.orbit.personal(request)
+    if(result.about)useAbout.setState(result.about)
     if(result.desktop)useDesktop.setState(result.desktop)
     setState({ error:result.error ?? '' })
     return result

@@ -1,9 +1,8 @@
-import { Activity, useEffect, useRef, useState } from 'react'
+import { lazy,Suspense,Activity, useEffect, useRef, useState } from 'react'
 import { Dashboard,useEditing } from '../dashboard/Dashboard'
 import { TasksPage } from '../productivity/TasksPage'
 import { MusicPage } from '../media/MusicPage'
 import { AssistantPage } from '../assistant/AssistantPage'
-import { AssistantSettings } from '../assistant/Settings'
 import { FocusPage } from '../productivity/FocusPage'
 import { CalendarPage } from '../productivity/CalendarPage'
 import { InsightsPage, TrackerPage } from '../productivity/ActivityPages'
@@ -21,13 +20,11 @@ import { Builder } from '../assistant/Builder'
 
 
 
-import { Appearance } from '../personal/Appearance'
 
-import { Profiles, NavigationSettings } from '../personal/Profiles'
 import { current as activeProfile } from '../../../shared/personal/profiles'
 import { usePersonal } from '../personal/store'
 
-import {Identity,Shortcuts,WindowSettings,stroke} from '../personal/Desktop'
+import {stroke} from '../personal/Desktop'
 import {actions,type DesktopCommand} from '../../../shared/personal/desktop'
 import {changeWorkspace} from '../personal/store'
 import {useAssistant,ask} from '../assistant/store'
@@ -35,10 +32,14 @@ import {listen,voice,useVoice} from '../assistant/voice'
 import {center} from '../media/center'
 import {notify} from '../store/tasks'
 
+import type {Category} from '../personal/Settings'
+const Settings=lazy(()=>import('../personal/Settings'))
+
 const compactWindow = window.matchMedia('(max-width: 1100px)')
 
 export function AppLayout() {
   const profile=usePersonal(s=>activeProfile(s.profiles))
+  const [category,choose]=useState<Category>('General')
   const [current, setCurrent] = useState<Page>('Home')
   const ready = useWorkspace(s => s.ready)
   const [collapsed, setCollapsed] = useState(compactWindow.matches)
@@ -91,13 +92,15 @@ export function AppLayout() {
       event.preventDefault()
       command(action)
     }
-    const off=window.orbit.onPersonal(event=>{if(event.type==='command')command(event.command,event.id)})
+    const off=window.orbit.onPersonal(event=>{if(event.type==='command')command(event.command,event.id)
+      if(event.type==='alert')notify(event.alert.title+' · '+event.alert.body)})
     window.addEventListener('keydown',shortcut)
     return ()=>{off();window.removeEventListener('keydown',shortcut)}
   },[paletteOpen,profile])
 
   function navigate(page: Page) {
     setPaletteOpen(false)
+    if(page==='Settings')choose('General')
     setCurrent(page)
     main.current?.scrollTo(0, 0)
   }
@@ -129,8 +132,8 @@ export function AppLayout() {
           {ready && current === 'Insights' && <InsightsPage />}
           {current === 'System' && <SystemPage />}
           {current === 'Music' && <MusicPage />}
-          {current === 'Assistant' && <AssistantPage settings={() => navigate('Settings')} />}
-          {current === 'Settings' && <><Appearance /><Profiles editDashboard={()=>{navigate('Home');useEditing.setState({active:true})}}/><NavigationSettings/><Identity/><Shortcuts key={profile.id}/><WindowSettings/><AssistantSettings /></>}
+          {current === 'Assistant' && <AssistantPage settings={() => {navigate('Settings');choose('Assistant')}} />}
+          {current === 'Settings' && <Suspense fallback={<p role="status">Loading settings…</p>}><Settings key={category} initial={category} navigate={navigate}/></Suspense>}
           {current === 'Screen' && <PlaceholderPage page={current} />}
         </div>
       </main>

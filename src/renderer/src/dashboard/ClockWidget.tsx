@@ -14,9 +14,10 @@ function greeting(hour: number) {
 }
 
 export function ClockWidget({config={}}:{config?:WidgetConfiguration}) {
+  const o=usePersonal(s=>s.options)
   const interval=config.seconds?1000:60000
-  const clock = new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',second:config.seconds?'2-digit':undefined,hour12:config.clock!=='24 hour'})
-  const date = new Intl.DateTimeFormat('en-US',{dateStyle:config.format==='Short'?'short':'full'})
+  const clock = new Intl.DateTimeFormat(o.locale,{hour:'numeric',minute:'2-digit',second:config.seconds?'2-digit':undefined,hour12:(!config.clock||config.clock==='System'?o.clock:config.clock)==='12 hour'})
+  const date = new Intl.DateTimeFormat(o.locale,{dateStyle:(!config.format||config.format==='Default'?o.date:config.format)==='Short'?'short':'full'})
   const [now, setNow] = useState(() => new Date())
 
   useEffect(() => {

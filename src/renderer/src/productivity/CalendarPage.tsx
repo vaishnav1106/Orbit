@@ -36,6 +36,7 @@ function AppointmentEditor({ item, date, reminder, close }: {
   </Editor>
 }
 
+import {usePersonal} from '../personal/store'
 export function CalendarPage({ reminders = false }: { reminders?: boolean }) {
   const now = useNow()
   const today = dayKey(new Date(now))
@@ -44,12 +45,14 @@ export function CalendarPage({ reminders = false }: { reminders?: boolean }) {
   const [taskEditor, editTask] = useState<Task | 'new'>()
   const { tasks, appointments } = useWorkspace()
   const first = selected.slice(0, 8) + '01'
-  const start = shiftDay(first, -(localDay(first).getDay() + 6) % 7)
+  const options=usePersonal(s=>s.options)
+  const sunday=options.week==='Sunday'
+  const start = shiftDay(first, -(localDay(first).getDay() + (sunday?0:6)) % 7)
   const scheduled = tasks.filter(t => t.date && !t.archived)
   const items = appointments.filter(a => reminders ? a.reminder : a.date === selected)
     .sort((a, b) => Number(a.done) - Number(b.done) || dueAt(a) - dueAt(b))
   const due = reminders ? [] : scheduled.filter(t => t.date === selected).sort((a, b) => dueAt(a) - dueAt(b))
-  const title = localDay(first).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+  const title = localDay(first).toLocaleDateString(options.locale, { month: 'long', year: 'numeric' })
   function month(offset: number) {
     const date = localDay(first)
     date.setMonth(date.getMonth() + offset)
@@ -72,7 +75,7 @@ export function CalendarPage({ reminders = false }: { reminders?: boolean }) {
     </div>
     <div className={reminders ? '' : 'calendar-layout'}>
       {!reminders && <div className="suite-card month">
-        {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(label => <span key={label}>{label}</span>)}
+        {(sunday?['Sun','Mon','Tue','Wed','Thu','Fri','Sat']:['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']).map(label => <span key={label}>{label}</span>)}
         {Array.from({ length: 42 }, (_, i) => {
           const date = shiftDay(start, i)
           const count = scheduled.filter(t => t.date === date).length

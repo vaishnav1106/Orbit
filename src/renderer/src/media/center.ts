@@ -37,7 +37,10 @@ export async function setAudio(key: 'volume' | 'muted', value: number | boolean)
 }
 
 function receive(event: MediaEvent) {
-  if (event.type === 'state') return apply(event.state)
+  if (event.type === 'state') {
+    if(useCenter.getState().sleep&&!event.state.sleep)void window.orbit.personal({type:'mediaEnded'})
+    return apply(event.state)
+  }
   if (event.type === 'message') return notify(event.message)
   if (event.type === 'pauseLocal') { audio.pause(); notify('Local sleep timer ended.'); return }
   const s = selectedSession(useMedia.getState())
