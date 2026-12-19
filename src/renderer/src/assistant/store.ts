@@ -8,6 +8,8 @@ import { emptyAutomation } from '../../../shared/assistant/workflow'
 
 import { off } from '../../../shared/assistant/ai'
 
+import { defaults } from '../../../shared/assistant/context'
+
 interface State {
   workflow: string
   config: AssistantState
@@ -19,7 +21,7 @@ interface State {
 }
 
 export const useAssistant = create<State>(() => ({
-  workflow: '', config: { ai: off, hasKey: false, automation: emptyAutomation, rules: defaultRules(), log: [] }, messages: [], busy: false, progress: '', draft: ''
+  workflow: '', config: { preferences: defaults, speechEnabled: false, ai: off, hasKey: false, automation: emptyAutomation, rules: defaultRules(), log: [] }, messages: [], busy: false, progress: '', draft: ''
 }))
 const { getState, setState } = useAssistant
 export function message(kind: AssistantMessage['kind'], text: string, user = false) {
@@ -30,6 +32,8 @@ export function message(kind: AssistantMessage['kind'], text: string, user = fal
 export async function request(input: AssistantRequest) {
   try {
     const reply = await window.orbit.assistant(input)
+    if (reply.messages && (input.type === 'clearChat' || (input.type === 'read' && !getState().messages.length)))
+      setState({ messages: reply.messages })
     if (reply.state) setState({ config: reply.state })
     if (reply.plan) setState({ plan: reply.plan })
     if (reply.result) result(reply.result)
@@ -45,6 +49,11 @@ function result(value: ActionResult) {
 
 export async function ask(text: string, voice = false) {
   if (!text.trim() || getState().busy) return
+  if (/\bsk-[a-z0-9_-]{16,}/i.test(text)) {
+    setState({ draft: '', plan: undefined })
+    message('error','Use the masked prompt in Settings for credentials.')
+    return
+  }
   message('text',text,true)
   setState({ draft: '', plan: undefined, busy: true, progress: 'Recognizing command' })
   await request({ type: 'plan', text, voice })

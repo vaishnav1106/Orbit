@@ -22,6 +22,8 @@ assert(profile && profile.startsWith(join(__dirname, '..', '.cache', 'smoke') + 
 app.setPath('userData', profile)
 app.setPath('sessionData', profile)
 app.commandLine.appendSwitch('mute-audio')
+app.disableHardwareAcceleration()
+app.commandLine.appendSwitch('disable-renderer-backgrounding')
 Notification.isSupported = () => false
 globalShortcut.register = () => false
 
@@ -37,12 +39,14 @@ async function until(check, name) {
   throw Error('Timed out waiting for ' + name)
 }
 async function test(win) {
+  console.log('Loaded isolated renderer')
   const { safeStorage } = require('electron')
   assert.ok(await safeStorage.isAsyncEncryptionAvailable())
   const marker = 'synthetic test marker'
   const encrypted = await safeStorage.encryptStringAsync(marker)
   assert.ok(!encrypted.includes(marker))
   assert.equal((await safeStorage.decryptStringAsync(encrypted)).result,marker)
+  console.log('Windows encryption round trip passed')
   const c = win.webContents
   const run = code => c.executeJavaScript(code,true)
   const errors = []
@@ -64,9 +68,14 @@ async function test(win) {
     await run(query + '.click();true')
     await wait(100)
   }
+  console.log('Checking assistant interactions')
   await click('Assistant')
+  const config = await run("orbit.assistant({type:'read'})")
+  assert.equal(config.state.preferences.history,false)
+  assert.equal(config.state.ai.provider,'Off')
+  await run("orbit.assistant({type:'preferences',value:{..." + JSON.stringify(config.state.preferences) + ",history:true}})")
   const cmd = async text => {
-    await run('enter(".assistant-composer input",' + JSON.stringify(text) + ');true')
+    await run('enter(".assistant-panel .assistant-composer input",' + JSON.stringify(text) + ');true')
     await click('Preview command')
     await click('Run action')
     await until(() => run("!document.querySelector('.plan') && !!document.querySelector('.conversation article:last-of-type[data-kind=result]')"),text)
@@ -78,6 +87,11 @@ async function test(win) {
   assert(data.workspace.tasks.some(t => t.title === 'Test report'))
   assert(data.notes.some(n => n.title === 'QA'))
   assert(data.workspace.appointments.some(a => a.title === 'test'))
+  const restored = await run("orbit.assistant({type:'read'})")
+  assert.ok(restored.messages.some(m => m.text.includes('Test report')))
+  assert.ok(!restored.messages.some(m => m.text.includes('QA')))
+  await click('Clear conversation')
+  assert.equal((await run("orbit.assistant({type:'read'})")).messages.length,0)
   const timings = await run(`(async()=>{
     const values=[]
     for(let i=0;i<15;i++){
@@ -116,6 +130,11 @@ async function test(win) {
   await click('Preview Time check')
   await click('Run action')
   await until(() => run("document.body.innerText.includes('Time check · Finished')"),'manual workflow')
+  await click('Home')
+  await run("enter('[aria-label=\\\"Quick command\\\"]','What is my next deadline?');true")
+  await click('Review command')
+  await until(() => run("!!document.querySelector('.plan')"),'Home command')
+  await click('Cancel')
   assert.equal(errors.length,0,errors.join(' '))
   console.log('PASS · isolated assistant command, permission, productivity and palette workflow')
   win.close()
@@ -123,6 +142,9 @@ async function test(win) {
 const fail = error => { console.error(error); app.exit(1) }
 setTimeout(() => fail(new Error('Timed out')),120000)
 app.once('browser-window-created', (_event,window) => {
+  window.webContents.once('dom-ready', () => console.log('DOM ready'))
+  window.webContents.once('render-process-gone', (_event,details) => fail(new Error(details.reason)))
+  window.webContents.once('did-fail-load', (_event,code) => fail(new Error('Page load ' + code)))
   window.webContents.once('did-finish-load', () => test(window).catch(fail))
 })
 require('../out/main/index.js')

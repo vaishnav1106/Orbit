@@ -21,6 +21,7 @@ const choices = z.object({
 const encode = (value: string) => Buffer.from(value).toString('base64')
 
 export class SpeechService {
+  get enabled() { return this.prefs.mode !== 'Off' }
   private active = false
   private version = 0
   private prefs: SpeechPreferences

@@ -8,7 +8,7 @@ import type { AssistantResponse } from '../../shared/assistant/api'
 import type { AssistantService } from './service'
 import type { NativeHost } from '../system/windows'
 import { provider, configuration, credential, ProviderError, sensitive } from './provider'
-import { stats } from './productivity'
+import { stats } from '../../shared/assistant/context'
 import { decision } from './registry'
 
 export class AIService {

@@ -19,6 +19,8 @@ import type { Page } from './navigation'
 
 import { Builder } from '../assistant/Builder'
 
+import { AssistantWidget } from '../assistant/AssistantWidget'
+
 const compactWindow = window.matchMedia('(max-width: 1100px)')
 
 export function AppLayout() {
@@ -66,6 +68,7 @@ export function AppLayout() {
           <WorkspaceStatus />
           <Activity mode={current === 'Home' ? 'visible' : 'hidden'}>
             <Dashboard openMusic={() => navigate('Music')} />
+            <AssistantWidget navigate={navigate} />
           </Activity>
           {ready && current === 'Tasks' && <TasksPage />}
           {ready && current === 'Notes' && <NotesPage />}

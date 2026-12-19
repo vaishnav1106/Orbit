@@ -188,3 +188,42 @@ test('provider connections are restricted, cancellable and isolate credentials',
   await assert.rejects(bounded(new Response('',{ status: 429 })),/Rate limited/)
   await assert.rejects(bounded(new Response('x'.repeat(512001))),/size limit/)
 })
+
+import { DatabaseSync } from 'node:sqlite'
+import { AssistantData, migrateAssistant } from '../src/main/assistant/data'
+import { Memory } from '../src/main/assistant/memory'
+import { defaults, todayContext } from '../src/shared/assistant/context'
+
+test('history is opt-in, bounded and pruned on expiry, reset and clear', () => {
+  const sql = new DatabaseSync(':memory:')
+  try {
+    migrateAssistant(sql)
+    const data = new AssistantData(sql)
+    const memory = new Memory(data)
+    memory.append('user','text','test')
+    assert.deepEqual(memory.history(),[])
+    memory.save({ ...defaults, history: true, retention: 2 })
+    for (let i = 0; i < 90; i++) memory.append('user','text',String(i))
+    memory.append('user','text','sk-' + 'x'.repeat(28))
+    const restored = new Memory(data)
+    assert.equal(restored.history().length,80)
+    assert.equal(restored.history().at(-1)?.text,'89')
+    sql.exec('UPDATE assistant_messages SET at=0')
+    assert.equal(restored.history().length,0)
+    restored.append('user','text','test')
+    restored.clear()
+    assert.equal(restored.history().length,0)
+    restored.append('user','text','test')
+    restored.save()
+    assert.equal(memory.history().length,0)
+    assert.deepEqual(memory.preferences,defaults)
+  } finally { sql.close() }
+})
+test('suggestions respect permission, cooldowns, and category opt-outs', () => {
+  const context = { preferences: defaults, battery: 10, memory: 92, rules: defaultRules(), now: Date.now() }
+  assert.equal(todayContext(context).suggestion?.category,'Battery')
+  assert.equal(todayContext({ ...context, preferences: { ...defaults, snoozed: { Battery: context.now+100 } } }).suggestion?.category,'Memory')
+  assert.equal(todayContext({ ...context, preferences: { ...defaults, disabled: ['Memory','Battery'] } }).suggestion,undefined)
+  context.rules.system = 'Ask every time'
+  assert.equal(todayContext(context).suggestion,undefined)
+})

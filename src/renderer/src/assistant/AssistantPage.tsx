@@ -23,11 +23,11 @@ export function AssistantPage({ settings }: { settings: () => void }) {
   return <section className="suite assistant">
     <header className="suite-line">
       <div className="suite-tools"><Core active={busy || !!status} /><div>
-        <h2>ORBIT Assistant</h2><p className="subtle" role="status">{progress || status || (plan ? 'Ready for review' : error || messages.at(-1)?.kind === 'error' ? 'Check last response' : 'Ready · Offline commands')}</p>
+        <h2>{config.preferences.display} Assistant</h2><p className="subtle" role="status">{progress || status || (plan ? 'Ready for review' : error || messages.at(-1)?.kind === 'error' ? 'Check last response' : 'Ready · Offline commands')}</p>
       </div></div>
       <div className="suite-tools">
         <IconButton label="Clear conversation" icon={Trash2} disabled={busy} onClick={() => {
-          cancel(); useAssistant.setState({ messages: [], draft: '' })
+          cancel(); useAssistant.setState({ draft: '' }); void request({ type: 'clearChat' })
         }} />
         <IconButton label="Assistant settings" icon={Settings} onClick={settings} />
       </div>
@@ -35,13 +35,14 @@ export function AssistantPage({ settings }: { settings: () => void }) {
     <section className="suite-card assistant-panel">
       <div className="conversation" role="log" aria-label="Conversation">
         {!messages.length && <div className="assistant-intro">
-          <h2>What would you like to do?</h2>
+          <h2>{config.preferences.name ? 'Hello, ' + config.preferences.name + '. ' : ''}What would you like to do?</h2>
           <p className="subtle">Choose an example or describe one action. Review the details before you run it.</p>
         </div>}
         {messages.map((m,i) => <article key={m.at + '-' + i} data-role={m.role} data-kind={m.kind}>
           <small>{m.role === 'user' ? 'You' : m.kind === 'result' ? 'Result' : m.kind === 'clarify' ? 'Clarification' :
-            m.kind === 'preview' ? 'Requested' : m.kind} · {new Date(m.at).toLocaleTimeString([], { hour: '2-digit',minute: '2-digit' })}</small>
-          <p>{m.text}</p>
+            m.kind === 'preview' ? 'Requested' : m.kind} · {new Date(m.at).toLocaleTimeString(config.preferences.language, { hour: '2-digit',minute: '2-digit' })}</small>
+          {m.kind === 'result' && config.preferences.style === 'Concise' && m.text.includes('\n')
+            ? <details><summary>{m.text.split('\n')[0]}</summary><p>{m.text.slice(m.text.indexOf('\n')+1)}</p></details> : <p>{m.text}</p>}
         </article>)}
         {plan && <article className="plan" data-kind="preview">
           <small>Action preview · {definitions[plan.action.id].risk} risk · {plan.origin}</small>

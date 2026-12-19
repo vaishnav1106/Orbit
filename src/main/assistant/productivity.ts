@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { dayKey, dueAt, isBreak, newTask, priorities, type Command, type Note, type Workspace } from '../../shared/productivity'
+import { dayKey, dueAt, newTask, priorities, type Command, type Note } from '../../shared/productivity'
 import { clarify, failure, success, type ActionProposal, type ActionResult } from '../../shared/assistant/actions'
 import type { AssistantEvent } from '../../shared/assistant/api'
 import type { ProductivityDatabase } from '../productivity/database'
@@ -9,14 +9,7 @@ export function unique<T>(list: T[], label: (item: T) => string, target: string)
   return matches.length === 1 ? matches[0] : undefined
 }
 
-export function stats(w: Workspace, today = dayKey()) {
-  const focus = w.sessions.filter(s => !isBreak(s.mode) && dayKey(new Date(s.end)) === today)
-  return {
-    focus: Math.floor(focus.reduce((sum, s) => sum + s.duration, 0) / 60000),
-    done: w.tasks.filter(t => t.completed && dayKey(new Date(t.completed)) === today).length,
-    habits: w.trackers.filter(t => t.habit && t.days.includes(today)).length
-  }
-}
+import { stats } from '../../shared/assistant/context'
 
 export function productivity(action: ActionProposal, db: ProductivityDatabase, send: (event: AssistantEvent) => void, defaultMinutes: number): ActionResult {
   const { id, params: p } = action
