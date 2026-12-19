@@ -89,7 +89,7 @@ export class ProductivityDatabase {
       ON CONFLICT(kind,id) DO UPDATE SET body=excluded.body`).run(kind, row.id, JSON.stringify(row), kind)
   }
 
-  private timer(): Timer {
+  timer(): Timer {
     return JSON.parse(String(this.db.prepare('SELECT body FROM focus WHERE singleton=1').get()!.body))
   }
 

@@ -23,6 +23,19 @@ export class AssistantData {
   save(key: string, value: unknown) {
     this.db.prepare('INSERT OR REPLACE INTO assistant_settings VALUES (?,?)').run(key,JSON.stringify(value))
   }
+  items<T>(kind: string, schema: z.ZodType<T>): T[] {
+    return this.db.prepare('SELECT value FROM assistant_items WHERE kind=? ORDER BY rowid DESC').all(kind)
+      .flatMap(row => {
+        const result = schema.safeParse(JSON.parse(String(row.value)))
+        return result.success ? [result.data] : []
+      })
+  }
+  put(kind: string, id: string, value: unknown) {
+    this.db.prepare('INSERT OR REPLACE INTO assistant_items VALUES (?,?,?)').run(kind,id,JSON.stringify(value))
+  }
+  remove(kind: string, id: string) {
+    this.db.prepare('DELETE FROM assistant_items WHERE kind=? AND id=?').run(kind,id)
+  }
   rules(): PermissionRule { return rulesSchema.safeParse(this.read('rules')).data ?? defaultRules() }
   record(action: string, origin: string, status: string) {
     this.db.prepare('INSERT INTO assistant_log VALUES (?,?,?,?)').run(Date.now(),action,origin,status)

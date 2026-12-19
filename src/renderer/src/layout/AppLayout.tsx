@@ -17,6 +17,8 @@ import { Sidebar } from './Sidebar'
 import { TopBar } from './TopBar'
 import type { Page } from './navigation'
 
+import { Builder } from '../assistant/Builder'
+
 const compactWindow = window.matchMedia('(max-width: 1100px)')
 
 export function AppLayout() {
@@ -70,7 +72,7 @@ export function AppLayout() {
           {ready && current === 'Focus' && <FocusPage />}
           {ready && current === 'Calendar' && <CalendarPage />}
           {ready && current === 'Reminders' && <CalendarPage reminders />}
-          {ready && current === 'Routines' && <TrackerPage />}
+          {ready && current === 'Routines' && <><TrackerPage /><Builder open={() => navigate('Assistant')} /></>}
           {ready && current === 'Habits' && <TrackerPage habit />}
           {ready && current === 'Insights' && <InsightsPage />}
           {current === 'System' && <SystemPage />}

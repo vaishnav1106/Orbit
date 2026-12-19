@@ -17,6 +17,9 @@ import { mixAction, systemAction } from './system'
 import type { NativeHost } from '../system/windows'
 import { SpeechService } from './speech'
 
+import { Automation, automationInput } from './automation'
+import { Launcher } from './launcher'
+
 const token = z.uuid()
 const request = z.discriminatedUnion('type', [
   z.strictObject({ type: z.enum(['read','cancel','clear']) }),
@@ -29,6 +32,8 @@ const request = z.discriminatedUnion('type', [
 ])
 
 export class AssistantService {
+  readonly automation: Automation
+  get busy() { return !!this.active }
   readonly data: AssistantData
   readonly engine: ActionEngine
   private plan?: Plan
@@ -44,6 +49,8 @@ export class AssistantService {
       confirm: detail => this.confirm('Allow this assistant action?',detail),
       dispatch: (action,origin) => this.dispatch(action,origin)
     })
+    this.automation = new Automation(this,new Launcher(this.data,host,window,this.confirm.bind(this)))
+    this.automation.configure()
     register(window,url)(channels.assistant,1, input => this.handle(input))
     const speech = new SpeechService(host,this.data.read('speech'),prefs => this.data.save('speech',prefs),
       () => this.permitted('microphone','Listen locally to one English command for up to 15 seconds. No audio is saved.'),
@@ -52,6 +59,7 @@ export class AssistantService {
     window.on('blur', () => { void speech.cancel() })
     window.webContents.on('did-start-loading', () => { void speech.cancel() })
     window.once('closed', () => {
+      this.automation.close()
       this.active?.abort()
       for (const reply of this.responses.values()) reply(failure('Window closed.'))
     })
@@ -74,7 +82,7 @@ export class AssistantService {
     return gate === 'allow' || (gate === 'ask' && await this.confirm('Allow this request?',detail))
   }
 
-  private available(action: ActionProposal) {
+  available(action: ActionProposal) {
     if (action.id.startsWith('system.power.') && !this.window.isFocused()) return 'Bring ORBIT to the foreground first.'
     if (action.id.startsWith('system.volume.') && !this.monitor.snapshot.audio) return 'Windows volume is unavailable.'
     if (action.id.startsWith('system.brightness.') && !this.monitor.snapshot.displays?.length) return 'No supported display detected.'
@@ -95,28 +103,40 @@ export class AssistantService {
     if (id.startsWith('system.') || id === 'time.get') return systemAction(action,this.monitor,this.power)
     if (['media.volume','media.mute','media.unmute'].includes(id)) return mixAction(action,this.mixer)
     if (id.startsWith('media.')) return this.client(action)
-    if (id === 'applications.launch' || id === 'workflows.run') return failure('Register an approved destination or workflow first.')
+    if (id === 'applications.launch') return this.automation.launcher.launch(String(action.params.target),_origin === 'trigger')
+    if (id === 'workflows.run') {
+      const w = this.automation.find(String(action.params.target))
+      return w ? this.automation.execute(w,false) : failure('No matching workflow. Check Routines.')
+    }
     return productivity(action,this.db,this.send,45)
   }
 
   snapshot() {
-    return { rules: this.data.rules(), log: this.data.log() }
+    return { automation: this.automation.snapshot(), rules: this.data.rules(), log: this.data.log() }
   }
 
   propose(action: ActionProposal, origin: Origin) {
     const definition = definitions[action.id]
     this.expires = Date.now() + 90000
-    this.plan = { token: randomUUID(), action, origin, detail: describe(action),
+    const workflow = action.id === 'workflows.run' && this.automation.find(String(action.params.target))
+    const detail = describe(action) + (workflow ? '\n' + this.automation.preview(workflow) : '')
+    this.plan = { token: randomUUID(), action, origin, detail,
       asks: decision(definition.permission,this.data.rules(),origin === 'ai' || definition.risk === 'high') === 'ask' }
     return this.plan
   }
 
   async handle(input: unknown): Promise<AssistantResponse> {
     const parsed = request.safeParse(input)
-    if (!parsed.success) return { result: failure('Invalid assistant request.') }
+    if (!parsed.success) {
+      const automation = automationInput.safeParse(input)
+      if (!automation.success || !this.window.isFocused()) return { result: failure('Check the fields and limits. Automatic triggers cannot control focus or Windows power.') }
+      if (!['pauseWorkflow','stopWorkflow','testWorkflow'].includes(automation.data.type)) this.plan = undefined
+      const result = await this.automation.manage(automation.data)
+      return { result, state: this.snapshot() }
+    }
     const op = parsed.data
     if (op.type === 'response') { this.responses.get(op.token)?.(op.result); return {} }
-    if (op.type === 'cancel') { this.active?.abort(); this.plan = undefined; return {} }
+    if (op.type === 'cancel') { if (this.active) this.automation.engine.stop(); this.active?.abort(); this.plan = undefined; return {} }
     if (op.type === 'rules') {
       if (!this.window.isFocused()) return { result: failure('Bring Settings to the foreground.') }
       this.data.save('rules',op.rules)
@@ -131,7 +151,7 @@ export class AssistantService {
     }
     if (op.type === 'execute') {
       const plan = this.plan
-      if (!plan || op.token !== plan.token || Date.now() > this.expires || this.active || !this.window.isFocused()) {
+      if (!plan || op.token !== plan.token || Date.now() > this.expires || this.active || this.automation.engine.running || !this.window.isFocused()) {
         return { result: failure('This preview expired or is unavailable. Ask again with ORBIT in front.') }
       }
       this.plan = undefined

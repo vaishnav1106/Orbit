@@ -5,6 +5,8 @@ import { request, useAssistant } from './store'
 
 import { SpeechSettings } from './Speech'
 
+import { Destinations } from './Destinations'
+
 export function AssistantSettings() {
   const rules = useAssistant(s => s.config.rules)
   return <div className="suite assistant-settings">
@@ -18,5 +20,6 @@ export function AssistantSettings() {
       </label>)}
     </section>
     <SpeechSettings />
+    <Destinations />
   </div>
 }

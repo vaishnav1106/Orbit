@@ -4,7 +4,10 @@ import type { AssistantMessage, AssistantRequest, AssistantState, Plan } from '.
 import { useWorkspace } from '../store/tasks'
 import { mediaAction } from './media'
 
+import { emptyAutomation } from '../../../shared/assistant/workflow'
+
 interface State {
+  workflow: string
   config: AssistantState
   messages: AssistantMessage[]
   plan?: Plan
@@ -14,7 +17,7 @@ interface State {
 }
 
 export const useAssistant = create<State>(() => ({
-  config: { rules: defaultRules(), log: [] }, messages: [], busy: false, progress: '', draft: ''
+  workflow: '', config: { automation: emptyAutomation, rules: defaultRules(), log: [] }, messages: [], busy: false, progress: '', draft: ''
 }))
 const { getState, setState } = useAssistant
 export function message(kind: AssistantMessage['kind'], text: string, user = false) {
@@ -66,6 +69,10 @@ export function startAssistant() {
       if (event.workspace) useWorkspace.setState(event.workspace)
       const note = event.note
       if (note) useWorkspace.setState(s => ({ notes: [note,...s.notes.filter(n => n.id !== note.id)] }))
+    }
+    if (event.type === 'workflow') {
+      setState({ workflow: event.progress })
+      if (event.summary) { message('workflow',event.summary); void request({ type: 'read' }) }
     }
     if (event.type === 'progress') setState({ progress: event.message })
     if (event.type === 'client') {

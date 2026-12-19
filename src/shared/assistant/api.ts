@@ -1,6 +1,8 @@
 import type { ActionProposal, ActionResult, Origin, PermissionRule } from './actions'
 import type { Note, Workspace } from '../productivity'
 
+import type { AutomationRequest, AutomationState } from './workflow'
+
 export interface AssistantMessage {
   role: 'user' | 'assistant'
   kind: 'text' | 'clarify' | 'error' | 'preview' | 'result' | 'denied' | 'cancelled' | 'workflow'
@@ -9,11 +11,12 @@ export interface AssistantMessage {
 }
 export interface Entry { at: number; action: string; origin: string; status: string }
 export interface AssistantState {
+  automation: AutomationState
   rules: PermissionRule
   log: Entry[]
 }
 export interface Plan { token: string; action: ActionProposal; origin: Origin; detail: string; asks: boolean }
-export type AssistantRequest =
+export type AssistantRequest = AutomationRequest
   | { type: 'read' | 'cancel' | 'clear' }
   | { type: 'plan'; text: string; voice: boolean }
   | { type: 'execute'; token: string }
@@ -27,4 +30,5 @@ export interface AssistantResponse {
 export type AssistantEvent =
   | { type: 'client'; token: string; action: ActionProposal }
   | { type: 'workspace'; workspace?: Workspace; note?: Note }
+  | { type: 'workflow'; progress: string; summary?: string }
   | { type: 'progress'; message: string }

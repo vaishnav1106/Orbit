@@ -17,7 +17,7 @@ export function CommandPalette({ current, onNavigate, onClose }: PaletteProps) {
   const [active, setActive] = useState(0)
   const term = query.trim().toLowerCase()
   const data = useWorkspace()
-  const rules = useAssistant(s => s.config.rules)
+  const { rules, automation } = useAssistant(s => s.config)
   function assistant(text: string) {
     onNavigate('Assistant')
     void ask(text)
@@ -29,6 +29,12 @@ export function CommandPalette({ current, onNavigate, onClose }: PaletteProps) {
   ]
   const results = options.filter(({ name }) => name.toLowerCase().includes(term))
   if (term.length > 1) {
+    for (const item of automation.targets.filter(t => [t.name,...t.aliases].some(n => n.toLowerCase().includes(term)))) {
+      results.push({ name: 'Open · ' + item.name, icon: Orbit, execute: () => assistant('Open ' + item.name) })
+    }
+    for (const w of automation.workflows.filter(w => w.enabled && w.name.toLowerCase().includes(term))) {
+      results.push({ name: 'Workflow · ' + w.name, icon: Orbit, execute: () => assistant('Run workflow ' + w.name) })
+    }
     if (rules.tasks === 'Allow low risk') for (const task of data.tasks.filter(t => !t.archived && t.title.toLowerCase().includes(term)).slice(0,4)) {
       results.push({ name: 'Task · ' + task.title, icon: ListChecks, execute: () => assistant('Search tasks for ' + task.title) })
     }

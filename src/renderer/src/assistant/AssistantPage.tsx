@@ -7,6 +7,8 @@ import { ask, cancel, execute, request, useAssistant } from './store'
 import { VoiceButton, VoiceStatus } from './Speech'
 import { useVoice } from './voice'
 
+import { WorkflowControls } from './Builder'
+
 export const examples = ['Give me today’s summary', 'What should I work on today?', 'Check CPU usage', 'What music is playing?', 'Start a 25 minute focus session']
 export function Core({ active }: { active: boolean }) {
   return <span className="orbital-core" data-active={active}><Orbit size={26} aria-hidden="true" /></span>
@@ -55,6 +57,7 @@ export function AssistantPage({ settings }: { settings: () => void }) {
       <div className="suite-tools prompts">
         {examples.map(text => <button key={text} disabled={busy} onClick={() => void ask(text.replace('’',"'"))}>{text}</button>)}
       </div>
+      <WorkflowControls />
       <VoiceStatus />
       <form className="assistant-composer" onSubmit={e => { e.preventDefault(); void ask(draft) }}>
         <VoiceButton />

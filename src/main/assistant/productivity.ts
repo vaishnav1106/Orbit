@@ -23,7 +23,9 @@ export function productivity(action: ActionProposal, db: ProductivityDatabase, s
   const today = dayKey()
   const title = String(p.title ?? '')
   const target = String(p.target ?? '')
-  const date = String(p.date ?? '')
+  const tomorrow = new Date()
+  tomorrow.setDate(tomorrow.getDate()+1)
+  const date = id === 'calendar.tomorrow' ? dayKey(tomorrow) : String(p.date ?? '')
   const time = String(p.time ?? '')
   const search = String(p.query ?? '').toLowerCase()
   const state = db.snapshot()
@@ -88,6 +90,7 @@ export function productivity(action: ActionProposal, db: ProductivityDatabase, s
       return write({ type: 'appointment', fields: { title, date, time, reminder, done: false } },
         (reminder ? 'Reminder set' : 'Event added') + ' · ' + title + ' · ' + date + ' ' + time)
     }
+    case 'calendar.tomorrow':
     case 'calendar.list': return matches(state.appointments.filter(a => !a.done && (date ? a.date === date : dueAt(a) >= Date.now()))
       .sort((a,b) => dueAt(a) - dueAt(b)).map(a => [a.date,a.time,a.title].join(' · ')))
     case 'routines.progress': {

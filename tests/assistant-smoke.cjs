@@ -26,7 +26,7 @@ Notification.isSupported = () => false
 globalShortcut.register = () => false
 
 dialog.showMessageBox = async (_win, options) => ({
-  response: options.title === 'ORBIT Assistant' && /^(Create task|Create note|Set reminder)/.test(options.detail) ? 1 : 0
+  response: options.title === 'ORBIT Assistant' && /^(Create task|Create note|Set reminder|Run workflow)/.test(options.detail) ? 1 : 0
 })
 
 async function until(check, name) {
@@ -94,6 +94,19 @@ async function test(win) {
   await run("document.querySelector('[role=combobox]').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));true")
   await until(() => run("!!document.querySelector('.plan')"),'palette preview')
   await click('Cancel')
+  await click('Routines')
+  await click('Morning Routine')
+  await click('Dry run')
+  await until(() => run("document.body.innerText.includes('No actions executed')"),'safe dry run')
+  await click('Cancel')
+  await click('New workflow')
+  await run("enter('.builder .key-grid input','Time check');true")
+  await wait(150)
+  await click('Save workflow')
+  await click('Enable')
+  await click('Preview Time check')
+  await click('Run action')
+  await until(() => run("document.body.innerText.includes('Time check · Finished')"),'manual workflow')
   assert.equal(errors.length,0,errors.join(' '))
   console.log('PASS · isolated assistant command, permission, productivity and palette workflow')
   win.close()

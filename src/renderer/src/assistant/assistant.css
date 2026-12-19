@@ -28,5 +28,8 @@
   .assistant-composer input { flex: 1; min-width: 0; outline: none; }
   .assistant-composer button[type=submit]:enabled { background: var(--color-accent); color: var(--color-base-bg); }
   .assistant-settings .log-row { padding-block: 9px; flex-wrap: wrap; }
+  .builder .key-grid > label { display: grid; gap: 6px; min-width: 0; }
+  .builder .field { width: 100%; min-width: 0; }
+  .builder { overflow-wrap: anywhere; }
   .assistant-settings .field { max-width: 100%; }
 }

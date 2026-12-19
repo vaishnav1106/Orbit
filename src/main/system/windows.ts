@@ -5,7 +5,7 @@ import { join } from 'node:path'
 
 export type Operation = 'sample' | 'hardware' | 'drives' | 'displays' | 'lock' | 'sleep'
   | 'media' | `media|${string}|${string}|${number}`
-  | `speech|${string}`
+  | `speech|${string}` | `publisher|${string}` | 'standardUser'
   | 'mixer' | `mixer|${'mute' | 'volume'}|${number}|${string}`
   | `volume|${number}` | 'mute|0' | 'mute|1' | `brightness|${number}|${string}`
 

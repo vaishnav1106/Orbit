@@ -19,6 +19,7 @@ internal static class Host
 #if SPEECH
         if (parts[0] == "speech") return Speech.Dispatch(parts);
 #endif
+        if (parts.Length == 2 && parts[0] == "publisher") return Trust.Publisher(parts[1]);
         if (parts[0] == "mixer") return Audio.Mixer(parts);
 #if WINRT
         if (parts[0] == "media") return Media.Dispatch(parts);
@@ -27,6 +28,7 @@ internal static class Host
         {
             switch (parts[0])
             {
+                case "standardUser": return Trust.StandardUser();
                 case "hardware": return Metrics.Hardware();
                 case "drives": return Metrics.Drives();
                 case "displays": return Displays.Read();

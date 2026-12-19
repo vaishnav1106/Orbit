@@ -72,6 +72,7 @@ export const definitions = {
   'focus.pause': define('Pause focus session','editTasks'),
   'focus.resume': define('Resume focus session','editTasks'),
   'focus.stop': define('Finish focus session','editTasks'),
+  'calendar.tomorrow': define('Show tomorrow’s schedule','calendar'),
   'calendar.list': define('List upcoming events','calendar',[],['date']),
   'calendar.create': define('Create event','events',['title','date','time']),
   'reminders.create': define('Set reminder','events',['title','date','time']),
