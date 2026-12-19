@@ -1,5 +1,5 @@
 import { Activity, useEffect, useRef, useState } from 'react'
-import { Dashboard } from '../dashboard/Dashboard'
+import { Dashboard,useEditing } from '../dashboard/Dashboard'
 import { TasksPage } from '../productivity/TasksPage'
 import { MusicPage } from '../media/MusicPage'
 import { AssistantPage } from '../assistant/AssistantPage'
@@ -23,9 +23,14 @@ import { Builder } from '../assistant/Builder'
 
 import { Appearance } from '../personal/Appearance'
 
+import { Profiles, NavigationSettings } from '../personal/Profiles'
+import { current as activeProfile } from '../../../shared/personal/profiles'
+import { usePersonal } from '../personal/store'
+
 const compactWindow = window.matchMedia('(max-width: 1100px)')
 
 export function AppLayout() {
+  const profile=usePersonal(s=>activeProfile(s.profiles))
   const [current, setCurrent] = useState<Page>('Home')
   const ready = useWorkspace(s => s.ready)
   const [collapsed, setCollapsed] = useState(compactWindow.matches)
@@ -33,7 +38,8 @@ export function AppLayout() {
   const main = useRef<HTMLElement>(null)
 
   useEffect(() => {
-    const resize = () => setCollapsed(compactWindow.matches)
+    const resize = () => setCollapsed(profile.nav.icons || compactWindow.matches)
+    resize()
     function shortcut(event: KeyboardEvent) {
       if (!event.ctrlKey || event.key.toLowerCase() !== 'k') return
       event.preventDefault()
@@ -46,7 +52,7 @@ export function AppLayout() {
       compactWindow.removeEventListener('change', resize)
       window.removeEventListener('keydown', shortcut)
     }
-  }, [paletteOpen])
+  }, [paletteOpen,profile.id,profile.nav.icons])
 
   function navigate(page: Page) {
     setPaletteOpen(false)
@@ -82,7 +88,7 @@ export function AppLayout() {
           {current === 'System' && <SystemPage />}
           {current === 'Music' && <MusicPage />}
           {current === 'Assistant' && <AssistantPage settings={() => navigate('Settings')} />}
-          {current === 'Settings' && <><Appearance /><AssistantSettings /></>}
+          {current === 'Settings' && <><Appearance /><Profiles editDashboard={()=>{navigate('Home');useEditing.setState({active:true})}}/><NavigationSettings/><AssistantSettings /></>}
           {current === 'Screen' && <PlaceholderPage page={current} />}
         </div>
       </main>

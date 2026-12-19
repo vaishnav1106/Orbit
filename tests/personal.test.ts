@@ -35,5 +35,23 @@ test('widget options, bounds, reordering and responsive grid flow',()=>{
   assert.ok(!layoutSchema.safeParse([widget('Focus',{duration:200})]).success)
   assert.ok(!layoutSchema.safeParse([{...list[0],width:7}]).success)
   assert.deepEqual([480,800,1200].map(w=>span(2,w)),[6,3,2])
-  assert.deepEqual(recover({...defaults(),layout:list}).layout,list)
+  assert.deepEqual(recover({version:1,look:appearance,onboarded:true,layout:list}).profiles.list[0].layout,list)
+})
+import { current,initialProfiles,profile,profileSet,removeProfile,templates,visible,type Template } from '../src/shared/personal/profiles'
+test('workspace templates, switching, navigation guards and deletion preserve a fallback',()=>{
+  const p=initialProfiles()
+  const first=current(p)
+  for(const template of Object.keys(templates) as Template[]) p.list.push(profile(template))
+  assert.ok(profileSet.safeParse(p).success)
+  p.active=p.preferred=p.list[2].id
+  assert.equal(current(p).name,'Coding Workspace')
+  const next=removeProfile(p,p.active)
+  assert.equal(next.preferred,'')
+  assert.equal(current(next).id,first.id)
+  first.nav.hidden=['Music']
+  first.nav.pinned=['Notes']
+  assert.equal(visible(first.nav)[0],'Notes')
+  assert.ok(!visible(first.nav).includes('Music'))
+  first.nav.hidden.push('Settings')
+  assert.ok(!profileSet.safeParse(next).success)
 })

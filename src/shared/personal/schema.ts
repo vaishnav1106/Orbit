@@ -18,17 +18,27 @@ const look: z.ZodType<AppearancePreferences> = z.strictObject({
   spacing:range(8,32), width:range(184,300), font:z.enum(fonts), size:range(13,18), scale:range(90,150),
   motion:z.enum(['Full','Subtle','Off']), highContrast:z.boolean()
 }).refine(a => a.mode !== 'Schedule' || a.sunrise !== a.sunset)
-import { initialLayout, layoutSchema } from './widgets'
+import { initialProfiles,profileSet } from './profiles'
+import { layoutSchema } from './widgets'
 
 export const personalSchema = z.strictObject({
-  version: z.literal(1), layout:layoutSchema.default(initialLayout), look, onboarded: z.boolean()
+  version: z.literal(1), profiles:profileSet, look, onboarded: z.boolean()
 })
 export type Personal = z.infer<typeof personalSchema>
 export function defaults(existing=true): Personal {
-  return { version: 1, layout:initialLayout(), look: structuredClone(appearance), onboarded: existing }
+  return { version: 1, profiles:initialProfiles(), look: structuredClone(appearance), onboarded: existing }
 }
 export function recover(input: unknown): Personal {
-  return personalSchema.safeParse(input).data ?? defaults()
+  return restore(input) ?? defaults()
+}
+export function restore(input: unknown) {
+  const old=z.strictObject({version:z.literal(1),look,onboarded:z.boolean(),layout:layoutSchema.optional()}).safeParse(input).data
+  if(old){
+    const profiles=initialProfiles()
+    if(old.layout)profiles.list[0].layout=old.layout
+    return {...defaults(),profiles,look:old.look,onboarded:old.onboarded}
+  }
+  return personalSchema.safeParse(input).data
 }
 export type PersonalRequest = { type: 'read' | 'importTheme' } | { type: 'exportTheme'; theme: ThemeDefinition } | { type: 'save'; value: Personal }
 export interface PersonalReply { value?: Personal; theme?: ThemeDefinition; error?: string; recovered?: boolean }

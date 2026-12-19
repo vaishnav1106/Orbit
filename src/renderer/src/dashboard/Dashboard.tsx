@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { PanelsTopLeft } from 'lucide-react'
 import { create } from 'zustand'
-import { save,usePersonal } from '../personal/store'
+import { current } from '../../../shared/personal/profiles'
+import { updateProfile,usePersonal } from '../personal/store'
 import type { Page } from '../layout/navigation'
 import type { DashboardLayout } from '../../../shared/personal/widgets'
 import { registry } from './registry'
@@ -9,11 +10,11 @@ import { Editor } from './Editor'
 
 export const useEditing=create<{active:boolean}>(()=>({active:false}))
 export function Dashboard({navigate}:{navigate:(page:Page)=>void}) {
-  const layout=usePersonal(s=>s.layout)
+  const layout=usePersonal(s=>current(s.profiles).layout)
   const active=useEditing(s=>s.active)
   const [draft,set]=useState<DashboardLayout>()
   if(active) return <Editor items={draft??layout} edit={set} finish={apply=>{
-    if(apply&&draft)save({layout:draft},true)
+    if(apply&&draft)updateProfile({layout:draft},true)
     set(undefined)
     useEditing.setState({active:false})
   }}/>

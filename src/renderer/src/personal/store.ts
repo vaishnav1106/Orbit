@@ -2,6 +2,8 @@ import { create } from 'zustand'
 import { defaults, type Personal, type PersonalRequest } from '../../../shared/personal/schema'
 import { resolveTheme,tokens,type ThemeDefinition } from '../../../shared/personal/theme'
 
+import {current,type WorkspaceProfile} from '../../../shared/personal/profiles'
+
 export const usePersonal = create<Personal & { dark:boolean; high:boolean; error:string; ready:boolean }>(() =>
   ({ ...defaults(),dark:matchMedia('(prefers-color-scheme: dark)').matches,high:false,error:'',ready:false }))
 const { getState, setState } = usePersonal
@@ -10,7 +12,7 @@ let timer: number | undefined
 export function paint(theme?: ThemeDefinition) {
   const { look,dark,high } = getState()
   const root = document.documentElement
-  const vars = tokens(look,theme ?? resolveTheme(look,dark),high)
+  const vars = tokens(look,theme ?? resolveTheme(look,dark,new Date(),current(getState().profiles).theme),high)
   for (const [key,value] of Object.entries(vars)) root.style.setProperty(key,value)
   root.dataset.motion = look.motion
   root.dataset.density = look.density
@@ -60,4 +62,12 @@ export async function loadPersonal() {
   window.addEventListener('beforeunload',() => {
     if (timer !== undefined) { clearTimeout(timer); void personal({ type:'save',value:settings() }) }
   })
+}
+export function changeWorkspace(id:string) {
+  const p=getState().profiles
+  if(p.list.some(w=>w.id===id))save({profiles:{...p,active:id}},true)
+}
+export function updateProfile(patch:Partial<WorkspaceProfile>, immediate=false) {
+  const p=getState().profiles
+  save({profiles:{...p,list:p.list.map(w=>w.id===p.active?{...w,...patch}:w)}},immediate)
 }

@@ -4,7 +4,7 @@ import { extname } from 'node:path'
 import { z } from 'zod'
 import { channels } from '../../shared/ipc'
 import { register } from '../media/ipc'
-import { defaults, personalSchema, themeSchema, type PersonalReply, type PersonalEvent } from '../../shared/personal/schema'
+import { restore, defaults, personalSchema, themeSchema, type PersonalReply, type PersonalEvent } from '../../shared/personal/schema'
 import type { ProductivityDatabase } from '../productivity/database'
 import { themes, tokens, resolveTheme } from '../../shared/personal/theme'
 
@@ -16,9 +16,10 @@ const operation = z.discriminatedUnion('type',[
 const archive = z.strictObject({ format:z.literal('orbit-theme'), version:z.literal(1), theme:themeSchema })
 export function bindPreferences(win: BrowserWindow,url: string,db: ProductivityDatabase) {
   const row = db.db.prepare('SELECT body FROM personalization WHERE id=1').get()
-  const stored = personalSchema.safeParse(row && JSON.parse(String(row.body)))
-  let value = stored.data ?? defaults()
-  let recovered = !stored.success
+  const stored = restore(row && JSON.parse(String(row.body)))
+  let value = stored ?? defaults()
+  if(value.profiles.preferred) value.profiles.active=value.profiles.preferred
+  let recovered = !stored
   const emit = (event: PersonalEvent) => {
     if (!win.isDestroyed() && win.webContents.getURL() === url) win.webContents.send(channels.personalEvent,event)
   }
@@ -26,7 +27,7 @@ export function bindPreferences(win: BrowserWindow,url: string,db: ProductivityD
     const dark = nativeTheme.shouldUseDarkColors, high = nativeTheme.shouldUseHighContrastColors
     emit({ type:'appearance', dark, high })
     const look = value.look
-    const styles = tokens(look,resolveTheme(look,dark),high)
+    const styles = tokens(look,resolveTheme(look,dark,new Date(),value.profiles.list.find(w=>w.id===value.profiles.active)?.theme),high)
     win.setBackgroundColor(styles['--color-base-bg'])
     for (const other of BrowserWindow.getAllWindows()) if (other.webContents.getURL() === url+'#mini')
       other.webContents.send(channels.miniLook,styles)

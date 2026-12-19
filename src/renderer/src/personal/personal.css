@@ -45,3 +45,8 @@
 .resize-tile { cursor:nwse-resize;position:absolute;bottom:4px;right:4px;padding:5px;touch-action:none;color:var(--color-secondary); }
 @container (width < 920px) { .tile[data-span="2"] { --span:3; } }
 @container (width < 660px) { .tile[data-span] { --span:6; } }
+.workspace-picker { display:flex; align-items:center; gap:4px; color:var(--color-accent-ink); }
+.workspace-picker .field { width:clamp(72px,10vw,164px);text-overflow:ellipsis; }
+@media(max-width:800px) { .workspace-picker svg {display:none} .workspace-picker .field {width:60px;padding-inline:3px} }
+:root .nav-item:last-child:not([aria-label=Settings]) {margin-top:0}
+:root .nav-item:last-child:not([aria-label=Settings])::before {display:none}
