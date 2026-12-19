@@ -6,6 +6,8 @@ import { mediaAction } from './media'
 
 import { emptyAutomation } from '../../../shared/assistant/workflow'
 
+import { off } from '../../../shared/assistant/ai'
+
 interface State {
   workflow: string
   config: AssistantState
@@ -17,7 +19,7 @@ interface State {
 }
 
 export const useAssistant = create<State>(() => ({
-  workflow: '', config: { automation: emptyAutomation, rules: defaultRules(), log: [] }, messages: [], busy: false, progress: '', draft: ''
+  workflow: '', config: { ai: off, hasKey: false, automation: emptyAutomation, rules: defaultRules(), log: [] }, messages: [], busy: false, progress: '', draft: ''
 }))
 const { getState, setState } = useAssistant
 export function message(kind: AssistantMessage['kind'], text: string, user = false) {
@@ -47,6 +49,14 @@ export async function ask(text: string, voice = false) {
   setState({ draft: '', plan: undefined, busy: true, progress: 'Recognizing command' })
   await request({ type: 'plan', text, voice })
   setState({ busy: false, progress: '' })
+}
+
+export async function askAI() {
+  const { draft, busy } = getState()
+  if (!draft.trim() || busy) return
+  setState({ plan: undefined, busy: true, progress: 'Requesting AI proposal' })
+  const response = await request({ type: 'askAI', text: draft })
+  setState({ busy: false, progress: '', draft: response?.plan ? '' : draft })
 }
 
 export async function execute() {

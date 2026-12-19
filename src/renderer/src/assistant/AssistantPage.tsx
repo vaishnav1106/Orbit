@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { ArrowUp, Check, History, Orbit, Settings, Trash2, X } from 'lucide-react'
 import { definitions } from '../../../shared/assistant/actions'
 import { IconButton } from '../components/IconButton'
-import { ask, cancel, execute, request, useAssistant } from './store'
+import { ask, askAI, cancel, execute, request, useAssistant } from './store'
 
 import { VoiceButton, VoiceStatus } from './Speech'
 import { useVoice } from './voice'
@@ -63,6 +63,7 @@ export function AssistantPage({ settings }: { settings: () => void }) {
         <VoiceButton />
         <input value={draft} aria-label="Assistant command" placeholder="Ask ORBIT or type a command…" maxLength={2000}
           onChange={e => useAssistant.setState({ draft: e.target.value })} />
+        {config.ai.provider !== 'Off' && !busy && <button type="button" className="secondary-button" disabled={!draft.trim()} onClick={() => void askAI()}>Ask AI</button>}
         {busy ? <IconButton label="Cancel operation" icon={X} onClick={cancel} /> :
           <IconButton type="submit" label="Preview command" disabled={!draft.trim()} icon={ArrowUp} />}
       </form>

@@ -34,10 +34,10 @@ export function buildWindowsHelper(): string {
     .map(dir => join(speechPath,dir,'System.Speech.dll')).find(existsSync)
   execFileSync(compiler, [
     '/nologo', '/optimize+', '/target:exe', '/warnaserror+', '/out:' + output,
-    '/reference:System.Management.dll', '/reference:System.Web.Extensions.dll',
+    '/reference:System.Windows.Forms.dll', '/reference:System.Drawing.dll', '/reference:System.Management.dll', '/reference:System.Web.Extensions.dll',
     ...winrt,
     ...(speech ? ['/define:SPEECH', '/reference:' + speech] : []),
-    ...['Host', 'Metrics', 'Audio', 'Displays', 'Power', 'Media', 'Mixer', 'Speech', 'Trust'].map((name) => join('native', name + '.cs'))
+    ...['Host', 'Metrics', 'Audio', 'Displays', 'Power', 'Media', 'Mixer', 'Speech', 'Trust', 'Secret'].map((name) => join('native', name + '.cs'))
   ], { stdio: 'inherit', windowsHide: true, timeout: 60000 })
   const digest = createHash('sha256').update(readFileSync(output)).digest('hex')
   mkdirSync(join(folder, digest), { recursive: true })

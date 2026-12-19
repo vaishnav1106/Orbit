@@ -3,6 +3,8 @@ import type { Note, Workspace } from '../productivity'
 
 import type { AutomationRequest, AutomationState } from './workflow'
 
+import type { AIRequest, AIProviderConfiguration } from './ai'
+
 export interface AssistantMessage {
   role: 'user' | 'assistant'
   kind: 'text' | 'clarify' | 'error' | 'preview' | 'result' | 'denied' | 'cancelled' | 'workflow'
@@ -11,18 +13,21 @@ export interface AssistantMessage {
 }
 export interface Entry { at: number; action: string; origin: string; status: string }
 export interface AssistantState {
+  ai: AIProviderConfiguration
+  hasKey: boolean
   automation: AutomationState
   rules: PermissionRule
   log: Entry[]
 }
 export interface Plan { token: string; action: ActionProposal; origin: Origin; detail: string; asks: boolean }
-export type AssistantRequest = AutomationRequest
+export type AssistantRequest = AIRequest | AutomationRequest
   | { type: 'read' | 'cancel' | 'clear' }
   | { type: 'plan'; text: string; voice: boolean }
   | { type: 'execute'; token: string }
   | { type: 'rules'; rules: PermissionRule }
   | { type: 'response'; token: string; result: ActionResult }
 export interface AssistantResponse {
+  models?: string[]
   state?: AssistantState
   result?: ActionResult
   plan?: Plan

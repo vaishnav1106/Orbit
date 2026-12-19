@@ -37,6 +37,12 @@ async function until(check, name) {
   throw Error('Timed out waiting for ' + name)
 }
 async function test(win) {
+  const { safeStorage } = require('electron')
+  assert.ok(await safeStorage.isAsyncEncryptionAvailable())
+  const marker = 'synthetic test marker'
+  const encrypted = await safeStorage.encryptStringAsync(marker)
+  assert.ok(!encrypted.includes(marker))
+  assert.equal((await safeStorage.decryptStringAsync(encrypted)).result,marker)
   const c = win.webContents
   const run = code => c.executeJavaScript(code,true)
   const errors = []
@@ -84,6 +90,9 @@ async function test(win) {
     return values.sort((a,b)=>a-b)
   })()`)
   console.log('Local plan and execution median / maximum ms',timings[7],timings[14])
+  const disabled = await run("orbit.assistant({type:'askAI',text:'time'})")
+  assert.equal(disabled.result.status,'error')
+  assert.equal((await run("orbit.assistant({type:'read'})")).state.hasKey,false)
   await click('Settings')
   assert(await run("document.body.innerText.includes('Assistant permissions')"))
   await click('Assistant')

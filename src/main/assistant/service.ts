@@ -20,6 +20,9 @@ import { SpeechService } from './speech'
 import { Automation, automationInput } from './automation'
 import { Launcher } from './launcher'
 
+import { AIService } from './ai'
+import { aiInput } from './provider'
+
 const token = z.uuid()
 const request = z.discriminatedUnion('type', [
   z.strictObject({ type: z.enum(['read','cancel','clear']) }),
@@ -32,6 +35,7 @@ const request = z.discriminatedUnion('type', [
 ])
 
 export class AssistantService {
+  readonly ai: AIService
   readonly automation: Automation
   get busy() { return !!this.active }
   readonly data: AssistantData
@@ -49,6 +53,7 @@ export class AssistantService {
       confirm: detail => this.confirm('Allow this assistant action?',detail),
       dispatch: (action,origin) => this.dispatch(action,origin)
     })
+    this.ai = new AIService(this,host)
     this.automation = new Automation(this,new Launcher(this.data,host,window,this.confirm.bind(this)))
     this.automation.configure()
     register(window,url)(channels.assistant,1, input => this.handle(input))
@@ -59,6 +64,7 @@ export class AssistantService {
     window.on('blur', () => { void speech.cancel() })
     window.webContents.on('did-start-loading', () => { void speech.cancel() })
     window.once('closed', () => {
+      this.ai.cancel()
       this.automation.close()
       this.active?.abort()
       for (const reply of this.responses.values()) reply(failure('Window closed.'))
@@ -112,7 +118,7 @@ export class AssistantService {
   }
 
   snapshot() {
-    return { automation: this.automation.snapshot(), rules: this.data.rules(), log: this.data.log() }
+    return { ai: this.ai.config, hasKey: this.ai.hasKey, automation: this.automation.snapshot(), rules: this.data.rules(), log: this.data.log() }
   }
 
   propose(action: ActionProposal, origin: Origin) {
@@ -128,6 +134,8 @@ export class AssistantService {
   async handle(input: unknown): Promise<AssistantResponse> {
     const parsed = request.safeParse(input)
     if (!parsed.success) {
+      const ai = aiInput.safeParse(input)
+      if (ai.success) { this.plan = undefined; return this.ai.handle(ai.data) }
       const automation = automationInput.safeParse(input)
       if (!automation.success || !this.window.isFocused()) return { result: failure('Check the fields and limits. Automatic triggers cannot control focus or Windows power.') }
       if (!['pauseWorkflow','stopWorkflow','testWorkflow'].includes(automation.data.type)) this.plan = undefined
@@ -136,9 +144,10 @@ export class AssistantService {
     }
     const op = parsed.data
     if (op.type === 'response') { this.responses.get(op.token)?.(op.result); return {} }
-    if (op.type === 'cancel') { if (this.active) this.automation.engine.stop(); this.active?.abort(); this.plan = undefined; return {} }
+    if (op.type === 'cancel') { this.ai.cancel(); if (this.active) this.automation.engine.stop(); this.active?.abort(); this.plan = undefined; return {} }
     if (op.type === 'rules') {
       if (!this.window.isFocused()) return { result: failure('Bring Settings to the foreground.') }
+      this.ai.cancel()
       this.data.save('rules',op.rules)
     }
     if (op.type === 'clear') this.db.db.exec('DELETE FROM assistant_log')

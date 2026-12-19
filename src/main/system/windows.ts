@@ -11,6 +11,7 @@ export type Operation = 'sample' | 'hardware' | 'drives' | 'displays' | 'lock' |
 
 export interface NativeHost {
   request(operation: Operation): Promise<unknown>
+  promptSecret?(signal: AbortSignal): Promise<string>
   close(): void
 }
 
@@ -24,6 +25,19 @@ export class WindowsHost implements NativeHost {
   onMediaChanged?: () => void
 
   constructor(private readonly expectedHash: string) {}
+
+  async promptSecret(signal: AbortSignal): Promise<string> {
+    if (this.closed || !this.expectedHash || process.platform !== 'win32' || signal.aborted) return ''
+    const file = join(__dirname, '../native', this.expectedHash, 'Orbit.Windows.exe')
+    if (createHash('sha256').update(readFileSync(file)).digest('hex') !== this.expectedHash) return ''
+    return new Promise(resolve => {
+      const child = spawn(file,['credential'],{ shell: false, windowsHide: true, stdio: ['ignore','pipe','ignore'], signal, timeout: 120000 })
+      let value = ''
+      child.stdout.setEncoding('utf8').on('data',chunk => { value = (value + chunk).slice(0,512) })
+      child.once('error',() => resolve(''))
+      child.once('close',code => resolve(code === 0 ? value : ''))
+    })
+  }
 
   private connect() {
     if (this.child) return this.child

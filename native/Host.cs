@@ -52,8 +52,10 @@ internal static class Host
         return null;
     }
 
-    static void Main()
+    [STAThread]
+    static void Main(string[] args)
     {
+        if (args.Length == 1 && args[0] == "credential") { Secret.Prompt(); return; }
         Console.OutputEncoding = new UTF8Encoding(false);
         string line;
         while ((line = Console.ReadLine()) != null)
