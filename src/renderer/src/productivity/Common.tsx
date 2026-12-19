@@ -45,9 +45,9 @@ export function Select<T extends string>({ label, value, options, set }: {
   </select>
 }
 
-export function Editor({ name, children, close, submit, actions, wide }: {
+export function Editor({ name, children, close, submit, actions, wide, hideSave, saveLabel }: {
   name: string; children: ReactNode; close: () => void; submit: () => Promise<boolean>
-  actions?: ReactNode; wide?: boolean
+  actions?: ReactNode; wide?: boolean; hideSave?: boolean; saveLabel?: string
 }) {
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -64,7 +64,7 @@ export function Editor({ name, children, close, submit, actions, wide }: {
       {failed && <p className="text-error" role="alert">Couldn’t save. Check your entries and try again.</p>}
       <div className="suite-tools">{actions}<span className="flex-1" />
         <button type="button" className="secondary-button" onClick={close}>Cancel</button>
-        <button className="primary-button" disabled={busy}>Save</button>
+        {!hideSave && <button className="primary-button" disabled={busy}>{saveLabel ?? 'Save'}</button>}
       </div>
     </form>
   </Dialog>

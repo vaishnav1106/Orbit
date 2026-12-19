@@ -3,6 +3,9 @@ import { Mixer } from './mixer'
 import { channels } from '../../shared/ipc'
 import type { WindowsHost } from '../system/windows'
 import { MediaSessions } from './sessions'
+import type { DatabaseSync } from 'node:sqlite'
+import { MediaLibrary } from './library'
+import { bindLocal } from './local'
 
 export function register(window: BrowserWindow, url: string) {
   const contents = window.webContents
@@ -15,8 +18,9 @@ export function register(window: BrowserWindow, url: string) {
   }
 }
 
-export function bindMedia(window: BrowserWindow, url: string, host: WindowsHost) {
+export function bindMedia(window: BrowserWindow, url: string, host: WindowsHost, db?: DatabaseSync) {
   const bind = register(window, url)
+  if (db) bindLocal(window, bind, new MediaLibrary(db))
   const mixer = new Mixer(host)
   bind(channels.mixer, 1, value => mixer.handle(value))
   bind(channels.soundSettings, 0, () => window.isFocused() && process.platform === 'win32'

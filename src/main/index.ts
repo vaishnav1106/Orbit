@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, session } from 'electron'
+import { app, BrowserWindow, dialog, protocol, session } from 'electron'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { channels } from '../shared/ipc'
@@ -10,6 +10,10 @@ import { bindProductivity } from './productivity/ipc'
 import { bindMedia } from './media/ipc'
 
 declare const __WINDOWS_HELPER_SHA256__: string
+
+protocol.registerSchemesAsPrivileged([{ scheme: 'orbit-media', privileges: {
+  standard: true, secure: true, stream: true, corsEnabled: true, supportFetchAPI: true
+} }])
 
 function getRendererUrl(): string {
   if (import.meta.env.DEV && process.env.ELECTRON_RENDERER_URL) {
@@ -58,8 +62,8 @@ async function createWindow(): Promise<void> {
     (action) => window.isDestroyed() ? Promise.resolve(false) : performPower(action, host)
   )
   bindSystemIpc(window, rendererUrl, monitor, power, () => app.getVersion())
-  bindProductivity(window, rendererUrl)
-  bindMedia(window, rendererUrl, host)
+  const db = bindProductivity(window, rendererUrl)
+  bindMedia(window, rendererUrl, host, db)
   const refresh = () => monitor.refresh()
   window.on('restore', refresh)
   window.on('show', refresh)

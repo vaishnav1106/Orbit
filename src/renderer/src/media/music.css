@@ -18,5 +18,13 @@
   .source button > span:last-child { display: grid; min-width: 0; }
   .source strong, .source .subtle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .source small { color: var(--color-muted); }
+  .track-scroll { overflow-y: auto; max-height: min(64vh,850px); }
+  .track-row { display: flex; gap: 8px; align-items: center; height: 76px; border-top: 1px solid var(--color-line); }
+  .track-row[data-current=true] strong { color: var(--color-accent); }
+  .track-row .item-actions { flex-wrap: nowrap; }
+  @container (width < 550px) {
+    .track-row { display: grid; grid-template-columns: 36px minmax(0,1fr) auto; gap: 1px 6px; }
+    .track-row .item-actions { grid-column: 2 / -1; }
+  }
   @container (width < 790px) { .music-panes { grid-template-columns: minmax(0,1fr); } }
 }

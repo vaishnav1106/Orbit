@@ -4,13 +4,18 @@ import { notify } from '../store/tasks'
 
 export const useMedia = create<{
   sessions: MediaSession[] | null
+  local?: MediaSession
   selected: string
   preferred: string
 }>(() => ({ sessions: null, selected: '', preferred: '' }))
 
-export function selectedSession({ sessions, selected, preferred }: ReturnType<typeof useMedia.getState>) {
-  return sessions?.find(s => s.id === selected) ?? sessions?.find(s => s.app === preferred) ?? sessions?.[0]
+export function selectedSession({ sessions, selected, preferred, local }: ReturnType<typeof useMedia.getState>) {
+  if (selected === 'local') return local
+  return sessions?.find(s => s.id === selected) ?? (preferred === 'local' ? local : undefined) ??
+    sessions?.find(s => s.app === preferred) ?? sessions?.[0] ?? local
 }
+
+export const localControls: { send?: (action: Action, value?: number) => Promise<boolean> } = {}
 
 export function startMedia() {
   const receive = (sessions: MediaSession[] | null) => useMedia.setState({ sessions })
@@ -21,6 +26,7 @@ export function startMedia() {
 
 export async function transport(action: Action, value?: number, session = selectedSession(useMedia.getState())) {
   if (!session) return false
+  if (session.id === 'local') return localControls.send?.(action, value) ?? false
   const ok = await window.orbit.transport({ id: session.id, action, value }).catch(() => false)
   if (!ok) notify('Playback control unavailable. Check the selected media session.')
   return ok

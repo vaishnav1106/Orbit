@@ -55,3 +55,65 @@ test('media IPC rejects forged IDs, stale sessions, extra fields and invalid see
   await service.refresh()
   assert.equal(commands.length, 2)
 })
+
+import { DatabaseSync } from 'node:sqlite'
+import { randomUUID } from 'node:crypto'
+import { resolve } from 'node:path'
+import { changeQueue, emptyQueue, move } from '../src/shared/library'
+import { MediaLibrary } from '../src/main/media/library'
+import { migrateMedia } from '../src/main/media/schema'
+import { byteRange, supported, streamFile } from '../src/main/media/files'
+import { normalize } from '../src/main/media/tags'
+
+test('v1 additive migration keeps existing data, playlist edits and removal update only references', async () => {
+  const db = new DatabaseSync(':memory:')
+  db.exec("CREATE TABLE records(title TEXT); INSERT INTO records VALUES ('retained'); PRAGMA user_version=1; BEGIN")
+  migrateMedia(db)
+  db.exec('COMMIT')
+  assert.equal(db.prepare('PRAGMA user_version').get()!.user_version, 2)
+  assert.equal(db.prepare('SELECT title FROM records').get()!.title, 'retained')
+  const lib = new MediaLibrary(db)
+  const ids = [randomUUID(), randomUUID()]
+  for (const id of ids) db.prepare("INSERT INTO media_tracks(id,path,metadata,added) VALUES(?,?, '{}',1)").run(id, id + '.wav')
+  assert.equal(lib.save({ ...emptyQueue(), current: ids[0], items: ids }), true)
+  assert.deepEqual(await lib.missing(ids), ids)
+  assert.equal(lib.save({ ...emptyQueue(), current: ids[0], items: ids, position: 25 }), true)
+  assert.equal(lib.queue().position, 0)
+  assert.equal(lib.save({ ...emptyQueue(), current: ids[0], items: ids, restore: true, position: 25 }), true)
+  assert.equal(lib.queue().position, 25)
+  assert.equal(lib.save({ ...emptyQueue(), items: [randomUUID()] }), false)
+  const p = lib.edit({ type: 'playlist', name: 'P', tracks: ids }).playlists[0]
+  const reversed = move(ids, ids[1], -1)
+  assert.deepEqual(lib.edit({ type: 'playlist', ...p, name: 'Q', tracks: reversed }).playlists[0].tracks, [...ids].reverse())
+  const list = lib.edit({ type: 'remove', id: ids[0] })
+  assert.deepEqual(list.playlists[0].tracks, [ids[1]])
+  assert.equal(list.queue.current, ids[1])
+  assert.ok(!('path' in list.tracks[0]))
+  assert.equal(lib.edit({ type: 'deletePlaylist', id: p.id }).playlists.length, 0)
+  db.close()
+})
+
+test('queue preserves current item, supports next, shuffle, replay and exhaustion', () => {
+  const q = changeQueue(emptyQueue(), { type: 'replace', items: ['a','b','c'] })
+  assert.deepEqual(changeQueue(q, { type: 'nextUp', id: 'c' }).items, ['a','c','b'])
+  const mix = changeQueue(q, { type: 'shuffle' }, () => 0)
+  assert.deepEqual(mix.items, ['a','c','b'])
+  assert.equal(changeQueue({ ...q, repeat: 'Track' }, { type: 'ended' }).current, 'a')
+  assert.equal(changeQueue({ ...q, current: 'c' }, { type: 'ended' }).current, '')
+  assert.equal(changeQueue({ ...q, current: 'c', repeat: 'List' }, { type: 'ended' }).current, 'a')
+  assert.deepEqual(changeQueue(q, { type: 'clear' }).items, [])
+})
+
+test('untrusted media is bounded, named by fallback and only streamed by opaque id', async () => {
+  const file = resolve('Song.WAV')
+  assert.equal(supported(file), true)
+  assert.equal(supported('relative.wav'), false)
+  assert.equal(supported(resolve('a.exe')), false)
+  assert.equal(normalize(file, { duration: NaN, artist: 'a'.repeat(600) }).artist.length, 350)
+  assert.equal(normalize(file, {}).title, 'Song')
+  assert.deepEqual(byteRange('bytes=2-9', 5), { start: 2, end: 4 })
+  assert.equal(byteRange('bytes=5-', 5), undefined)
+  const denied = await streamFile(new Request('orbit-media://library/file.mp3'), () => { throw Error('unexpected') })
+  assert.equal(denied.status, 403)
+  assert.equal((await streamFile(new Request('orbit-media://library/' + randomUUID()), () => undefined)).status, 404)
+})

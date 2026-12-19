@@ -16,13 +16,17 @@ export default defineConfig(({ command }) => {
     "base-uri 'none'",
     "form-action 'none'",
     "img-src 'self' data:",
+    'media-src orbit-media:',
     `script-src ${sources}`,
     `style-src ${sources}`,
     nonce ? "connect-src 'self' ws://127.0.0.1:*" : "connect-src 'none'"
   ].join('; ')
 
   return {
-    main: { define: { __WINDOWS_HELPER_SHA256__: JSON.stringify(buildWindowsHelper()) } },
+    main: {
+      define: { __WINDOWS_HELPER_SHA256__: JSON.stringify(buildWindowsHelper()) },
+      build: { rollupOptions: { input: { index: 'src/main/index.ts', metadata: 'src/main/media/metadata.ts' } } }
+    },
     preload: {},
     renderer: {
       server: { host: '127.0.0.1' },

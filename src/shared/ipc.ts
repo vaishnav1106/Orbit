@@ -1,5 +1,6 @@
 import type { PowerAction, PowerResult, SystemSnapshot } from './system'
 import type { ExternalRequest, MediaSession, MixRequest, MixerState } from './media'
+import type { Library, LibraryCommand, Queue } from './library'
 import type { Command, Result, NoteOutput, Workspace } from './productivity'
 
 export interface DueUpdate {
@@ -8,6 +9,10 @@ export interface DueUpdate {
 }
 
 export const channels = {
+  library: 'orbit:library',
+  queue: 'orbit:queue',
+  artwork: 'orbit:artwork',
+  missing: 'orbit:missing',
   sessions: 'orbit:media-sessions',
   sessionsChanged: 'orbit:media-sessions-changed',
   transport: 'orbit:transport',
@@ -26,6 +31,10 @@ export const channels = {
 } as const
 
 export interface OrbitApi {
+  library(command: LibraryCommand): Promise<Library>
+  saveQueue(queue: Queue): Promise<boolean>
+  artwork(id: string): Promise<string>
+  missing(ids: string[]): Promise<string[]>
   mixer(request: MixRequest): Promise<MixerState | null>
   soundSettings(): Promise<boolean>
   sessions(): Promise<MediaSession[] | null>

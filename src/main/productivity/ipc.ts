@@ -68,4 +68,5 @@ export function bindProductivity(window: BrowserWindow, url: string) {
     clearInterval(ticker)
     database.close()
   })
+  return database.db
 }

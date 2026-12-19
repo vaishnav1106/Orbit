@@ -1,10 +1,15 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { AudioLines, Disc3, Music2, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Square, Star } from 'lucide-react'
 import { positionAt, resolveAction, type MediaSession } from '../../../shared/media'
 import { IconButton } from '../components/IconButton'
 import { Empty, useNow } from '../productivity/Common'
 import { selectedSession, transport, useMedia } from './store'
 import { AudioMixer, MasterVolume } from './AudioMixer'
+import { useLibrary } from './player'
+import { LocalVolume, Favorite, Imports } from './PlayerControls'
+
+const LibraryPanel = lazy(() => import('./Library').then(m => ({ default: m.LibraryPanel })))
+const Collections = lazy(() => import('./Library').then(m => ({ default: m.Collections })))
 
 export function timestamp(seconds: number | null) {
   if (seconds === null) return '–:––'
@@ -56,6 +61,7 @@ export function Progress({ session: s }: { session: MediaSession }) {
 function NowPlaying() {
   const state = useMedia()
   const s = selectedSession(state)
+  const track = useLibrary(l => l.tracks.find(t => t.id === l.queue.current))
   return <div className="music-panes">
     <section className="suite-card now-card">
       <h3><AudioLines size={17} />Now playing</h3>
@@ -65,16 +71,17 @@ function NowPlaying() {
             <p className="text-accent text-xs">{s.name} · {s.status}</p>
             <h2>{s.title || 'Title unavailable'}</h2>
             <p>{s.artist}</p><p className="subtle">{s.album}</p>
+            {s.id === 'local' && track && <Favorite track={track} />}
           </div>
         </div>
         <Progress key={s.id} session={s} />
         <Transport session={s} />
-        <MasterVolume />
-      </> : <Empty icon={Music2}>Start playback in a Windows media app.</Empty>}
+        {s.id === 'local' ? <LocalVolume /> : <MasterVolume />}
+      </> : <Empty icon={Music2}>Start playback in a Windows media app or add local music.<Imports /></Empty>}
     </section>
     <section className="suite-card sources">
       <h3><Disc3 size={17} />Media sessions</h3>
-      {state.sessions?.map(item => <div key={item.id} className="source">
+      {[...(state.local ? [state.local] : []), ...state.sessions ?? []].map(item => <div key={item.id} className="source">
         <button aria-pressed={item.id === s?.id} onClick={() => useMedia.setState({ selected: item.id })} title={item.app}>
           <Artwork src={item.icon || item.art} />
           <span><strong>{item.name}</strong><span className="subtle">{item.title || item.status}</span>
@@ -88,13 +95,20 @@ function NowPlaying() {
   </div>
 }
 
-export const tabs = ['Now playing', 'Audio mixer'] as const
+export const tabs = ['Now playing', 'Library', 'Playlists', 'Queue', 'Audio mixer'] as const
 export function MusicPage() {
   const [tab, change] = useState<typeof tabs[number]>('Now playing')
+  const error = useLibrary(s => s.error)
   return <section className="suite music-page">
     <nav className="suite-tabs" aria-label="Music views">{tabs.map(t =>
       <button key={t} aria-pressed={t === tab} onClick={() => change(t)}>{t}</button>)}</nav>
     {tab === 'Now playing' && <NowPlaying />}
     {tab === 'Audio mixer' && <AudioMixer />}
+    {error && <p role="alert" className="suite-warning">{error}</p>}
+    <Suspense fallback={<p>Loading library…</p>}>
+      {tab === 'Library' && <LibraryPanel />}
+      {tab === 'Playlists' && <Collections />}
+      {tab === 'Queue' && <Collections queue />}
+    </Suspense>
   </section>
 }

@@ -6,6 +6,7 @@ import {
   type Session, type Task, type Timer, type Tracker, type Workspace
 } from '../../shared/productivity'
 import { command } from './validation'
+import { migrateMedia } from '../media/schema'
 
 interface Records {
   task: Task
@@ -20,7 +21,7 @@ type Kind = keyof Records
 type Notice = { title: string; body: string }
 
 export class ProductivityDatabase {
-  private readonly db: DatabaseSync
+  readonly db: DatabaseSync
   private nextReminder = 0
 
   constructor(path: string, private readonly clock = Date.now) {
@@ -42,7 +43,8 @@ export class ProductivityDatabase {
           PRAGMA user_version=1;
         `)
         this.setTimer(defaultTimer())
-      } else if (version !== 1) throw new Error('Unsupported ORBIT database version')
+      } else if (version !== 1 && version !== 2) throw new Error('Unsupported ORBIT database version')
+      if (version !== 2) migrateMedia(this.db)
       this.db.prepare('DELETE FROM records WHERE deleted > 0 AND deleted < ?').run(this.clock() - 86_400_000)
     })
   }
