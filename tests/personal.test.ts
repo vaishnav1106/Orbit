@@ -15,6 +15,7 @@ test('themes reject executable fields and recover corrupt preferences',()=>{
   assert.ok(!themeSchema.safeParse({...themes[0],css:'@import url(x)'}).success)
   assert.ok(!themeSchema.safeParse({...themes[0],tokens:{...themes[0].tokens,card:'url(x)'}}).success)
   assert.deepEqual(recover({look:{size:1}}).look,defaults().look)
+  assert.ok(!personalSchema.safeParse({...defaults(),look:{...appearance,custom:[themes[0]]}}).success)
   assert.ok(personalSchema.safeParse(defaults()).success)
 })
 test('Windows and scheduled theme switching honor local time and midnight',()=>{

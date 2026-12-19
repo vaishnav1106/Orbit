@@ -29,7 +29,7 @@ export function bindMedia(window: BrowserWindow, url: string, host: WindowsHost,
     bind(channels.history, 1, input => history.handle(input))
     const stop = () => { try { history.stop() } catch { /* Storage may be unavailable at shutdown. */ } }
     powerMonitor.on('suspend', stop)
-    window.on('close', stop)
+    window.on('close',event=>{if(!event.defaultPrevented)stop()})
     window.webContents.on('did-start-loading', stop)
     window.once('closed', () => powerMonitor.off('suspend', stop))
   }

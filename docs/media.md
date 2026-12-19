@@ -101,10 +101,14 @@ or rewriting existing records. A failure rolls back the transaction.
 3. To restore, close ORBIT, preserve the current set separately, then restore
    one matching database set into the same userData directory. Never mix
    sidecars from two snapshots. Only restore a trusted backup. Use a build
-   supporting that schema version. Versions 1 and 2 upgrade on opening in Phase 6.
+   supporting that schema version. Versions 1–3 migrate to schema 4 when opened in Phase 7.
 4. Check tasks and playlists and use Relink on missing audio. Review restored
    shortcuts, [automation triggers and history preferences](assistant.md).
-   Phase 5 cannot open version 3. Use the matching earlier backup to downgrade.
+   Use a matching earlier backup to downgrade. Phase 6 cannot open version 4.
+
+Version 4 adds [personalization](personalization.md), device preferences and
+recent notification history. A configuration JSON covers preferences only.
+Keep the database backup separate from any files you share.
 
 Version 3 adds assistant settings, approved locations, logs, workflows and
 optional chat messages. Keep the database private. Exclude

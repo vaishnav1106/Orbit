@@ -57,7 +57,7 @@ export function notify(notice: string, undo?: Command) {
 export function subscribeToWorkspace() {
   return window.orbit.onDue?.(({ workspace, notices }) => {
     setState(workspace)
-    notify(notices.map(n => n.title + ' · ' + n.body).join('   /   '))
+    if(notices.length)notify(notices.map(n => n.title + ' · ' + n.body).join('   /   '))
   })
 }
 
@@ -95,8 +95,8 @@ export function toggleTask(task: Task) {
   return run({ type: 'move', id: task.id, status: task.status === 'Completed' ? 'To do' : 'Completed' })
 }
 
-export function addToday(title: string) {
-  return run({ type: 'task', fields: newTask(title, dayKey()) })
+export function addToday(title: string,project='',priority:Task['priority']='Medium') {
+  return run({ type: 'task', fields: {...newTask(title,dayKey(),project),priority} })
 }
 
 // Drafts live outside the editor. Navigating or switching notes never cancels a pending write.

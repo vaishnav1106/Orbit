@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { RotateCcw } from 'lucide-react'
-import { actions,availableKey,defaultKeys,keysSchema,personas,windowDefaults,type ShortcutAction } from '../../../shared/personal/desktop'
+import { stroke,actions,availableKey,defaultKeys,keysSchema,personas,windowDefaults,type ShortcutAction } from '../../../shared/personal/desktop'
 import { current } from '../../../shared/personal/profiles'
 import { useCenter } from '../media/center'
 import { MediaSettings } from '../media/Extras'
@@ -8,7 +8,7 @@ import { useAssistant } from '../assistant/store'
 import { IconButton } from '../components/IconButton'
 import { Select } from '../productivity/Common'
 import { usePersonal,useDesktop,personal,save,updateProfile } from './store'
-import { Color } from './Appearance'
+import { Color } from './Color'
 
 export function Identity(){
   const {identity,profiles}=usePersonal()
@@ -45,11 +45,8 @@ export function WindowSettings(){
     </div>
     <p className="subtle">Sign-in requires an installed build and confirmation. Tray mode keeps reminders, playback and automations running. Quit ORBIT from the tray to end the session.</p>
     {p.tray&&!status.tray&&<p role="alert">Tray unavailable. ORBIT will use normal window behavior.</p>}
-    <button className="secondary-button" onClick={()=>{if(confirm('Reset window and tray behavior?'))patch(windowDefaults)}}>Reset window</button>
+    <button className="secondary-button" onClick={()=>{if(confirm('Reset window and tray behavior?')){patch(windowDefaults);void personal({type:'normalBounds'})}}}>Reset window</button>
   </section>
-}
-export function stroke(e: Pick<KeyboardEvent,'ctrlKey'|'shiftKey'|'metaKey'|'altKey'|'key'>){
-  return e.ctrlKey&&!e.metaKey&&!e.altKey?'Ctrl+'+(e.shiftKey?'Shift+':'')+e.key.toUpperCase():''
 }
 export function Shortcuts(){
   const {keys,profiles}=usePersonal()
@@ -99,8 +96,8 @@ export function Shortcuts(){
     </div>
     <section className="suite-card suite">
       <h3>Global assistant shortcuts</h3>
-      <p className="subtle">Press the voice shortcut to start one command and again to finish. Microphone permission still applies. Select Off to unregister.</p>
-      <div className="settings-grid">{(['assistant','talk'] as const).map(key=><label key={key}>{key==='talk'?'Voice input':'Open Assistant'} · Ctrl + Alt
+      <p className="subtle">Hold the voice shortcut until you finish speaking. ORBIT opens to receive the key release. Use Finish listening if needed. Microphone permission still applies. Select Off to unregister.</p>
+      <div className="settings-grid">{(['assistant','talk'] as const).map(key=><label key={key}>{key==='talk'?'Push to talk':'Open Assistant'} · Ctrl + Alt
         <select className="field" value={global[key]} onChange={e=>assign({...global,[key]:e.target.value})}>
           <option value="">Off</option>{'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.split('').map(k=><option key={k}>{k}</option>)}
         </select></label>)}</div>

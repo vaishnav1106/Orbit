@@ -35,7 +35,9 @@ function render(props:WidgetProps) {
   }
 }
 export const registry = new Map(kinds.map(kind=>[kind,{
-  ...widgets[kind],kind,icon:icons[kind]??LayoutGrid,render,
+  ...widgets[kind],kind,name:kind,dimensions:{height:1,minHeight:1,maxHeight:3},
+  capability:kind==='Battery'?'battery':kind==='Volume'?'audio':kind==='Brightness'?'display':widgets[kind].category,
+  icon:icons[kind]??LayoutGrid,render,
   available:(s:SystemSnapshot|null)=>kind==='Battery'?!!s?.battery?.present:kind==='Brightness'?!!s?.displays?.length:
     kind==='Volume'?!!s?.audio:true
 }]))

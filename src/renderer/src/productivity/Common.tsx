@@ -14,9 +14,10 @@ export function useNow(interval = 15000) {
   return now
 }
 
+import {translate} from '../../../shared/personal/preferences'
 import { usePersonal } from '../personal/store'
 export function displayDay(day: string) {
-  if (day === dayKey()) return 'Today'
+  if (day === dayKey()) return translate('today',usePersonal.getState().options.locale)
   return localDay(day).toLocaleDateString(usePersonal.getState().options.locale, {
     month: 'short', day: 'numeric', year: day.slice(0, 4) === dayKey().slice(0, 4) ? undefined : 'numeric'
   })

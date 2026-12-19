@@ -18,13 +18,10 @@ import type { Page } from './navigation'
 
 import { Builder } from '../assistant/Builder'
 
-
-
-
 import { current as activeProfile } from '../../../shared/personal/profiles'
 import { usePersonal } from '../personal/store'
 
-import {stroke} from '../personal/Desktop'
+import {stroke} from '../../../shared/personal/desktop'
 import {actions,type DesktopCommand} from '../../../shared/personal/desktop'
 import {changeWorkspace} from '../personal/store'
 import {useAssistant,ask} from '../assistant/store'
@@ -58,11 +55,20 @@ export function AppLayout() {
       const {profiles}=usePersonal.getState()
       const index=profiles.list.findIndex(w=>w.id===profiles.active)
       const editing=useEditing.getState().active
+      if(action==='Release voice'){
+        const {listening,starting}=useVoice.getState()
+        if(listening||starting)void voice({type:starting?'cancel':'finish'})
+        return
+      }
       if(document.querySelector('dialog[open]')&&!paletteOpen)return
       switch(action) {
         case 'Command palette':setPaletteOpen(v=>!v);break
         case 'Toggle sidebar':setCollapsed(v=>!v);break
-        case 'Edit dashboard':navigate('Home');useEditing.setState({active:!editing});break
+        case 'Edit dashboard':
+          navigate('Home')
+          if(editing&&current!=='Home')return
+          if(!editing||confirm('Discard unsaved layout edits?'))useEditing.setState({active:!editing})
+          break
         case 'Switch workspace':case 'Profile':
           if(editing){notify('Save or cancel the layout before switching.');return}
           changeWorkspace(id??profiles.list[(index+1)%profiles.list.length].id);navigate('Home');break
@@ -96,7 +102,7 @@ export function AppLayout() {
       if(event.type==='alert')notify(event.alert.title+' · '+event.alert.body)})
     window.addEventListener('keydown',shortcut)
     return ()=>{off();window.removeEventListener('keydown',shortcut)}
-  },[paletteOpen,profile])
+  },[paletteOpen,profile,current])
 
   function navigate(page: Page) {
     setPaletteOpen(false)

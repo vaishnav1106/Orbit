@@ -9,6 +9,7 @@ import { useNow } from '../productivity/Common'
 import { useAssistant, ask } from '../assistant/store'
 import { useHistory } from '../media/history'
 import { useMedia, selectedSession, useMusicTab } from '../media/store'
+import { AudioMixer } from '../media/AudioMixer'
 import { MiniButton, Sleep } from '../media/Extras'
 import { WidgetCard } from '../components/WidgetCard'
 import type { WidgetProps } from './registry'
@@ -26,7 +27,8 @@ function Player({kind,navigate}:WidgetProps) {
   if(kind==='Listening') return history?.enabled ? Math.round(history.total/60000)+' min recorded' : 'Listening history is off'
   if(kind==='Mini player') return <MiniButton/>
   if(kind==='Sleep timer') return <Sleep session={s}/>
-  return (kind==='Audio mixer'?['Audio mixer'] as const:['Library','Playlists'] as const).map(tab=>
+  if(kind==='Audio mixer')return <AudioMixer/>
+  return (['Library','Playlists'] as const).map(tab=>
     <button key={tab} className="secondary-button" onClick={()=>{useMusicTab.setState({tab});navigate('Music')}}>{tab}<ArrowUpRight size={15}/></button>)
 }
 function Commands({kind,config,navigate}:WidgetProps) {
@@ -55,7 +57,11 @@ function Work({kind,config,navigate}:WidgetProps) {
   }
   if(kind==='Quick notes') return <>
     {data.notes.slice().sort((a,b)=>b.modified-a.modified).slice(0,count).map(n=><p key={n.id} className="truncate">{n.title || 'Untitled'}</p>)}
-    <button className="secondary-button" onClick={()=>navigate('Notes')}><Plus size={16}/>Open Notes</button>
+    <div className="suite-tools"><button className="secondary-button" onClick={()=>navigate('Notes')}>Open Notes</button>
+      <button className="secondary-button" onClick={()=>{
+        navigate('Notes')
+        requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('main [data-create]')?.click()))
+      }}><Plus size={16}/>New note</button></div>
   </>
   if(kind==='Routines'||kind==='Habits') {
     const list=data.trackers.filter(t=>t.habit===(kind==='Habits')).slice(0,count)

@@ -13,12 +13,21 @@ export const usePersonal = create<Personal & { dark:boolean; high:boolean; error
 const { getState, setState } = usePersonal
 let revision = 0
 let timer: number | undefined
+let paintFrame=0
 export function paint(theme?: ThemeDefinition) {
   const { look,dark,high } = getState()
   const root = document.documentElement
   const vars = tokens(look,theme ?? resolveTheme(look,dark,new Date(),current(getState().profiles).theme),high)
-  for (const [key,value] of Object.entries(vars)) root.style.setProperty(key,value)
+  if(root.style.getPropertyValue('--color-base-bg')!==vars['--color-base-bg']||
+    root.style.getPropertyValue('--color-primary')!==vars['--color-primary']){
+    // Keep foreground and surface changes in the same frame, even on hovered buttons.
+    root.dataset.switching='true'
+    cancelAnimationFrame(paintFrame)
+    paintFrame=requestAnimationFrame(()=>{paintFrame=requestAnimationFrame(()=>{delete root.dataset.switching})})
+  }
+  for (const [key,value] of Object.entries(vars)) if(root.style.getPropertyValue(key)!==value)root.style.setProperty(key,value)
   const options=getState().options
+  root.dataset.contrast=String(look.highContrast||high)
   root.dataset.focusRing=String(options.focusRing)
   root.dataset.performance=options.performance
   root.dataset.motion = options.performance==='Lightweight'?'Off':look.motion
@@ -72,7 +81,9 @@ export async function loadPersonal() {
     }
   })
   const reply = await personal({ type:'read' })
-  if(reply.value&&!reply.value.onboarded&&localStorage.getItem('orbit.tasks.v1')){
+  let legacy=false
+  try{legacy=!!localStorage.getItem('orbit.tasks.v1')}catch{ /* Storage can be disabled. */ }
+  if(reply.value&&!reply.value.onboarded&&legacy){
     reply.value.onboarded=true
     await personal({type:'save',value:reply.value})
   }

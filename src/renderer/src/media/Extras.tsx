@@ -38,9 +38,13 @@ export function Sleep({ session }: { session?: MediaSession }) {
   </section>
 }
 
+import {useDesktop} from '../personal/store'
 export function MediaSettings() {
   const { prefs, conflicts } = useCenter()
   const [draft, set] = useState(prefs.keys)
+  const desktop=useDesktop(s=>s.keys)
+  const values=Object.values(draft)
+  const repeated=new Set(values).size!==values.length||Object.values(desktop).some(k=>k&&values.includes('CommandOrControl+Alt+'+k))
   function change(action: Shortcut, value: string) {
     const next = { ...draft }
     if (value) next[action] = 'CommandOrControl+Alt+' + value
@@ -63,7 +67,9 @@ export function MediaSettings() {
         </select>
       </label>)}</div>
       {!!conflicts.length && <p className="suite-warning" role="alert">Shortcut conflict or unavailable · {conflicts.join(', ')}</p>}
-      <button className="primary-button" onClick={() => void prefer({ keys: draft })}>Save shortcuts</button>
+      {repeated&&<p className="suite-warning" role="alert">Resolve repeated media or assistant shortcuts before saving.</p>}
+      <div className="suite-tools"><button className="primary-button" disabled={repeated} onClick={() => void prefer({ keys: draft })}>Save shortcuts</button>
+        <button className="secondary-button" onClick={()=>set({})}>Clear assignments in editor</button></div>
     </section>
   </>
 }

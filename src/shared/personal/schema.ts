@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { appearance, colors, densities, fonts, type AppearancePreferences, type ThemeDefinition } from './theme'
+import { themes, appearance, colors, densities, fonts, type AppearancePreferences, type ThemeDefinition } from './theme'
 
 export const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/)
 export const label = z.string().trim().min(1).max(64).regex(/^[^<>\\/\x00-\x1f\u202a-\u202e\u2066-\u2069:]+$/).refine(s => !/sk-[a-z0-9_-]{16}/i.test(s))
@@ -17,7 +17,10 @@ const look: z.ZodType<AppearancePreferences> = z.strictObject({
   custom: z.array(themeSchema).max(32), accent: z.union([hex,z.literal('')]), radius:range(0,28), density:z.enum(densities),
   spacing:range(8,32), width:range(184,300), font:z.enum(fonts), size:range(13,18), scale:range(90,150),
   motion:z.enum(['Full','Subtle','Off']), highContrast:z.boolean()
-}).refine(a => a.mode !== 'Schedule' || a.sunrise !== a.sunset)
+}).refine(a => a.mode !== 'Schedule' || a.sunrise !== a.sunset).refine(a=>{
+  const all=[...themes,...a.custom]
+  return new Set(all.map(t=>t.id)).size===all.length&&new Set(all.map(t=>t.name.toLowerCase())).size===all.length
+})
 import { initialProfiles,profileSet } from './profiles'
 import { layoutSchema } from './widgets'
 

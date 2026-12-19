@@ -30,7 +30,7 @@ export const globalKeys=z.strictObject({assistant:z.string().regex(/^[A-Z0-9]?$/
   .refine(v=>!v.assistant||v.assistant!==v.talk)
 export type GlobalKeys=z.infer<typeof globalKeys>
 export interface DesktopStatus {keys:GlobalKeys; conflicts:string[]; login:boolean; packaged:boolean; tray:boolean}
-export type DesktopCommand=ShortcutAction|'Voice'|'Mini'|'Pause media'|'Profile'
+export type DesktopCommand=ShortcutAction|'Voice'|'Release voice'|'Mini'|'Pause media'|'Profile'
 interface Rect { x:number; y:number; width:number; height:number }
 export function fit(bounds:Rect,area:Rect) {
   const width=Math.min(area.width,Math.max(460,bounds.width)),height=Math.min(area.height,Math.max(380,bounds.height))
@@ -54,4 +54,7 @@ export class DesktopKeys {
     }
     return errors
   }
+}
+export function stroke(e:{ctrlKey:boolean;shiftKey:boolean;metaKey:boolean;altKey:boolean;key:string}){
+  return e.ctrlKey&&!e.metaKey&&!e.altKey?'Ctrl+'+(e.shiftKey?'Shift+':'')+e.key.toUpperCase():''
 }

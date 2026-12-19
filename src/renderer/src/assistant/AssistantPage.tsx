@@ -17,7 +17,8 @@ export function Core({ active }: { active: boolean }) {
   const {accent,style}=usePersonal(s=>s.identity)
   const error=useAssistant(s=>s.messages.at(-1)?.kind==='error')
   const Icon=style==='Minimal pulse'?Activity:style==='Digital waveform'?AudioLines:Orbit
-  const color=accent?readable(accent,[getComputedStyle(document.documentElement).getPropertyValue('--color-card').trim()]):undefined
+  const high=usePersonal(s=>s.look.highContrast||s.high)
+  const color=accent&&!high?readable(accent,[getComputedStyle(document.documentElement).getPropertyValue('--color-card').trim()]):undefined
   return <span className="orbital-core" data-style={style} style={{color:error&&!active?'var(--color-error)':color}} data-active={active&&style!=='Static icon'}><Icon size={26} aria-hidden="true" /></span>
 }
 

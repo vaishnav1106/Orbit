@@ -46,12 +46,15 @@ main event loop if the dataset grows substantially. For local tests use a
 Node version with built-in SQLite enabled, such as Node 24.
 
 The file is `app.getPath('userData')/productivity.sqlite`. It is local and
-unencrypted. For a backup, close all ORBIT windows and copy the database and
+unencrypted. For a backup, fully quit ORBIT including the tray and copy the database and
 any adjacent WAL and SHM files together. The schema uses SQLite user_version,
 strict tables, validated JSON records, separate row identity and manual order,
 an import ledger, a unique recurrence ledger and a single persisted timer.
 Transactions cover related changes. A newer unsupported schema is left intact.
 
+Version 4 adds [personalization](personalization.md) alongside these records.
+Profiles share one productivity database. Calendar week start, the new-task
+priority, notification settings and the routine alert time live in Settings.
 Version 3 adds [assistant storage](assistant.md) alongside these tables.
 Checklist routines stay in records. Executable workflows live separately.
 Optional command history can contain personal task names and results. Use

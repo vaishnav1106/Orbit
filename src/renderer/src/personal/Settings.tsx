@@ -1,10 +1,10 @@
-import { useEffect,useState } from 'react'
+import { lazy,Suspense,useEffect,useState } from 'react'
 import { ArrowRight, Search } from 'lucide-react'
 import { categories,formats,locales,modes,type Alert,type Options } from '../../../shared/personal/preferences'
 import { priorities,modes as timerModes } from '../../../shared/productivity'
 import { current } from '../../../shared/personal/profiles'
 import { useAssistant, request } from '../assistant/store'
-import { AssistantSettings } from '../assistant/Settings'
+const AssistantSettings=lazy(()=>import('../assistant/Settings').then(m=>({default:m.AssistantSettings})))
 import { useEditing } from '../dashboard/Dashboard'
 import { Select,useNow } from '../productivity/Common'
 import { run,useWorkspace } from '../store/tasks'
@@ -14,7 +14,6 @@ import { useCenter,prefer } from '../media/center'
 import { visuals } from '../../../shared/controls'
 import { useHistory,historyRequest } from '../media/history'
 import type { Page } from '../layout/navigation'
-import {lazy,Suspense} from 'react'
 import {Welcome} from './Welcome'
 const Backup=lazy(()=>import('./Backup').then(m=>({default:m.Backup})))
 const Appearance=lazy(()=>import('./Appearance').then(m=>({default:m.Appearance})))

@@ -67,6 +67,7 @@ export function bindPreferences(win: BrowserWindow,url: string,db: ProductivityD
   nativeTheme.on('updated',update)
   powerMonitor.on('resume',update)
   win.once('closed',() => {
+    system.dispose()
     clearInterval(tick)
     app.off('browser-window-created',auxiliary)
     nativeTheme.off('updated',update)
@@ -90,8 +91,11 @@ export function bindPreferences(win: BrowserWindow,url: string,db: ProductivityD
       if (op.type === 'save') {
         db.db.prepare('INSERT OR REPLACE INTO personalization(id,body) VALUES(1,?)').run(JSON.stringify(op.value))
         const previous=value.window
+        const refreshDesktop=JSON.stringify(previous)!==JSON.stringify(op.value.window) ||
+          value.profiles.active!==op.value.profiles.active ||
+          value.profiles.list.map(w=>w.name).join('\0')!==op.value.profiles.list.map(w=>w.name).join('\0')
         value = op.value
-        system.apply(previous)
+        if(refreshDesktop)system.apply(previous)
         recovered = false
         update()
         return { value,desktop:system.status() }

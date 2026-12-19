@@ -51,7 +51,7 @@
   }
   .suite-tabs button, .suite-switch button:not(.icon-button) { padding: 0 12px; }
   .suite-tabs button:hover, .suite-switch button:hover, .mode-grid button:enabled:hover, .note-list button:hover { background: var(--color-hover); }
-  .suite button[aria-pressed=true] { color: var(--color-accent); background: var(--accent-soft); }
+  .suite button[aria-pressed=true] { color: var(--color-accent-ink); background: var(--accent-soft); }
   .work-list { overflow: hidden; }
   .work-item { display: flex; padding: 15px 16px; gap: 10px; align-items: center; justify-content: space-between; }
   .work-list .work-item + .work-item, .log-row + .log-row { border-top: 1px solid var(--color-line); }

@@ -74,3 +74,26 @@
   .settings-center aside button {white-space:nowrap}
 }
 @media (forced-colors:active){button,.field,.widget,.suite-card{border:1px solid ButtonText} :focus-visible{outline:3px solid Highlight!important} }
+.tile .music-panes { grid-template-columns:minmax(0,1fr); }
+.tile .music-panes .field { max-width:100%; }
+.tile .music-panes .suite-card { min-width:0; padding:6px; }
+.tile .music-panes .suite-line { flex-wrap:wrap; }
+:root[data-switching] *, :root[data-switching] *::before, :root[data-switching] *::after { transition:none!important; }
+.settings-center aside {min-width:0;scrollbar-gutter:stable;}
+.settings-center aside nav, .settings-center aside .suite-search {min-width:0}
+.settings-center aside button { overflow-wrap:anywhere; }
+:root .tile .clock-widget {height:auto;min-height:clamp(160px,var(--clock-height),235px);padding-block:16px;overflow-wrap:anywhere}
+:root .tile .clock-widget .clock-time {max-width:100%;font-size:clamp(2rem,5.2cqw,3.5rem)}
+:root[data-density] .tile[data-height]:not([data-height="1"]) .clock-widget {height:100%}
+:root .clock-widget {--clock-text:#f4f6ff;--clock-secondary:#d3d9ed;--sun:#ffd89f;color:var(--clock-text)}
+:root .clock-widget p {color:var(--clock-secondary)}
+:root .clock-widget h2 svg {color:var(--sun)}
+:root[data-contrast=true] .clock-widget {background:var(--color-card);border:1px solid var(--color-line);--sun:var(--color-accent);--clock-text:var(--color-primary);--clock-secondary:var(--color-secondary)}
+:root .top-bar > div, :root .search-trigger { min-width:0; }
+:root .top-bar h1 {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+:root .nav-item {height:auto;min-height:40px;overflow-wrap:anywhere;text-align:left}
+:root .brand {min-width:0;font-size:min(1.1875rem,22px)}
+@media(max-width:1100px){:root .nav-item {min-height:37px}}
+@media(max-width:950px){:root .top-bar{grid-template-columns:auto minmax(0,1fr) auto}}
+@media(max-width:630px){:root .app-layout[data-collapsed=false]{grid-template-columns:min(190px,40vw) minmax(0,1fr)}}
+@media(max-width:520px){:root .app-layout[data-collapsed=false] .workspace-picker {display:none}}

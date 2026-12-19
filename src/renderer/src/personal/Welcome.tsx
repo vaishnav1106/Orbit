@@ -1,4 +1,5 @@
 import {useState} from 'react'
+import {formats} from '../../../shared/personal/preferences'
 import {personas} from '../../../shared/personal/desktop'
 import {densities,themes} from '../../../shared/personal/theme'
 import {current,profile,templates,type Template} from '../../../shared/personal/profiles'
@@ -7,18 +8,20 @@ import {request,useAssistant} from '../assistant/store'
 import {save,settings,usePersonal} from './store'
 
 export function Welcome({reopen=false}:{reopen?:boolean}){
+  const {text}=formats(usePersonal(s=>s.options))
   const show=usePersonal(s=>s.ready&&!s.onboarded)
   const [open,set]=useState(false)
   if(!show&&!reopen)return null
   return <div className={reopen?'suite-tools':'suite-card suite-tools mb-4'}>
-    {!reopen&&<><strong>Welcome to ORBIT</strong><span className="subtle">Make this space yours. No account needed.</span></>}
+    {!reopen&&<><strong>{text('welcome')}</strong><span className="subtle">Make this space yours. No account needed.</span></>}
     <button className="primary-button" onClick={()=>set(true)}>{reopen?'Reopen setup':'Start setup'}</button>
-    {!reopen&&<button className="secondary-button" onClick={()=>save({onboarded:true},true)}>Skip setup</button>}
+    {!reopen&&<button className="secondary-button" onClick={()=>save({onboarded:true},true)}>{text('skip')}</button>}
     {open&&<Setup close={()=>set(false)}/>}
   </div>
 }
 function Setup({close}:{close:()=>void}){
-  const {look,profiles,identity}=settings()
+  const {look,profiles,identity,options}=settings()
+  const {text}=formats(options)
   const prefs=useAssistant(s=>s.config.preferences)
   const [name,edit]=useState(prefs.name)
   const [selection,choose]=useState('')
@@ -26,7 +29,7 @@ function Setup({close}:{close:()=>void}){
   const [density,size]=useState(look.density)
   const [workspace,select]=useState(profiles.preferred)
   const available=Object.keys(templates) as Template[]
-  return <Editor name="Welcome to ORBIT" close={close} saveLabel="Finish setup" submit={async()=>{
+  return <Editor name={text('welcome')} close={close} saveLabel={text('finish')} submit={async()=>{
     if(name!==prefs.name&&(await request({type:'preferences',value:{...prefs,name}}))?.state?.preferences.name!==name.trim())return false
     const next={...profiles}
     if(workspace){

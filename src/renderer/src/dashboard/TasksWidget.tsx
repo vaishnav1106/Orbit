@@ -9,7 +9,9 @@ import { useNow } from '../productivity/Common'
 
 import type { WidgetConfiguration } from '../../../shared/personal/widgets'
 
-function AddTask() {
+import { usePersonal } from '../personal/store'
+function AddTask({project}:{project?:string}) {
+  const priority=usePersonal(s=>s.options.priority)
   const [title, setTitle] = useState('')
   const ready = useWorkspace(s => s.ready)
   const input = useRef<HTMLInputElement>(null)
@@ -20,7 +22,7 @@ function AddTask() {
       onSubmit={async (event) => {
         event.preventDefault()
         if (!title.trim()) return
-        if (await addToday(title)) setTitle(current => current === title ? '' : current)
+        if (await addToday(title,project,priority)) setTitle(current => current === title ? '' : current)
         input.current?.focus()
       }}
     >
@@ -43,7 +45,7 @@ export function TasksWidget({config={},upcoming=false}:{config?:WidgetConfigurat
   const today = dayKey(new Date(useNow()))
   const filter=config.filter??(upcoming?'Upcoming':'Today')
   const tasks = useWorkspace(s => s.tasks).filter(t => !t.archived && (!config.project || t.project===config.project) &&
-    (config.completed!==false || t.status!=='Completed') && (filter==='Today' ? (t.date===today || (!t.date&&!t.project)) :
+    (config.completed!==false || t.status!=='Completed') && (filter==='Today' ? (t.date===today || (!t.date&&(!t.project||!!config.project))) :
       filter==='Priority'? ['High','Urgent'].includes(t.priority):filter==='Upcoming'? t.date>today:true))
   const completed = tasks.filter(task => task.status === 'Completed').length
 
@@ -80,7 +82,7 @@ export function TasksWidget({config={},upcoming=false}:{config?:WidgetConfigurat
           <span>No tasks yet</span>
         </div>
       )}
-      {filter==='Today' && !config.project && <AddTask />}
+      {filter==='Today' && <AddTask project={config.project}/>}
     </WidgetCard>
   )
 }

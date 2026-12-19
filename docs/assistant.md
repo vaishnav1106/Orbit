@@ -191,6 +191,9 @@ proposals require another explicit review and confirmation.
   sender, URL, top frame, argument count, schema and one-use preview token.
   Productivity and Windows writes reuse existing services. Playback requests
   use the existing renderer player with typed result callbacks and timeouts.
+- [Personalization](personalization.md) in schema 4 controls greetings, visual
+  presets and suggested prompts. Settings reuses existing assistant services for
+  identity, rules, speech, AI and history. Profile switching never starts a workflow.
 - SQLite schema 3 adds assistant_settings, assistant_items, assistant_log and
   assistant_messages in the existing migration transaction. No earlier tables
   are replaced. Existing 24-hour trash cleanup still applies. SQLite remains

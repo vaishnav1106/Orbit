@@ -39,7 +39,9 @@ hidden standard input and output pipes. It has no listening network port.
 ## Polling and errors
 
 The window owns one SystemMonitor and one persistent worker. Reads are serialized.
-Dynamic sampling targets two seconds while visible and 15 seconds in the background.
+[Performance preferences](personalization.md) set the foreground monitoring interval.
+Balanced targets two seconds, Detailed targets 1.5 seconds and Lightweight targets
+six seconds. The background interval is 15 seconds, or 30 seconds in Lightweight.
 Restore requests an immediate refresh. Drive reads run once a minute with a shorter
 retry after failure. Hardware inventory is cached. DDC/CI capabilities are cached
 for up to a minute. History retains at most 32 samples and only the last 60 seconds.

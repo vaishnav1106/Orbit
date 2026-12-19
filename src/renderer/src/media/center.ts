@@ -42,7 +42,7 @@ function receive(event: MediaEvent) {
     return apply(event.state)
   }
   if (event.type === 'message') return notify(event.message)
-  if (event.type === 'pauseLocal') { audio.pause(); notify('Local sleep timer ended.'); return }
+  if (event.type === 'pauseLocal') { audio.pause(); return }
   const s = selectedSession(useMedia.getState())
   if (event.id && s?.id !== event.id) return
   const a = volume()

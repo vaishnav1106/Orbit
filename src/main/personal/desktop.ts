@@ -30,7 +30,22 @@ export function desktop(win:BrowserWindow,db:DatabaseSync,get:()=>Personal,emit:
     reveal()
     emit({type:'command',command,id})
   }
-  const shortcuts=new DesktopKeys(globalShortcut,run)
+  // Only track the release of an explicitly registered voice accelerator while ORBIT has focus.
+  let held=''
+  const shortcuts=new DesktopKeys(globalShortcut,command=>{
+    if(command==='Voice'){
+      if(held)return
+      held=keys.talk
+    }
+    run(command)
+  })
+  win.on('blur',()=>{held=''})
+  win.webContents.on('before-input-event',(_e,input)=>{
+    if(held&&input.type==='keyUp'&&[held,'CONTROL','ALT'].includes(input.key.toUpperCase())){
+      held=''
+      emit({type:'command',command:'Release voice'})
+    }
+  })
   let conflicts=shortcuts.apply(keys)
   const status=()=>({keys,conflicts,packaged:app.isPackaged,login:app.isPackaged&&app.getLoginItemSettings().openAtLogin,tray:!!tray})
   function menu(){
@@ -98,12 +113,12 @@ export function desktop(win:BrowserWindow,db:DatabaseSync,get:()=>Personal,emit:
   win.on('move',later)
   screen.on('display-removed',constrain)
   screen.on('display-metrics-changed',constrain)
-  win.once('closed',()=>{
+  function dispose(){
     clearTimeout(timeout);shortcuts.close();tray?.destroy()
     screen.off('display-removed',constrain);screen.off('display-metrics-changed',constrain);app.off('before-quit',quit)
-  })
+  }
   apply()
-  return {apply,status,normal(){
+  return {apply,dispose,status,normal(){
     if(win.isMaximized())win.unmaximize()
     win.setSize(1280,800)
     win.center()
@@ -112,7 +127,7 @@ export function desktop(win:BrowserWindow,db:DatabaseSync,get:()=>Personal,emit:
     if((value.assistant||value.talk)&&!await approve('Register these global shortcuts?',[
       value.assistant&&'Open Assistant · Ctrl+Alt+'+value.assistant,value.talk&&'Voice command · Ctrl+Alt+'+value.talk
     ].filter(Boolean).join('\n')))return
-    put('keys',value);keys=value;conflicts=shortcuts.apply(keys)
+    held='';put('keys',value);keys=value;conflicts=shortcuts.apply(keys)
   },async login(enabled:boolean){
     if(!app.isPackaged||process.platform!=='win32')throw Error()
     if(enabled&&!await approve('Launch ORBIT when you sign in to Windows?','This is optional and can be turned off here.'))return

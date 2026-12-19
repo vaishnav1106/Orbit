@@ -27,7 +27,7 @@ export class Notices {
     this.data.pending=[{...a,at:Date.now()+this.prefs().snooze*60000},...this.data.pending.filter(t=>t.id!==id)].slice(0,16)
     this.save()
   }
-  publish(category:Category,title:string,body:string,id=category+'-'+Date.now(),direct=false){
+  publish(category:Category,title:string,body:string,id:string=crypto.randomUUID(),direct=false){
     const now=Date.now()
     if(this.win.isDestroyed()||!allowed(this.prefs(),category)||this.data.seen.includes(id))return false
     const a={category,title,body,at:now,id}

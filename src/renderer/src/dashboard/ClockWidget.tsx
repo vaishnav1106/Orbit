@@ -26,7 +26,7 @@ export function ClockWidget({config={}}:{config?:WidgetConfiguration}) {
       const time = new Date()
       setNow(time)
       window.clearTimeout(timeout)
-      timeout = window.setTimeout(update, interval - time.getTime() % interval)
+      if(!document.hidden)timeout = window.setTimeout(update, interval - time.getTime() % interval)
     }
     update()
     document.addEventListener('visibilitychange', update)
@@ -43,7 +43,7 @@ export function ClockWidget({config={}}:{config?:WidgetConfiguration}) {
   return (
     <section className="clock-widget" aria-label="Local time">
       <h2 className="flex items-center gap-2 font-medium">
-        <Icon size={18} className="text-[#ffd89f]" aria-hidden="true" />
+        <Icon size={18} aria-hidden="true" />
         {custom||text}{name&&', '+name}
       </h2>
       <time dateTime={now.toISOString()} className="clock-time">

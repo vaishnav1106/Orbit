@@ -22,6 +22,8 @@ assert(profile && profile.startsWith(join(__dirname, '..', '.cache', 'smoke') + 
 app.setPath('userData', profile)
 app.setPath('sessionData', profile)
 app.commandLine.appendSwitch('mute-audio')
+app.disableHardwareAcceleration()
+app.commandLine.appendSwitch('disable-renderer-backgrounding')
 Notification.isSupported = () => false
 globalShortcut.register = () => false
 dialog.showMessageBox = async () => ({ response: 0 })
@@ -94,6 +96,7 @@ async function test(win) {
   const mini = getMini()
   const miniRun = code => mini.webContents.executeJavaScript(code, true)
   await until(() => miniRun("document.body.innerText.includes('Silence')"), 'mini snapshot')
+  await until(() => miniRun("document.documentElement.style.getPropertyValue('--color-base-bg')==='#0C1017'"), 'mini theme')
   assert.deepEqual(await miniRun('Object.keys(orbit).sort()'), ['mini','onMini'])
   await miniRun("document.querySelector('[aria-label=Play]').click();true")
   await until(() => execute('!testAudio.paused'), 'mini resume')

@@ -1,18 +1,11 @@
 import { useState } from 'react'
 import { Check, Palette } from 'lucide-react'
-import { appearance, colors, densities, fonts, resolveTheme, themes, tokenLabels, validHex, warnings, type AppearancePreferences, type ThemeDefinition } from '../../../shared/personal/theme'
+import { appearance, colors, densities, fonts, resolveTheme, themes, tokenLabels, warnings, type AppearancePreferences, type ThemeDefinition } from '../../../shared/personal/theme'
 import { themeSchema } from '../../../shared/personal/schema'
 import { Select } from '../productivity/Common'
 import { personal,save,usePersonal } from './store'
 
-export function Color({ label,value,set }: { label:string; value:string; set:(v:string)=>void }) {
-  const [text,edit] = useState<string>()
-  return <label className="color-row">{label}
-    <input type="color" aria-label={label+' picker'} value={value} onChange={e=>{ edit(undefined);set(e.target.value) }} />
-    <input className="field" aria-label={label+' HEX'} value={text??value} maxLength={7} aria-invalid={!validHex(text??value)}
-      onBlur={()=>edit(undefined)} onChange={e=>{ edit(e.target.value);if(validHex(e.target.value)) set(e.target.value) }} />
-  </label>
-}
+import {Color} from './Color'
 export function Appearance() {
   const {look:a,dark,error} = usePersonal()
   const [draft,edit] = useState<ThemeDefinition>()
@@ -20,7 +13,7 @@ export function Appearance() {
   const theme = resolveTheme(a,dark)
   const patch = (p:Partial<AppearancePreferences>)=>save({look:{...a,...p}})
   const select = (t:ThemeDefinition) => patch({ selection:t.id,mode:'Manual',accent:'',radius:t.radius,density:t.density })
-  const copy = () => edit({ ...theme,id:crypto.randomUUID(), name:theme.name.slice(0,55)+' copy',radius:a.radius,density:a.density,
+  const copy = (blank=false) => edit({ ...theme,id:crypto.randomUUID(), name:blank?'New theme':theme.name.slice(0,55)+' copy',radius:a.radius,density:a.density,
     tokens:{ ...theme.tokens,accent:a.accent||theme.tokens.accent } })
   const valid = draft && themeSchema.safeParse(draft).success && !all.some(t=>t.id!==draft.id && t.name.toLowerCase()===draft.name.trim().toLowerCase())
   return <section className="suite preferences">
@@ -32,7 +25,8 @@ export function Appearance() {
         {t.name}{theme.id===t.id && <Check size={16} />}</button>)}
     </div>
     <div className="suite-tools">
-      <button className="secondary-button" onClick={copy} disabled={a.custom.length>=32}>Duplicate theme</button>
+      <button className="primary-button" onClick={()=>copy(true)} disabled={a.custom.length>=32}>Create theme</button>
+      <button className="secondary-button" onClick={()=>copy()} disabled={a.custom.length>=32}>Duplicate theme</button>
       {a.custom.some(t=>t.id===theme.id) && <>
         <button className="secondary-button" onClick={()=>edit(theme)}>Edit or rename</button>
         <button className="secondary-button" onClick={()=>{ if(confirm('Delete this theme? Profiles using it will fall back to Orbit Dark.'))

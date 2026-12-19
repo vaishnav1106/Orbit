@@ -15,6 +15,7 @@ import type { WidgetConfiguration } from '../../../shared/personal/widgets'
 import {usePersonal} from '../personal/store'
 import {allowed} from '../../../shared/personal/preferences'
 export function AssistantWidget({ navigate,config:options={} }: { navigate: (page: Page) => void;config?:WidgetConfiguration }) {
+  const suggestions=usePersonal(s=>s.identity.suggestions)
   const prefs=usePersonal(s=>s.options)
   const { config, progress, busy, workflow } = useAssistant()
   const { preferences: p, rules, automation } = config
@@ -34,7 +35,7 @@ export function AssistantWidget({ navigate,config:options={} }: { navigate: (pag
     void request({ type: 'preferences', value: { ...p,...next } })
   }
   const status = workflow || progress || (listening ? 'Listening' : starting ? 'Starting microphone' : speaking !== 'Ready' ? speaking : '')
-  const shortcuts = ['Give me today’s summary','What is my next deadline?',p.editor && 'Open ' + p.editor,
+  const shortcuts = suggestions.length?suggestions:['Give me today’s summary','What is my next deadline?',p.editor && 'Open ' + p.editor,
     p.workspace && 'Open ' + p.workspace,p.playlist && 'Play playlist ' + p.playlist,p.routine && 'Run workflow ' + p.routine]
   return <section className="suite suite-card mt-5" aria-label="Assistant overview">
     <header className="suite-line">

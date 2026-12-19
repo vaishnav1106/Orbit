@@ -13,12 +13,7 @@ export const useEditing=create<{active:boolean}>(()=>({active:false}))
 export function Dashboard({navigate}:{navigate:(page:Page)=>void}) {
   const layout=usePersonal(s=>current(s.profiles).layout)
   const active=useEditing(s=>s.active)
-  const [draft,set]=useState<DashboardLayout>()
-  if(active) return <Editor items={draft??layout} edit={set} finish={apply=>{
-    if(apply&&draft)updateProfile({layout:draft},true)
-    set(undefined)
-    useEditing.setState({active:false})
-  }}/>
+  if(active) return <Draft initial={layout}/>
   return <>
     <Welcome/>
     <div className="dashboard">
@@ -31,4 +26,11 @@ export function Dashboard({navigate}:{navigate:(page:Page)=>void}) {
     </div>
     <button className="secondary-button mt-4" onClick={()=>useEditing.setState({active:true})}><PanelsTopLeft size={16}/>Edit dashboard</button>
   </>
+}
+function Draft({initial}:{initial:DashboardLayout}){
+  const [items,set]=useState(initial)
+  return <Editor items={items} edit={set} finish={apply=>{
+    if(apply)updateProfile({layout:items},true)
+    useEditing.setState({active:false})
+  }}/>
 }

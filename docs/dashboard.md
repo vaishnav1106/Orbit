@@ -10,8 +10,8 @@ All UI paths below are relative to `src/renderer/src/`.
 | `layout/AppLayout.tsx` | Active page, sidebar state, Ctrl+K and scrolling |
 | `layout/CommandPalette.tsx` | Search, keyboard selection and navigation in a native modal dialog |
 | `components/` | Card, badge, buttons, slider, progress bar and dialog primitives |
-| `dashboard/` | Six Home widgets, countdown hook and responsive grid |
-| `assistant/AssistantWidget.tsx` | Quick commands, daily counts, one permitted suggestion and latest workflow below the grid |
+| `dashboard/` | Widget registry, layout editor, countdown hook and responsive grid |
+| `assistant/AssistantWidget.tsx` | Quick commands, daily counts, one permitted suggestion and latest workflow in the grid |
 | `assistant/` | Conversation, voice controls, workflow editor and assistant settings |
 | `store/tasks.ts` | Shared productivity state, legacy import, undo, note autosave and write errors |
 | `productivity/` | Tasks, projects, notes, Focus, scheduling, daily tracking and insights |
@@ -31,18 +31,24 @@ Home, Tasks and the focus selector share a Zustand store. The selector offers
 incomplete tasks. Completing a task during a session retains its association
 until the session ends.
 
+## Customizing Home
+
+The [personalization guide](personalization.md) covers profiles, widget types,
+dimensions, keyboard controls, JSON validation and resets. The default profile
+starts with seven widgets. Hidden entries stay in the layout without rendering.
+
 ## Design system
 
 `styles.css` defines CSS variables with Tailwind's `@theme static`. Use utilities
 such as `bg-card`, `text-secondary`, `border-line` and `rounded-card` in components.
 Layout and dashboard styles use the same tokens. The system font stack starts
-with Segoe UI Variable and Segoe UI. Cards have a 12 px radius. Hover transitions
+with Segoe UI Variable and Segoe UI. Cards default to a 12 px radius. The personalization store overrides these tokens on the root element. Hover transitions
 respect reduced motion and interactive controls have keyboard focus indicators.
 
 The Electron window requests 1280 × 800 and uses the native title bar. The sidebar
 collapses automatically at 1100 px or less. Container queries measure the actual
 width inside the scrollable main area, so opening the sidebar can also reflow
-cards. At 840 px and above, media, quick controls and system health sit in one
+cards. At 920 px and above, media, quick controls and system health sit in one
 row. Narrower layouts use two columns, then one below 660 px.
 
 ## Electron boundaries

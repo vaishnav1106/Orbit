@@ -12,8 +12,8 @@ project root. Then launch the app with the following command.
 npm run dev
 ```
 
-The first launch downloads the matching Electron runtime if needed. Close the
-window to end the session. All assets used by the dashboard are bundled locally.
+The first launch downloads the matching Electron runtime if needed. By default, closing the window ends the session. If you enable close to tray,
+use **Quit ORBIT** from the tray menu to exit. All assets used by the dashboard are bundled locally.
 
 On Windows, the existing .NET Framework 4.x compiler builds the small native
 helper from the C# sources in `native/`. No SDK download, administrator access or
@@ -24,11 +24,31 @@ remain available and device controls report that the helper is unavailable.
 | --- | --- |
 | `npm run dev` | Launch Electron with the loopback Vite server and React Fast Refresh |
 | `npm run typecheck` | Check the Electron and renderer TypeScript projects |
-| `npm test` | Run assistant, productivity, media, SQLite, IPC and mock hardware tests |
+| `npm test` | Run personalization, assistant, productivity, media, SQLite, IPC and mock hardware tests |
 | `npm run build` | Run both type checks and build the three bundles in `out/` |
 | `npm run test:assistant` | Test the built desktop assistant in an isolated Windows profile |
 | `npm run test:media` | Test the built local player and mini player with silent audio |
+| `npm run test:personal` | Check the built UI in disposable profiles, including four starts and the theme matrix |
 | `npm run preview` | Build and open the production UI from local files |
+
+## Personalize ORBIT
+
+The first launch offers optional setup on Home. Reopen setup in **Settings → General**.
+Use **Appearance** to pick a palette or create a theme. Choose **Edit dashboard**
+on Home to add and arrange widgets, then save the layout. **Settings → Dashboard**
+manages workspaces. Use the top-bar selector or Ctrl+Shift+W to change workspace.
+Your tasks, notes, music and assistant records stay with you.
+
+See the [personalization guide](docs/personalization.md) for keyboard alternatives,
+tray behavior, privacy boundaries and JSON formats. If preferences prevent normal
+use, start the built app from PowerShell with the following command.
+
+```powershell
+.\node_modules\.bin\electron.cmd . --orbit-recovery
+```
+
+Recovery uses defaults until you save. Back up your private data before replacing
+settings. See [Phase 7 verification and limitations](docs/phase-7-report.md).
 
 ## Using the dashboard
 
@@ -78,8 +98,8 @@ Productivity data and media references live in `productivity.sqlite` in the curr
 profile. ORBIT imports Phase 2 tasks once per original ID and keeps their
 localStorage source intact. Open each previously used development or production
 origin once to import its list. There is no required account or cloud sync.
-Schema version 3 adds local assistant data. Before upgrading or restoring, see
-[backup guidance](docs/media.md) and [Phase 6 verification](docs/phase-6-report.md).
+Schema version 4 adds personalization alongside the existing assistant data.
+Read the [backup guidance](docs/media.md) before upgrading or restoring.
 
 See [dashboard architecture](docs/dashboard.md), [productivity](docs/productivity.md),
 [media and backups](docs/media.md) and [Windows integration](docs/windows.md)
