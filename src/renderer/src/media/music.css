@@ -2,10 +2,10 @@
   .music-panes { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(290px,1fr); gap: var(--gap); align-items: start; }
   .record-face { display: flex; align-items: center; gap: 24px; padding: 12px 0 24px; overflow-wrap: anywhere; }
   .cover { width: 40px; aspect-ratio: 1; object-fit: cover; flex-shrink: 0; border-radius: 7px; }
-  .vinyl { display: grid; place-items: center; background: #232e47; color: var(--color-accent); }
+  .vinyl { display: grid; place-items: center; background: var(--color-hover); color: var(--color-accent); }
   .record-face .cover { width: min(40%,230px); border-radius: 12px; }
   .record-face h2 { margin: 7px 0; font-size: clamp(18px,2.3cqw,28px); line-height: 1.18; letter-spacing: -.025em; font-weight: 650; }
-  .music-progress { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--color-secondary); font-variant-numeric: tabular-nums; }
+  .music-progress { display: flex; align-items: center; gap: 10px; font-size: 0.75rem; color: var(--color-secondary); font-variant-numeric: tabular-nums; }
   .music-progress input { width: 0; flex: 1; height: 5px; accent-color: var(--color-accent); }
   .music-progress input:disabled { cursor: default; }
   .music-buttons { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -26,11 +26,11 @@
   .mini-player { height: 100vh; background: var(--color-card); padding: 10px 16px; display: grid; align-content: space-evenly; }
   .mini-player > .suite-line { -webkit-app-region: drag; }
   .mini-player button { -webkit-app-region: no-drag; }
-  .mini-player .slider { gap: 2px; font-size: 12px; }
+  .mini-player .slider { gap: 2px; font-size: 0.75rem; }
   .mini-player .slider .icon-button { height: 22px; }
   .media-content .cover { width: 52px; }
   .media-content .music-buttons { gap: 4px; }
-  .dashboard .media-content .music-progress { font-size: 11px; }
+  .dashboard .media-content .music-progress { font-size: 0.6875rem; }
   .media-actions .icon-button { height: 24px; width: 28px; }
   @container (width < 550px) {
     .track-row { display: grid; grid-template-columns: 36px minmax(0,1fr) auto; gap: 1px 6px; }

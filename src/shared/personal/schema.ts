@@ -1,0 +1,33 @@
+import { z } from 'zod'
+import { appearance, colors, densities, fonts, type AppearancePreferences, type ThemeDefinition } from './theme'
+
+export const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/)
+export const label = z.string().trim().min(1).max(64).regex(/^[^<>\\/\x00-\x1f\u202a-\u202e\u2066-\u2069:]+$/).refine(s => !/sk-[a-z0-9_-]{16}/i.test(s))
+export const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+export const range = (min: number,max: number) => z.int().min(min).max(max)
+export const themeSchema: z.ZodType<ThemeDefinition> = z.strictObject({
+  id: label, name: label, tokens: z.record(z.enum(colors),hex), radius: range(0,28), density: z.enum(densities)
+}).refine(t => ['bg','sidebar','card'].every(key => {
+  const surface = t.tokens[key as 'bg']
+  return contrast(surface,t.tokens.primary) >= 4.5
+}))
+import { contrast } from './theme'
+const look: z.ZodType<AppearancePreferences> = z.strictObject({
+  selection: label, mode: z.enum(['Manual','Windows','Schedule']), day: label, night: label, sunrise: clock, sunset: clock,
+  custom: z.array(themeSchema).max(32), accent: z.union([hex,z.literal('')]), radius:range(0,28), density:z.enum(densities),
+  spacing:range(8,32), width:range(184,300), font:z.enum(fonts), size:range(13,18), scale:range(90,150),
+  motion:z.enum(['Full','Subtle','Off']), highContrast:z.boolean()
+}).refine(a => a.mode !== 'Schedule' || a.sunrise !== a.sunset)
+export const personalSchema = z.strictObject({
+  version: z.literal(1), look, onboarded: z.boolean()
+})
+export type Personal = z.infer<typeof personalSchema>
+export function defaults(existing=true): Personal {
+  return { version: 1, look: structuredClone(appearance), onboarded: existing }
+}
+export function recover(input: unknown): Personal {
+  return personalSchema.safeParse(input).data ?? defaults()
+}
+export type PersonalRequest = { type: 'read' | 'importTheme' } | { type: 'exportTheme'; theme: ThemeDefinition } | { type: 'save'; value: Personal }
+export interface PersonalReply { value?: Personal; theme?: ThemeDefinition; error?: string; recovered?: boolean }
+export type PersonalEvent = { type: 'appearance'; dark: boolean; high: boolean }

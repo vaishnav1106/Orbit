@@ -17,11 +17,12 @@
     border-radius: var(--radius-card);
     overflow: hidden;
     padding-inline: clamp(22px, 3.3cqw, 50px);
+    color: #f4f6ff;
     background: #1d2544 url("../assets/horizon.svg") center 65% / cover no-repeat;
     box-shadow: inset 0 0 0 1px #ffffff12;
   }
   .clock-widget h2 {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .clock-widget p {
     color: #d3d9ed;
@@ -37,7 +38,7 @@
   .clock-time span {
     display: inline-block;
     margin-left: 9px;
-    font-size: 19px;
+    font-size: 1.1875rem;
     font-weight: 500;
     letter-spacing: 0;
   }
@@ -45,7 +46,7 @@
     display: flex;
     min-width: 0;
     flex-direction: column;
-    padding: 18px 20px;
+    padding: var(--pad,18px) calc(var(--pad,18px) + 2px);
     border-radius: var(--radius-card);
     background: var(--color-card);
     border: 1px solid var(--color-line);
@@ -55,14 +56,14 @@
     min-height: var(--row-height);
   }
   .dashboard :is(.focus-widget, .tasks-widget) { grid-column: span 3; }
-  .widget h2 { font-size: 15px; }
+  .widget h2 { font-size: 0.9375rem; }
   .badge {
     padding: 2px 8px;
-    font-size: 11px;
+    font-size: 0.6875rem;
     font-weight: 500;
     line-height: 16px;
-    color: #b0bbd1;
-    background: #242d40;
+    color: var(--color-secondary);
+    background: var(--color-hover);
     border-radius: 6px;
     cursor: help;
   }
@@ -94,7 +95,7 @@
     border-radius: 50%;
   }
   .transport .play-button:enabled:not([aria-disabled="true"]):hover {
-    background: #a4b2ff;
+    background: var(--color-accent);
     color: var(--color-base-bg);
   }
   .transport svg, .focus-content button.primary-button svg { fill: currentColor; }
@@ -111,7 +112,7 @@
     align-items: center;
     gap: 8px;
     border-radius: 6px;
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--color-secondary);
     padding: 5px 7px;
     margin: -5px -7px;
@@ -187,7 +188,7 @@
   .task-row .icon-button:enabled:not([aria-disabled="true"]):hover { color: var(--color-error); }
   .task-form {
     display: flex;
-    border: 1px solid #303a4e;
+    border: 1px solid var(--track);
     background: var(--color-sidebar);
     border-radius: 8px;
   }
@@ -205,7 +206,7 @@
     @container (width >= 840px) {
       .dashboard { --row-height: 180px; }
       .clock-widget { height: clamp(124px, var(--clock-height), 170px); }
-      .clock-time { font-size: 40px; margin-block: 2px; }
+      .clock-time { font-size: 2.5rem; margin-block: 2px; }
       .widget { padding-block: 12px; }
       .media-content { padding-top: 8px; gap: 6px; }
       .album-art { width: 44px; height: 44px; }

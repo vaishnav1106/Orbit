@@ -7,12 +7,15 @@ import type { SpeechRequest, SpeechInfo, SpeechState } from './assistant/speech'
 import type { CenterRequest, ControlState, MediaEvent, MiniRequest, MiniState } from './controls'
 import type { Command, Result, NoteOutput, Workspace } from './productivity'
 
+import type { PersonalRequest, PersonalReply, PersonalEvent } from './personal/schema'
+
 export interface DueUpdate {
   workspace: Workspace
   notices: { title: string; body: string }[]
 }
 
 export const channels = {
+  personal: 'orbit:personal', personalEvent: 'orbit:personal-event', miniLook: 'orbit:mini-look',
   speech: 'orbit:speech',
   assistant: 'orbit:assistant',
   assistantEvent: 'orbit:assistant-event',
@@ -43,6 +46,8 @@ export const channels = {
 } as const
 
 export interface OrbitApi {
+  personal(request: PersonalRequest): Promise<PersonalReply>
+  onPersonal(callback: (event: PersonalEvent) => void): () => void
   speech(request: SpeechRequest): Promise<SpeechInfo | SpeechState>
   assistant(request: AssistantRequest): Promise<AssistantResponse>
   onAssistant(callback: (event: AssistantEvent) => void): () => void

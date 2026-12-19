@@ -10,6 +10,8 @@ import { bindProductivity } from './productivity/ipc'
 import { bindMedia } from './media/ipc'
 import { AssistantService } from './assistant/service'
 
+import { bindPreferences } from './personal/settings'
+
 declare const __WINDOWS_HELPER_SHA256__: string
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'orbit-media', privileges: {
@@ -64,6 +66,7 @@ async function createWindow(): Promise<void> {
   )
   bindSystemIpc(window, rendererUrl, monitor, power, () => app.getVersion())
   const db = bindProductivity(window, rendererUrl)
+  if (db) bindPreferences(window,rendererUrl,db)
   const mixer = bindMedia(window, rendererUrl, host, db?.db)
   if (db) new AssistantService(window, rendererUrl, db, monitor, power, mixer, host)
   const refresh = () => monitor.refresh()

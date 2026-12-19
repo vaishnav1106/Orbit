@@ -13,7 +13,14 @@ function listen<T>(channel: string, callback: (value: T) => void) {
   return () => { ipcRenderer.removeListener(channel, receive) }
 }
 
+if (location.hash === '#mini') {
+  ipcRenderer.on(channels.miniLook, (_event,vars: Record<string,string>) => {
+    for (const [key,value] of Object.entries(vars)) document.documentElement.style.setProperty(key,value)
+  })
+}
 const orbit: OrbitApi = {
+  personal: request => ipcRenderer.invoke(channels.personal,request),
+  onPersonal: callback => listen(channels.personalEvent,callback),
   speech: request => ipcRenderer.invoke(channels.speech, request),
   assistant: request => ipcRenderer.invoke(channels.assistant, request),
   onAssistant: callback => listen(channels.assistantEvent, callback),

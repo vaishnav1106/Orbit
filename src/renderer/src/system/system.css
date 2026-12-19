@@ -11,17 +11,17 @@
     display: flex;
     gap: 9px;
     align-items: center;
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 600;
     color: var(--color-primary);
   }
   .summary h2 svg, .summary .progress-bar { color: var(--tone); }
   .summary.series-cpu { --tone: var(--color-accent); }
-  .summary.series-memory { --tone: #b19bfa; }
+  .summary.series-memory { --tone: var(--chart-alt); }
   .summary.text-success { --tone: var(--color-success); }
   .summary.text-warning { --tone: var(--color-warning); }
   .summary strong {
-    font-size: 27px;
+    font-size: 1.6875rem;
     font-weight: 600;
     letter-spacing: -.025em;
     color: var(--color-primary);
@@ -31,10 +31,10 @@
     margin-top: auto;
     padding-top: 10px;
     color: var(--color-secondary);
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .series-cpu, .series-down { color: var(--color-accent); }
-  .series-memory { color: #b19bfa; }
+  .series-memory { color: var(--chart-alt); }
   .series-up { color: var(--color-success); }
   .system-grid header b { font-weight: 600; }
   .activity-chart { margin-top: 18px; }
@@ -53,7 +53,7 @@
     left: 6px;
     top: 4px;
     color: var(--color-muted);
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
   .chart-note {
     display: flex;
@@ -61,7 +61,7 @@
     justify-content: space-between;
     margin-top: 12px;
     gap: 4px;
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--color-secondary);
   }
   .logical-list {
@@ -70,7 +70,7 @@
     grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
     gap: 10px 20px;
     color: var(--color-secondary);
-    font-size: 12px;
+    font-size: 0.75rem;
     white-space: nowrap;
   }
   .logical-list span { flex-shrink: 0; }
@@ -85,12 +85,12 @@
   }
   .transfer-rates {
     margin-top: 16px;
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--color-secondary);
   }
   .transfer-rates b { color: var(--color-primary); font-weight: 600; }
   .network-body .chart-plot { height: 92px; }
-  .system-details { margin-top: 12px; font-size: 13px; }
+  .system-details { margin-top: 12px; font-size: 0.8125rem; }
   .system-details div {
     display: grid;
     grid-template-columns: 38% 1fr;

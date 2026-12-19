@@ -10,7 +10,7 @@
   },
   "scripts": {
     "dev": "install-electron && electron-vite dev",
-    "test": "tsc -p tests/tsconfig.json && node --test .cache/tests/tests/system.test.js .cache/tests/tests/productivity.test.js .cache/tests/tests/media.test.js .cache/tests/tests/assistant.test.js",
+    "test": "tsc -p tests/tsconfig.json && node --test .cache/tests/tests/system.test.js .cache/tests/tests/productivity.test.js .cache/tests/tests/media.test.js .cache/tests/tests/assistant.test.js .cache/tests/tests/personal.test.js",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "test:media": "node tests/media-smoke.cjs",
     "test:assistant": "node tests/assistant-smoke.cjs",

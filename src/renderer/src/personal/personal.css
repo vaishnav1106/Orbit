@@ -1,0 +1,31 @@
+@layer components {
+  .preferences { max-width: 1100px; margin: 0 auto 22px; overflow-wrap: anywhere; }
+  .preferences h2, .preferences h3 { display:flex; align-items:center; gap:10px; font-weight:620; }
+  .preferences h2 { font-size:1.3rem; }
+  .settings-grid, .swatches { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr)); gap:var(--gap); }
+  .settings-grid > label, .preferences label { display:grid; gap:6px; min-width:0; align-content:center; }
+  .settings-grid .field { width:100%; min-width:0; }
+  .preferences .color-row { grid-template-columns:1fr 38px 90px; align-items:center; }
+  input[type=color] { height:36px;width:38px;cursor:pointer;border-radius:6px; }
+  input[aria-invalid=true] { outline:2px solid var(--color-error); }
+  .swatches button { padding:12px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:space-between; border:1px solid var(--track);border-radius:var(--radius-card);font-weight:600; }
+  .swatches button[aria-pressed=true] { outline:2px solid var(--focus-ring); }
+  .swatches span { width:100%;display:grid;grid-template-columns:22% 1fr;gap:8px; border-radius:6px;padding:8px; }
+  .swatches i { display:block;height:8px;border-radius:4px; }
+  .swatches b { display:block;padding:14px;border-radius:5px; }
+  .swatches b i { width:55%; }
+  .preferences input[type=range],input[type=checkbox] { accent-color:var(--color-accent); }
+  .preferences .suite-line { flex-wrap:wrap; gap:10px; }
+  .preferences [role=alert] { color:var(--color-error); }
+}
+:root[data-motion=Off] *, :root[data-motion=Off] *::before,:root[data-motion=Off] *::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; }
+:root[data-motion=Subtle] * { transition-duration:70ms!important; animation-iteration-count:1!important; }
+:root .nav-item[aria-current], :root .text-accent { color:var(--color-accent-ink,var(--color-accent)); }
+:root .suite-card { padding:var(--pad,18px); }
+:root .primary-button, :root .bg-accent.text-base-bg { color:var(--accent-foreground); }
+:root .field { min-height:var(--control,36px); }
+:root .suite-tools { flex-wrap:wrap; }
+:root .secondary-button,:root .primary-button { height:auto; min-height:var(--control,36px); padding-block:5px; }
+:root .suite-line > * { min-width:0; }
+:root .icon-button { min-width:32px; }
+:root .icon-button:focus-visible,:root button:focus-visible { outline:2px solid var(--focus-ring); outline-offset:2px; }

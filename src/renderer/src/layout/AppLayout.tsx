@@ -21,6 +21,8 @@ import { Builder } from '../assistant/Builder'
 
 import { AssistantWidget } from '../assistant/AssistantWidget'
 
+import { Appearance } from '../personal/Appearance'
+
 const compactWindow = window.matchMedia('(max-width: 1100px)')
 
 export function AppLayout() {
@@ -81,7 +83,7 @@ export function AppLayout() {
           {current === 'System' && <SystemPage />}
           {current === 'Music' && <MusicPage />}
           {current === 'Assistant' && <AssistantPage settings={() => navigate('Settings')} />}
-          {current === 'Settings' && <AssistantSettings />}
+          {current === 'Settings' && <><Appearance /><AssistantSettings /></>}
           {current === 'Screen' && <PlaceholderPage page={current} />}
         </div>
       </main>

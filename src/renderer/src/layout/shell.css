@@ -1,7 +1,7 @@
 @layer components {
   .app-layout {
     display: grid;
-    grid-template: var(--bar) minmax(0, 1fr) / 208px minmax(0, 1fr);
+    grid-template: var(--bar) minmax(0, 1fr) / var(--sidebar-size,208px) minmax(0, 1fr);
     height: 100dvh;
   }
   .app-layout[data-collapsed="true"] {
@@ -21,7 +21,7 @@
     gap: 12px;
     flex: 0 0 var(--bar);
     padding-inline: 23px;
-    font-size: 19px;
+    font-size: 1.1875rem;
     letter-spacing: 0.16em;
     font-weight: 650;
   }
@@ -42,7 +42,7 @@
     height: 42px;
     border-radius: 8px;
     padding-inline: 13px;
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
     color: var(--color-secondary);
   }
@@ -93,7 +93,7 @@
     background: var(--color-card);
     border-radius: 9px;
     color: var(--color-secondary);
-    font-size: 13px;
+    font-size: 0.8125rem;
     white-space: nowrap;
   }
   kbd {
@@ -125,7 +125,7 @@
   @media (max-width: 1100px) {
     :root { --gap: 14px; }
     .app-layout[data-collapsed="false"] {
-      grid-template-columns: 184px minmax(0, 1fr);
+      grid-template-columns: min(var(--sidebar-size,208px), 24vw) minmax(0, 1fr);
     }
     .nav-item { padding-inline: 10px; }
   }

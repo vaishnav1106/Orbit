@@ -9,7 +9,7 @@ export function SystemHealthWidget() {
   const battery = snapshot?.battery
   const readings = [
     { label: 'CPU', icon: Cpu, value: snapshot?.cpu, color: 'text-accent' },
-    { label: 'RAM', icon: MemoryStick, value: snapshot?.memory?.percent, color: 'text-[#B19BFA]' },
+    { label: 'RAM', icon: MemoryStick, value: snapshot?.memory?.percent, color: 'text-[var(--chart-alt)]' },
     { label: 'Battery', icon: battery?.charging ? BatteryCharging : BatteryMedium,
       value: battery?.percent, color: 'text-success' }
   ]

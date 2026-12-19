@@ -21,6 +21,8 @@ interface Records {
 type Kind = keyof Records
 type Notice = { title: string; body: string }
 
+import { defaults } from '../../shared/personal/schema'
+
 export class ProductivityDatabase {
   readonly db: DatabaseSync
   private nextReminder = 0
@@ -44,9 +46,14 @@ export class ProductivityDatabase {
           PRAGMA user_version=1;
         `)
         this.setTimer(defaultTimer())
-      } else if (version !== 1 && version !== 2 && version !== 3) throw new Error('Unsupported ORBIT database version')
+      } else if (version !== 1 && version !== 2 && version !== 3 && version !== 4) throw new Error('Unsupported ORBIT database version')
       if (version === 0 || version === 1) migrateMedia(this.db)
-      if (version !== 3) migrateAssistant(this.db)
+      if (Number(version) < 3) migrateAssistant(this.db)
+      if (version !== 4) {
+        this.db.exec(`CREATE TABLE personalization(id INTEGER PRIMARY KEY CHECK(id=1), body TEXT NOT NULL CHECK(json_valid(body))) STRICT;
+          PRAGMA user_version=4`)
+        this.db.prepare('INSERT INTO personalization VALUES (1,?)').run(JSON.stringify(defaults(version !== 0)))
+      }
       this.db.prepare('DELETE FROM records WHERE deleted > 0 AND deleted < ?').run(this.clock() - 86_400_000)
     })
   }

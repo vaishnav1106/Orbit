@@ -110,7 +110,7 @@ export function Visualization({ playing }: { playing: boolean }) {
           if (!reduced.matches && time - previous < 55) return
           previous = time
           ctx.clearRect(0, 0, 640, 66)
-          ctx.strokeStyle = ctx.fillStyle = '#8b9dff'
+          ctx.strokeStyle = ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--color-accent').trim()
           if (visual === 'Waveform') {
             node.getByteTimeDomainData(samples)
             ctx.beginPath()

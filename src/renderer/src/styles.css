@@ -6,6 +6,7 @@
 @import "./productivity/writing.css";
 @import "./media/music.css";
 @import "./assistant/assistant.css";
+@import "./personal/personal.css";
 
 @theme static {
   --color-base-bg: #0c1017;
@@ -28,7 +29,7 @@
   :root {
     color-scheme: dark;
     font-family: var(--font-sans);
-    font-size: 16px;
+    font-size: var(--type-size,16px);
     color: var(--color-primary);
     background: var(--color-base-bg);
     --track: #30394c;
@@ -39,10 +40,10 @@
   }
   * {
     scrollbar-width: thin;
-    scrollbar-color: #394357 transparent;
+    scrollbar-color: var(--track) transparent;
   }
   body {
-    font-size: 14px;
+    font-size: 0.875rem;
     line-height: 1.45;
   }
   button, select, input[type="checkbox"], input[type="range"] {
@@ -56,7 +57,7 @@
     transition: background-color 140ms, color 140ms, border-color 140ms;
   }
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--focus-ring,var(--color-accent));
     outline-offset: 2px;
   }
   input::placeholder {
@@ -83,7 +84,7 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    height: 36px;
+    min-height: var(--control,36px);
     border-radius: 8px;
     font-weight: 600;
   }
@@ -101,11 +102,11 @@
     padding-inline: 16px;
   }
   .primary-button {
-    color: var(--color-base-bg);
+    color: var(--accent-foreground);
     background: var(--color-accent);
   }
   .primary-button:hover {
-    background: #a4b2ff;
+    filter: brightness(1.06);
   }
   .modal {
     margin: auto;
@@ -114,7 +115,7 @@
     color: var(--color-primary);
     border-radius: var(--radius-card);
     border: 1px solid var(--track);
-    box-shadow: 0 16px 60px #0006;
+    box-shadow: var(--shadow);
   }
   .modal::backdrop {
     background: #03060caa;
