@@ -2,7 +2,8 @@
 
 ## Build and runtime
 
-Use the same npm commands as the dashboard. There are no new npm dependencies.
+Use the same npm commands as the dashboard. Hardware monitoring uses built-in
+Windows components. See [media](media.md) for WinRT and metadata dependencies.
 We evaluated systeminformation 6.0.4. Its Node 20 minimum is compatible, but
 ORBIT already needs Windows device APIs for master volume and display brightness.
 Node and the same helper supply the monitoring data without a second collection

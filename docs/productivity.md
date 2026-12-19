@@ -65,6 +65,10 @@ navigation and normal window closure. The renderer waits for pending writes
 before closing. If saving fails, keep the app open and export a copy before
 retrying. An abrupt process termination can lose edits still pending.
 
+Version 2 includes [the media library, playback preferences and any saved
+listening history](media.md). The same database backup contains both domains.
+Keep a separate copy of original audio files.
+
 ## Process boundaries
 
 The sandboxed preload exposes typed productivity commands, note output and due

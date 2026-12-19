@@ -98,7 +98,7 @@ export function bindCenter(main: BrowserWindow, url: string, library: MediaLibra
       case 'sleep':
         if (!snapshot || snapshot.id !== op.target || (op.target !== 'local' &&
           !sessions.state?.some(s => s.id === op.target && s.capabilities.includes('pause')))) throw new Error('Session unavailable')
-        sleep.set(op.target, op.name, op.minutes)
+        sleep.set(op.target, [op.name, snapshot.title].filter(Boolean).join(' · '), op.minutes)
         break
       case 'extend': sleep.extend(op.minutes); break
       case 'cancel': sleep.cancel(); break

@@ -14,11 +14,31 @@ const raw = z.object({
   timeline: z.object({ start: number, end: number, position: number, updated: number, min: number, max: number }).nullable()
 })
 
+function safeDimensions(width: number, height: number) {
+  return width > 0 && height > 0 && width <= 4096 && height <= 4096 && width * height <= 8_000_000
+}
+
+function jpegSizeAllowed(bytes: Buffer) {
+  let offset = 2
+  while (offset + 9 < bytes.length && bytes[offset] === 0xff) {
+    const marker = bytes[offset + 1]
+    const length = bytes.readUInt16BE(offset + 2)
+    if (length < 2 || length + offset + 2 > bytes.length) return false
+    if ([0xc0, 0xc1, 0xc2].includes(marker) && length >= 8) {
+      return safeDimensions(bytes.readUInt16BE(offset + 7), bytes.readUInt16BE(offset + 5))
+    }
+    offset += 2 + length
+  }
+  return false
+}
+
 export function imageData(bytes?: Uint8Array | null) {
   if (!bytes || bytes.length > 524288) return ''
   const data = Buffer.from(bytes)
   const signature = data.subarray(0, 8).toString('hex')
-  const type = signature === '89504e470d0a1a0a' ? 'png' : signature.startsWith('ffd8ff') ? 'jpeg' : ''
+  const png = signature === '89504e470d0a1a0a' && data.length >= 33 && data.toString('ascii',12,16) === 'IHDR' &&
+    safeDimensions(data.readUInt32BE(16), data.readUInt32BE(20)) && !data.includes('acTL')
+  const type = png ? 'png' : signature.startsWith('ffd8ff') && jpegSizeAllowed(data) ? 'jpeg' : ''
   return type ? 'data:image/' + type + ';base64,' + data.toString('base64') : ''
 }
 

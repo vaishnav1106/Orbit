@@ -70,14 +70,14 @@ export function MediaSettings() {
 
 let context: AudioContext | undefined
 let analyser: AnalyserNode | undefined
+let source: MediaElementAudioSourceNode | undefined
 async function analyse() {
   if (!context) {
     context = new AudioContext()
-    const source = context.createMediaElementSource(audio)
+    source = context.createMediaElementSource(audio)
     source.connect(context.destination)
     analyser = context.createAnalyser()
     analyser.fftSize = 512
-    source.connect(analyser)
     audio.addEventListener('play', () => void context?.resume())
   }
   if (context.state !== 'running') await context.resume()
@@ -93,18 +93,21 @@ export function Visualization({ playing }: { playing: boolean }) {
     if (!ctx) return
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
     let frame = 0
+    let attached = false
     let active = true
     let previous = 0
     const samples = new Uint8Array(512)
     function schedule() {
       cancelAnimationFrame(frame)
+      if (attached && analyser) { source?.disconnect(analyser); attached = false }
       if (!active || document.hidden) return
       void analyse().then(node => {
         if (!active || document.hidden) return
+        if (!attached) { source?.connect(node); attached = true }
         function draw(time: number) {
           if (!ctx || !active || document.hidden) return
           if (!reduced.matches) frame = requestAnimationFrame(draw)
-          if (!reduced.matches && time - previous < 42) return
+          if (!reduced.matches && time - previous < 55) return
           previous = time
           ctx.clearRect(0, 0, 640, 66)
           ctx.strokeStyle = ctx.fillStyle = '#8b9dff'
@@ -131,6 +134,7 @@ export function Visualization({ playing }: { playing: boolean }) {
     reduced.addEventListener('change', schedule)
     return () => {
       active = false
+      if (attached && analyser) source?.disconnect(analyser)
       cancelAnimationFrame(frame)
       document.removeEventListener('visibilitychange', schedule)
       reduced.removeEventListener('change', schedule)

@@ -191,3 +191,17 @@ test('history is disabled by default, with explicit enable and clear operations'
   assert.equal(history.handle({ type: 'clear' })!.total, 0)
   db.close()
 })
+
+import { imageData } from '../src/main/media/sessions'
+
+test('oversized or active artwork cannot become a rendered URL', () => {
+  const png = Buffer.alloc(33)
+  png.write('89504e470d0a1a0a','hex')
+  png.write('IHDR',12)
+  png.writeUInt32BE(65535,16)
+  png.writeUInt32BE(65535,20)
+  assert.equal(imageData(png), '')
+  assert.equal(imageData(Buffer.from('<svg onload="alert(1)">')), '')
+  assert.equal(imageData(Buffer.alloc(524289)), '')
+  assert.equal(imageData(Buffer.from('ffd8ff','hex')), '')
+})

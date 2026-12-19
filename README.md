@@ -24,7 +24,7 @@ remain available and device controls report that the helper is unavailable.
 | --- | --- |
 | `npm run dev` | Launch Electron with the loopback Vite server and React Fast Refresh |
 | `npm run typecheck` | Check the Electron and renderer TypeScript projects |
-| `npm test` | Run in-memory SQLite tests and mock Windows hardware and power tests |
+| `npm test` | Run productivity, media, SQLite, IPC and mock hardware tests |
 | `npm run build` | Run both type checks and build the three bundles in `out/` |
 | `npm run preview` | Build and open the production UI from local files |
 
@@ -52,14 +52,20 @@ remain available and device controls report that the helper is unavailable.
   if more than one monitor supports brightness changes.
 - **Power controls** open a separate Windows confirmation dialog. Cancel is the
   default for lock, sleep, restart and shutdown. Save work before confirming.
-- **Now playing** still simulates playback without audio. Voice input and the
-  remaining placeholder pages are outside this phase.
+- **Now playing** on Home shares the selected player with Music. Open Music
+  to choose a Windows session, import files, create playlists, manage the
+  queue, launch the mini player or set a playback sleep timer.
+- **Audio mixer** lists sessions on each Windows output. Changes affect the
+  actual session. Use Sound settings to change the Windows default output.
+- **Preferences** in Music lets you opt into global shortcuts and an
+  always-on-top mini player. Opt into local listening records in History.
+  Configure optional focus audio in Focus. Voice input remains unavailable.
 
-Productivity data lives in `productivity.sqlite` in the current Electron user
+Productivity data and media references live in `productivity.sqlite` in the current Electron user
 profile. ORBIT imports Phase 2 tasks once per original ID and keeps their
 localStorage source intact. Open each previously used development or production
 origin once to import its list. There is no account or cloud sync.
 
-See [dashboard architecture](docs/dashboard.md), [productivity](docs/productivity.md)
-and [Windows integration](docs/windows.md)
+See [dashboard architecture](docs/dashboard.md), [productivity](docs/productivity.md),
+[media and backups](docs/media.md) and [Windows integration](docs/windows.md)
 for device requirements, privacy, capability limits and verification.

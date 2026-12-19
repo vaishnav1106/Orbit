@@ -15,13 +15,14 @@ All UI paths below are relative to `src/renderer/src/`.
 | `productivity/` | Tasks, projects, notes, Focus, scheduling, daily tracking and insights |
 | `store/system.ts` | One subscription for Home and System, including display selection |
 | `system/` | System page, performance charts and power controls |
-| `assets/` | Local SVG landscape and preview album art |
+| `assets/` | Bundled dashboard artwork |
+| `media/` | Shared player, Music, mini-player UI and listening insights |
 
 React Activity preserves dashboard state while another page is visible. It pauses
 the hidden widgets' effects. The focus timer keeps a deadline and recalculates the
 remaining time when Home becomes visible again. The clock refreshes on minute
-boundaries and visibility changes. Playback is a silent preview and pauses away
-from Home.
+boundaries and visibility changes. The [media controller](media.md) lives outside
+the Home widgets. Local playback continues when navigating to other pages.
 
 The main process persists [productivity data](productivity.md) in SQLite.
 Home, Tasks and the focus selector share a Zustand store. The selector offers
@@ -65,6 +66,6 @@ content security policy blocks network connections.
 5. Assign a task to a focus session. Check the 45-minute default, edit it to one
    minute, start, pause, resume, switch pages and return. Check completion at
    zero and reset. Try an invalid duration.
-6. Check the media preview and disabled microphone. Compare Home and System
+6. Check Home and Music for the same playback state. Compare Home and System
    readings. Test slider writes and power commands only during an explicitly
    authorized manual session or against mocks.

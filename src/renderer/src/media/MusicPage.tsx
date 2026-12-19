@@ -29,7 +29,7 @@ export function Artwork({ src }: { src?: string }) {
 export function Transport({ session: s, compact = false }: { session: MediaSession; compact?: boolean }) {
   const can = s.capabilities
   const playing = s.status === 'Playing'
-  const main = resolveAction(s, playing ? 'pause' : 'play') ??
+  const main = s.status === 'Changing' ? undefined : resolveAction(s, playing ? 'pause' : 'play') ??
     (can.includes('toggle') ? 'toggle' : undefined)
   return <div className="transport music-buttons">
     {!compact && can.includes('shuffle') && <IconButton icon={Shuffle} label="Shuffle" aria-pressed={!!s.shuffle} onClick={() => void transport('shuffle', undefined, s)} />}

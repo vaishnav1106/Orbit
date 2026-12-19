@@ -158,6 +158,7 @@ export function startLocal() {
     if (getState().queue.restore && Date.now() - lastSave > 8000) save()
   }
   audio.onended = () => void enqueue({ type: 'ended' }, true)
+  window.addEventListener('beforeunload', save)
   audio.onerror = () => {
     if (!loaded) return
     setState({ error: 'File unavailable, corrupted or unsupported. Select Relink in Library to choose a replacement.' })

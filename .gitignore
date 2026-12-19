@@ -6,3 +6,13 @@ out/
 .env
 .env.*.local
 .env.local
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+*.mp3
+*.wav
+*.ogg
+*.flac
+*.m4a
+*.aac

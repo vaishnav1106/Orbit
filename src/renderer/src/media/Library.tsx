@@ -34,6 +34,11 @@ function TrackList({ tracks, playlist, queue = false }: { tracks: LocalTrack[]; 
   const visible = tracks.slice(start, start + 16)
   const ids = visible.map(t => t.id).join(',')
   useEffect(() => {
+    const check = () => refresh(n => n + 1)
+    window.addEventListener('focus', check)
+    return () => window.removeEventListener('focus', check)
+  }, [])
+  useEffect(() => {
     let active = true
     if (ids) void window.orbit.missing(ids.split(',')).then(items => { if (active) mark(items) }).catch(() => {})
     return () => { active = false }
