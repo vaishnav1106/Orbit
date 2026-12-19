@@ -14,7 +14,7 @@ test('themes reject executable fields and recover corrupt preferences',()=>{
   }
   assert.ok(!themeSchema.safeParse({...themes[0],css:'@import url(x)'}).success)
   assert.ok(!themeSchema.safeParse({...themes[0],tokens:{...themes[0].tokens,card:'url(x)'}}).success)
-  assert.deepEqual(recover({look:{size:1}}),defaults())
+  assert.deepEqual(recover({look:{size:1}}).look,defaults().look)
   assert.ok(personalSchema.safeParse(defaults()).success)
 })
 test('Windows and scheduled theme switching honor local time and midnight',()=>{
@@ -23,4 +23,17 @@ test('Windows and scheduled theme switching honor local time and midnight',()=>{
   assert.equal(resolveTheme(a,true).id,'Orbit Dark')
   assert.equal(resolveTheme({...a,mode:'Schedule'},false,new Date(2026,3,1,2)).id,'Orbit Dark')
   assert.equal(resolveTheme({...a,mode:'Schedule',sunrise:'16:00',sunset:'05:00'},false,new Date(2026,3,1,2)).id,'Pure Light')
+})
+
+import { initialLayout,kinds,layoutSchema,move,span,widget } from '../src/shared/personal/widgets'
+test('widget options, bounds, reordering and responsive grid flow',()=>{
+  for(const kind of kinds) assert.ok(layoutSchema.safeParse([widget(kind)]).success,kind)
+  const list=initialLayout()
+  assert.equal(move(list,0,3)[3].id,list[0].id)
+  assert.ok(!layoutSchema.safeParse([list[0],list[0]]).success)
+  assert.ok(!layoutSchema.safeParse([widget('Focus',{seconds:true})]).success)
+  assert.ok(!layoutSchema.safeParse([widget('Focus',{duration:200})]).success)
+  assert.ok(!layoutSchema.safeParse([{...list[0],width:7}]).success)
+  assert.deepEqual([480,800,1200].map(w=>span(2,w)),[6,3,2])
+  assert.deepEqual(recover({...defaults(),layout:list}).layout,list)
 })

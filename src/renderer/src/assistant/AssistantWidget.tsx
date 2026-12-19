@@ -11,7 +11,8 @@ import { Core } from './AssistantPage'
 import { VoiceButton } from './Speech'
 import { useVoice } from './voice'
 
-export function AssistantWidget({ navigate }: { navigate: (page: Page) => void }) {
+import type { WidgetConfiguration } from '../../../shared/personal/widgets'
+export function AssistantWidget({ navigate,config:options={} }: { navigate: (page: Page) => void;config?:WidgetConfiguration }) {
   const { config, progress, busy, workflow } = useAssistant()
   const { preferences: p, rules, automation } = config
   const { speaking, listening, starting } = useVoice()
@@ -34,7 +35,7 @@ export function AssistantWidget({ navigate }: { navigate: (page: Page) => void }
     p.workspace && 'Open ' + p.workspace,p.playlist && 'Play playlist ' + p.playlist,p.routine && 'Run workflow ' + p.routine]
   return <section className="suite suite-card mt-5" aria-label="Assistant overview">
     <header className="suite-line">
-      <div className="suite-tools"><Core active={!!status} /><div>
+      <div className="suite-tools"><Core active={!!status && options.animate!==false} /><div>
         <strong>{p.display} · {status || 'Ready'}</strong>
         {summary && <p className="subtle">Today · {summary}</p>}
       </div></div>
@@ -46,9 +47,9 @@ export function AssistantWidget({ navigate }: { navigate: (page: Page) => void }
       <IconButton type="submit" label="Review command" icon={ArrowUp} disabled={busy || !draft.trim()} />
     </form>
     <div className="suite-tools prompts">
-      {[...new Set(shortcuts.filter(Boolean))].map(label => <button key={label} disabled={busy} onClick={() => send(label)}>{label}</button>)}
+      {options.commands!==false && [...new Set(shortcuts.filter(Boolean))].map(label => <button key={label} disabled={busy} onClick={() => send(label)}>{label}</button>)}
     </div>
-    {suggestion && <div className="suite-line flex-wrap gap-2">
+    {options.suggestions!==false && suggestion && <div className="suite-line flex-wrap gap-2">
       <span>{suggestion.text}</span>
       <div className="suite-tools prompts">
         <button onClick={() => navigate(suggestion.page)}>Open {suggestion.page}</button>

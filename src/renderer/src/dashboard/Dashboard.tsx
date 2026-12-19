@@ -1,19 +1,31 @@
-import { ClockWidget } from './ClockWidget'
-import { FocusWidget } from './FocusWidget'
-import { MediaWidget } from './MediaWidget'
-import { QuickControlsWidget } from './QuickControlsWidget'
-import { SystemHealthWidget } from './SystemHealthWidget'
-import { TasksWidget } from './TasksWidget'
+import { useState } from 'react'
+import { PanelsTopLeft } from 'lucide-react'
+import { create } from 'zustand'
+import { save,usePersonal } from '../personal/store'
+import type { Page } from '../layout/navigation'
+import type { DashboardLayout } from '../../../shared/personal/widgets'
+import { registry } from './registry'
+import { Editor } from './Editor'
 
-export function Dashboard({ openMusic }: { openMusic: () => void }) {
-  return (
+export const useEditing=create<{active:boolean}>(()=>({active:false}))
+export function Dashboard({navigate}:{navigate:(page:Page)=>void}) {
+  const layout=usePersonal(s=>s.layout)
+  const active=useEditing(s=>s.active)
+  const [draft,set]=useState<DashboardLayout>()
+  if(active) return <Editor items={draft??layout} edit={set} finish={apply=>{
+    if(apply&&draft)save({layout:draft},true)
+    set(undefined)
+    useEditing.setState({active:false})
+  }}/>
+  return <>
     <div className="dashboard">
-      <ClockWidget />
-      <MediaWidget openMusic={openMusic} />
-      <QuickControlsWidget />
-      <SystemHealthWidget />
-      <FocusWidget />
-      <TasksWidget />
+      {layout.filter(w=>!w.hidden).map(w=>{
+        const Render=registry.get(w.kind)!.render
+        return <div className="tile" data-span={w.width} data-height={w.height} key={w.id}>
+          <Render {...w} navigate={navigate}/>
+        </div>
+      })}
     </div>
-  )
+    <button className="secondary-button mt-4" onClick={()=>useEditing.setState({active:true})}><PanelsTopLeft size={16}/>Edit dashboard</button>
+  </>
 }

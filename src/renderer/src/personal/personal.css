@@ -29,3 +29,19 @@
 :root .suite-line > * { min-width:0; }
 :root .icon-button { min-width:32px; }
 :root .icon-button:focus-visible,:root button:focus-visible { outline:2px solid var(--focus-ring); outline-offset:2px; }
+.tile { --span:2; min-width:0; position:relative; grid-column:span var(--span); align-self:stretch; }
+.tile[data-span="3"] { --span:3; }
+.tile[data-span="4"] { --span:4; }
+.tile[data-span="5"] { --span:5; }
+.tile[data-span="6"] { --span:6; }
+.tile[data-height="2"] { min-height:calc(var(--row-height)*1.5); }
+.tile[data-height="3"] { min-height:calc(var(--row-height)*2); }
+.tile > :is(.widget,.suite-card) { height:100%; margin:0; overflow-wrap:anywhere; }
+.tile[data-height]:not([data-height="1"]) .clock-widget { height:100%; }
+.tile .widget > header { flex-wrap:wrap; }
+.tile .widget .task-list { max-height:clamp(110px,22vh,280px); }
+.editing .tile { cursor:grab; padding-bottom:28px; }
+.editing summary { cursor:pointer; color:var(--color-accent-ink); }
+.resize-tile { cursor:nwse-resize;position:absolute;bottom:4px;right:4px;padding:5px;touch-action:none;color:var(--color-secondary); }
+@container (width < 920px) { .tile[data-span="2"] { --span:3; } }
+@container (width < 660px) { .tile[data-span] { --span:6; } }

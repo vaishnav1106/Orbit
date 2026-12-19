@@ -69,11 +69,20 @@ const TaskChoice = memo(function TaskChoice() {
   )
 })
 
-export function FocusWidget() {
+import type { WidgetConfiguration } from '../../../shared/personal/widgets'
+import { useAssistant } from '../assistant/store'
+export function FocusWidget({config={}}:{config?:WidgetConfiguration}) {
+  const goal=useAssistant(s=>s.config.preferences.goal)
   const [editing, setEditing] = useState(false)
   const { minutes, seconds, running, paused, toggle, reset, changeDuration, mode } = useCountdown()
-  const total = minutes * 60
-  const time = [Math.floor(seconds / 60), seconds % 60].map((n) => String(n).padStart(2, '0')).join(':')
+  const preset=config.duration && !running && !paused ? config.duration : undefined
+  const total = (preset??minutes) * 60
+  const shown=preset?total:seconds
+  async function start(){
+    if(preset && !await run({type:'configure',mode:'Custom',minutes:preset,taskId:useWorkspace.getState().timer.taskId})) return
+    toggle()
+  }
+  const time = [Math.floor(shown / 60), shown % 60].map((n) => String(n).padStart(2, '0')).join(':')
   const label = running ? 'Pause' : paused ? 'Resume' : 'Start'
 
   return (
@@ -82,9 +91,9 @@ export function FocusWidget() {
       title="Focus session"
       icon={Timer}
       action={
-        <button className="edit-duration" disabled={running || paused} aria-label="Edit focus duration" title="Edit focus duration"
+        <button className="edit-duration" disabled={running || paused || !!preset} aria-label="Edit focus duration" title="Edit focus duration"
           onClick={() => setEditing(true)}>
-          {minutes} min <Pencil size={13} aria-hidden="true" />
+          {preset??minutes} min <Pencil size={13} aria-hidden="true" />
         </button>
       }
     >
@@ -93,7 +102,7 @@ export function FocusWidget() {
           <svg viewBox="0 0 120 120" aria-hidden="true">
             <circle cx="60" cy="60" r="56" stroke="var(--track)" />
             <circle cx="60" cy="60" r="56" stroke="var(--color-accent)" pathLength={100}
-              strokeDasharray={100} strokeDashoffset={100 * (1 - seconds / total)} strokeLinecap="round" />
+              strokeDasharray={100} strokeDashoffset={100 * (1 - shown / total)} strokeLinecap="round" />
           </svg>
           <time role="timer" aria-label={`${time} remaining`}>{time}</time>
           <span role="status" className="text-xs text-secondary">
@@ -101,9 +110,10 @@ export function FocusWidget() {
           </span>
         </div>
         <div className="grid min-w-0 gap-5">
-          <TaskChoice />
+          {config.task!==false && <TaskChoice />}
+          {config.goal && <p className="subtle">Daily goal · {goal} min</p>}
           <div className="flex gap-2">
-            <button type="button" className="primary-button flex-1" onClick={toggle}>
+            <button type="button" className="primary-button flex-1" onClick={()=>void start()}>
               {running ? <Pause size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
               {label}
             </button>

@@ -5,8 +5,10 @@ import { selectedSession, useMedia, useMusicTab } from '../media/store'
 import { center } from '../media/center'
 import { Artwork, Progress, Transport } from '../media/MusicPage'
 
-export function MediaWidget({ openMusic }: { openMusic: () => void }) {
-  const s = useMedia(selectedSession)
+import type { WidgetConfiguration } from '../../../shared/personal/widgets'
+
+export function MediaWidget({ openMusic,config={} }: { openMusic: () => void;config?:WidgetConfiguration }) {
+  const s = useMedia(state=>config.source ? config.source==='local'?state.local:state.sessions?.find(v=>v.app===config.source) : selectedSession(state))
   function open(library: boolean) {
     useMusicTab.setState({ tab: library ? 'Library' : 'Now playing' })
     openMusic()
@@ -18,14 +20,14 @@ export function MediaWidget({ openMusic }: { openMusic: () => void }) {
     <div className="media-content">
       {s ? <>
         <div className="flex items-center gap-3 min-w-0">
-          <Artwork src={s.art} />
+          {config.art!==false && <Artwork src={s.art} />}
           <div className="min-w-0">
             <p className="font-semibold truncate">{s.title || 'Title unavailable'}</p>
             <p className="text-[13px] text-secondary truncate">{[s.artist,s.name].filter(Boolean).join(' · ')}</p>
           </div>
         </div>
-        <Progress session={s} key={s.id} />
-        <Transport session={s} compact />
+        {config.progress!==false && <Progress session={s} key={s.id} />}
+        <Transport session={s} compact={config.compact??true} />
       </> : <div className="grid place-items-center gap-2 text-secondary my-auto">
         <Music2 className="text-accent" size={22} /><p>No active media</p>
         <button className="secondary-button text-accent" onClick={() => open(true)}>Open music library</button>

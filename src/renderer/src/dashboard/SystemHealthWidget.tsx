@@ -4,8 +4,17 @@ import { WidgetCard } from '../components/WidgetCard'
 import { useSystem } from '../store/system'
 import { percent } from '../system/format'
 
-export function SystemHealthWidget() {
-  const snapshot = useSystem((state) => state.snapshot)
+import { useEffect,useState } from 'react'
+import type { WidgetConfiguration } from '../../../shared/personal/widgets'
+export function SystemHealthWidget({config={}}:{config?:WidgetConfiguration}) {
+  const [snapshot,set]=useState(useSystem.getState().snapshot)
+  useEffect(()=>{
+    set(useSystem.getState().snapshot)
+    if (!config.refresh || config.refresh==='Live') return useSystem.subscribe(s=>set(s.snapshot))
+    const timer=setInterval(()=>set(useSystem.getState().snapshot),parseInt(config.refresh)*1000)
+    return ()=>clearInterval(timer)
+  },[config.refresh])
+  const chart=config.chart && snapshot?.history.slice(-30)
   const battery = snapshot?.battery
   const readings = [
     { label: 'CPU', icon: Cpu, value: snapshot?.cpu, color: 'text-accent' },
@@ -16,7 +25,7 @@ export function SystemHealthWidget() {
   return (
     <WidgetCard title="System health" icon={Activity}>
       <div className="health-metrics">
-        {readings.map(({ label, icon: Icon, value, color }) => (
+        {readings.filter((_,i)=>!config.metrics || config.metrics.includes((['CPU','RAM','Battery'] as const)[i])).map(({ label, icon: Icon, value, color }) => (
           <div className="health-reading" key={label}>
             <Icon className="text-secondary" size={17} aria-hidden="true" />
             <span>{label}</span>
@@ -33,6 +42,10 @@ export function SystemHealthWidget() {
           </div>
         ))}
       </div>
+      {chart && chart.length>1 && <svg viewBox="0 0 150 30" className="mt-3 max-h-16" role="img" aria-label="Recent processor and memory usage, latest values above">
+        {(['cpu','memory'] as const).map((key,i)=><polyline key={key} stroke={i?'var(--chart-alt)':'var(--color-accent)'} fill="none"
+          points={chart.map((p,x)=>p[key]==null?'':(x*149/(chart.length-1))+','+(29-p[key]*.28)).join(' ')} />)}
+      </svg>}
     </WidgetCard>
   )
 }

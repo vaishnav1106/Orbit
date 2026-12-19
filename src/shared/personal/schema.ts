@@ -18,12 +18,14 @@ const look: z.ZodType<AppearancePreferences> = z.strictObject({
   spacing:range(8,32), width:range(184,300), font:z.enum(fonts), size:range(13,18), scale:range(90,150),
   motion:z.enum(['Full','Subtle','Off']), highContrast:z.boolean()
 }).refine(a => a.mode !== 'Schedule' || a.sunrise !== a.sunset)
+import { initialLayout, layoutSchema } from './widgets'
+
 export const personalSchema = z.strictObject({
-  version: z.literal(1), look, onboarded: z.boolean()
+  version: z.literal(1), layout:layoutSchema.default(initialLayout), look, onboarded: z.boolean()
 })
 export type Personal = z.infer<typeof personalSchema>
 export function defaults(existing=true): Personal {
-  return { version: 1, look: structuredClone(appearance), onboarded: existing }
+  return { version: 1, layout:initialLayout(), look: structuredClone(appearance), onboarded: existing }
 }
 export function recover(input: unknown): Personal {
   return personalSchema.safeParse(input).data ?? defaults()

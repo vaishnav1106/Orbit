@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
 import { MoonStar, Sun, Sunrise, Sunset } from 'lucide-react'
 
-const clock = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
-const date = new Intl.DateTimeFormat('en-US', { dateStyle: 'full' })
+import type { WidgetConfiguration } from '../../../shared/personal/widgets'
 
 function greeting(hour: number) {
   if (hour < 5 || hour >= 20) return { icon: MoonStar, text: 'Good evening' }
@@ -11,7 +10,10 @@ function greeting(hour: number) {
   return { icon: Sunset, text: 'Good evening' }
 }
 
-export function ClockWidget() {
+export function ClockWidget({config={}}:{config?:WidgetConfiguration}) {
+  const interval=config.seconds?1000:60000
+  const clock = new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',second:config.seconds?'2-digit':undefined,hour12:config.clock!=='24 hour'})
+  const date = new Intl.DateTimeFormat('en-US',{dateStyle:config.format==='Short'?'short':'full'})
   const [now, setNow] = useState(() => new Date())
 
   useEffect(() => {
@@ -20,7 +22,7 @@ export function ClockWidget() {
       const time = new Date()
       setNow(time)
       window.clearTimeout(timeout)
-      timeout = window.setTimeout(update, 60000 - time.getTime() % 60000)
+      timeout = window.setTimeout(update, interval - time.getTime() % interval)
     }
     update()
     document.addEventListener('visibilitychange', update)
@@ -28,7 +30,7 @@ export function ClockWidget() {
       window.clearTimeout(timeout)
       document.removeEventListener('visibilitychange', update)
     }
-  }, [])
+  }, [interval])
 
   const { icon: Icon, text } = greeting(now.getHours())
   const [time, period] = clock.format(now).split(/\s/)
@@ -41,7 +43,7 @@ export function ClockWidget() {
       <time dateTime={now.toISOString()} className="clock-time">
         {time}<span>{period}</span>
       </time>
-      <p>{date.format(now)}</p>
+      {config.date!==false && <p>{date.format(now)}</p>}
     </section>
   )
 }

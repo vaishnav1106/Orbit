@@ -19,7 +19,7 @@ import type { Page } from './navigation'
 
 import { Builder } from '../assistant/Builder'
 
-import { AssistantWidget } from '../assistant/AssistantWidget'
+
 
 import { Appearance } from '../personal/Appearance'
 
@@ -69,8 +69,7 @@ export function AppLayout() {
         <div className="workspace">
           <WorkspaceStatus />
           <Activity mode={current === 'Home' ? 'visible' : 'hidden'}>
-            <Dashboard openMusic={() => navigate('Music')} />
-            <AssistantWidget navigate={navigate} />
+            <Dashboard navigate={navigate} />
           </Activity>
           {ready && current === 'Tasks' && <TasksPage />}
           {ready && current === 'Notes' && <NotesPage />}

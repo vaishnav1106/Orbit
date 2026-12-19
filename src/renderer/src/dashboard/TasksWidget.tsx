@@ -7,6 +7,8 @@ import { addToday, toggleTask, trash, useWorkspace } from '../store/tasks'
 import { dayKey } from '../../../shared/productivity'
 import { useNow } from '../productivity/Common'
 
+import type { WidgetConfiguration } from '../../../shared/personal/widgets'
+
 function AddTask() {
   const [title, setTitle] = useState('')
   const ready = useWorkspace(s => s.ready)
@@ -37,14 +39,17 @@ function AddTask() {
   )
 }
 
-export function TasksWidget() {
+export function TasksWidget({config={},upcoming=false}:{config?:WidgetConfiguration;upcoming?:boolean}) {
   const today = dayKey(new Date(useNow()))
-  const tasks = useWorkspace(s => s.tasks).filter(t => !t.archived && (t.date === today || (!t.date && !t.project)))
+  const filter=config.filter??(upcoming?'Upcoming':'Today')
+  const tasks = useWorkspace(s => s.tasks).filter(t => !t.archived && (!config.project || t.project===config.project) &&
+    (config.completed!==false || t.status!=='Completed') && (filter==='Today' ? (t.date===today || (!t.date&&!t.project)) :
+      filter==='Priority'? ['High','Urgent'].includes(t.priority):filter==='Upcoming'? t.date>today:true))
   const completed = tasks.filter(task => task.status === 'Completed').length
 
   return (
     <WidgetCard
-      title="Today’s tasks"
+      title={filter==='Today'?'Today’s tasks':filter+' tasks'}
       icon={ListChecks}
       className="tasks-widget"
       action={
@@ -56,7 +61,7 @@ export function TasksWidget() {
       <ProgressBar label="Task completion" max={tasks.length || 1} value={completed} className="mt-3 text-success" />
       {tasks.length > 0 ? (
         <ul className="task-list">
-          {tasks.map((task) => (
+          {tasks.slice(0,config.limit).map((task) => (
             <li key={task.id} className="task-row">
               <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-2">
                 <span className="relative grid shrink-0 place-items-center">
@@ -75,7 +80,7 @@ export function TasksWidget() {
           <span>No tasks yet</span>
         </div>
       )}
-      <AddTask />
+      {filter==='Today' && !config.project && <AddTask />}
     </WidgetCard>
   )
 }
