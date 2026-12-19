@@ -14,6 +14,7 @@ function listen<T>(channel: string, callback: (value: T) => void) {
 }
 
 const orbit: OrbitApi = {
+  history: request => ipcRenderer.invoke(channels.history, request),
   center: request => ipcRenderer.invoke(channels.center, request),
   onMediaEvent: callback => listen(channels.mediaEvent, callback),
   mini: request => ipcRenderer.invoke(channels.mini, request),

@@ -5,6 +5,7 @@ import { IconButton } from '../components/IconButton'
 import { ProgressBar } from '../components/ProgressBar'
 import { run, trash, useWorkspace } from '../store/tasks'
 import { duration, Editor, Empty, useNow } from './Common'
+import { Listening } from '../media/Listening'
 
 function streak(tracker: Tracker, today: string) {
   const days = new Set(tracker.days)
@@ -94,5 +95,6 @@ export function InsightsPage() {
         </tr>)}</tbody>
       </table>
     </section>
+    <Listening compact />
   </section>
 }

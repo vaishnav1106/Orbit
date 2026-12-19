@@ -1,6 +1,7 @@
 import { History, Check, Timer } from 'lucide-react'
 import { isBreak, modes } from '../../../shared/productivity'
 import { FocusWidget } from '../dashboard/FocusWidget'
+import { FocusMedia } from '../media/FocusMedia'
 import { run, useWorkspace } from '../store/tasks'
 import { duration, Empty } from './Common'
 
@@ -26,6 +27,9 @@ export function FocusPage() {
         </div>
       </section>
     </div>
+    <section className="suite-card">
+      <FocusMedia />
+    </section>
     <section className="suite-card">
       <h3><History size={17} />Recent sessions</h3>
       {!sessions.length && <Empty icon={Timer}>Your finished sessions will appear here.</Empty>}

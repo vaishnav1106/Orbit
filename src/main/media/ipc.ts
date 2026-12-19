@@ -1,4 +1,5 @@
-import { shell, type BrowserWindow } from 'electron'
+import { powerMonitor, shell, type BrowserWindow } from 'electron'
+import { MediaHistory } from './history'
 import { Mixer } from './mixer'
 import { channels } from '../../shared/ipc'
 import type { WindowsHost } from '../system/windows'
@@ -22,7 +23,16 @@ export function register(window: BrowserWindow, url: string) {
 export function bindMedia(window: BrowserWindow, url: string, host: WindowsHost, db?: DatabaseSync) {
   const bind = register(window, url)
   const library = db && new MediaLibrary(db)
-  if (library) bindLocal(window, bind, library)
+  if (library) {
+    bindLocal(window, bind, library)
+    const history = new MediaHistory(library)
+    bind(channels.history, 1, input => history.handle(input))
+    const stop = () => { try { history.stop() } catch { /* Storage may be unavailable at shutdown. */ } }
+    powerMonitor.on('suspend', stop)
+    window.on('close', stop)
+    window.webContents.on('did-start-loading', stop)
+    window.once('closed', () => powerMonitor.off('suspend', stop))
+  }
   const mixer = new Mixer(host)
   bind(channels.mixer, 1, value => mixer.handle(value))
   bind(channels.soundSettings, 0, () => window.isFocused() && process.platform === 'win32'

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { shortcuts, visuals, type MediaPreferences, type Shortcut, type SleepTimer } from '../../shared/controls'
+import { initialPrefs, shortcuts, visuals, type MediaPreferences, type Shortcut, type SleepTimer } from '../../shared/controls'
 
 const id = z.string().regex(/^(local|[0-9a-f]{32})$/)
 const level = z.int().min(0).max(100)
@@ -7,6 +7,8 @@ const text = z.string().max(500)
 const minutes = z.int().min(1).max(1440)
 const accelerator = z.string().regex(/^CommandOrControl\+Alt\+[A-Z0-9]$/)
 export const preferences: z.ZodType<MediaPreferences> = z.strictObject({
+  focus: z.strictObject({ target: text, playlist: z.uuid().or(z.literal('')), volume: level.nullable(),
+    start: z.boolean(), resume: z.boolean(), pause: z.boolean(), breaks: z.boolean() }).default(initialPrefs().focus),
   pinned: z.boolean(), visual: z.enum(visuals), preferred: text, keys: z.partialRecord(z.enum(shortcuts), accelerator)
 })
 export const centerRequest = z.discriminatedUnion('type', [

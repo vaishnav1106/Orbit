@@ -28,6 +28,10 @@
   .mini-player button { -webkit-app-region: no-drag; }
   .mini-player .slider { gap: 2px; font-size: 12px; }
   .mini-player .slider .icon-button { height: 22px; }
+  .media-content .cover { width: 52px; }
+  .media-content .music-buttons { gap: 4px; }
+  .dashboard .media-content .music-progress { font-size: 11px; }
+  .media-actions .icon-button { height: 24px; width: 28px; }
   @container (width < 550px) {
     .track-row { display: grid; grid-template-columns: 36px minmax(0,1fr) auto; gap: 1px 6px; }
     .track-row .item-actions { grid-column: 2 / -1; }

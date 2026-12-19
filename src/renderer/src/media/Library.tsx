@@ -6,8 +6,10 @@ import { Favorite, Imports } from './PlayerControls'
 import { Editor, Empty, SearchBox, Select } from '../productivity/Common'
 import { notify } from '../store/tasks'
 import { enqueue, library, settings, useLibrary } from './player'
+import { historyRequest, useHistory } from './history'
+import { useMusicTab } from './store'
 
-const views = ['All tracks','Artists','Albums','Favorites','Recently added'] as const
+const views = ['All tracks','Artists','Albums','Favorites','Recently added','Recently played'] as const
 const sorts = ['Title','Artist','Album','Date added'] as const
 
 
@@ -90,17 +92,28 @@ function TrackList({ tracks, playlist, queue = false }: { tracks: LocalTrack[]; 
 }
 
 export function LibraryPanel() {
+  const request = useMusicTab(s => s.search)
+  useEffect(() => {
+    if (request) {
+      document.querySelector<HTMLInputElement>('input[aria-label="Search local tracks"]')?.focus()
+      useMusicTab.setState({ search: 0 })
+    }
+  }, [request])
   const { tracks } = useLibrary()
   const [view, change] = useState<typeof views[number]>('All tracks')
   const [query, search] = useState('')
   const [sort, order] = useState<typeof sorts[number]>('Title')
   const [group, choose] = useState('')
+  const recent = useHistory(s => s.data?.local) ?? []
+  useEffect(() => { if (view === 'Recently played') void historyRequest() }, [view])
   const key = view === 'Albums' ? 'album' : view === 'Artists' ? 'artist' : null
   const groups = key ? [...new Set(tracks.map(t => t[key]).filter(Boolean))].sort() : []
-  const shown = tracks.filter(t => (!key || !group || t[key] === group) && (view !== 'Favorites' || t.favorite) &&
+  const shown = tracks.filter(t => (view !== 'Recently played' || recent.includes(t.id)) &&
+    (!key || !group || t[key] === group) && (view !== 'Favorites' || t.favorite) &&
     [t.title,t.artist,t.album,t.genre].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
   const field = sort === 'Artist' ? 'artist' : sort === 'Album' ? 'album' : 'title'
-  shown.sort((a, b) => sort === 'Date added' || view === 'Recently added' ? b.added - a.added :
+  shown.sort((a, b) => view === 'Recently played' ? recent.indexOf(a.id) - recent.indexOf(b.id) :
+    sort === 'Date added' || view === 'Recently added' ? b.added - a.added :
     a[field].localeCompare(b[field]) || a.title.localeCompare(b.title))
   return <section className="suite-card">
     <div className="suite-line mb-4"><h3>{shown.length} tracks</h3><Imports /></div>

@@ -3,7 +3,8 @@ import { AudioLines, Disc3, Music2, Pause, Play, Repeat, Repeat1, Shuffle, SkipB
 import { positionAt, resolveAction, type MediaSession } from '../../../shared/media'
 import { IconButton } from '../components/IconButton'
 import { Empty, useNow } from '../productivity/Common'
-import { selectedSession, transport, useMedia } from './store'
+import { selectedSession, transport, useMedia, useMusicTab, tabs } from './store'
+import { Listening } from './Listening'
 import { AudioMixer, MasterVolume } from './AudioMixer'
 import { useLibrary } from './player'
 import { LocalVolume, Favorite, Imports } from './PlayerControls'
@@ -98,16 +99,22 @@ function NowPlaying() {
   </div>
 }
 
-export const tabs = ['Now playing', 'Library', 'Playlists', 'Queue', 'Audio mixer', 'Preferences'] as const
 export function MusicPage() {
-  const [tab, change] = useState<typeof tabs[number]>('Now playing')
+  const tab = useMusicTab(s => s.tab)
   const error = useLibrary(s => s.error)
   const session = useMedia(selectedSession)
   return <section className="suite music-page">
     <nav className="suite-tabs" aria-label="Music views">{tabs.map(t =>
-      <button key={t} aria-pressed={t === tab} onClick={() => change(t)}>{t}</button>)}<MiniButton /></nav>
+      <button key={t} aria-pressed={t === tab} onClick={() => useMusicTab.setState({ tab: t })}>{t}</button>)}<MiniButton /></nav>
     {tab === 'Now playing' && <><NowPlaying /><Sleep session={session} /></>}
     {tab === 'Preferences' && <MediaSettings />}
+    {tab === 'History' && <Listening />}
+    {session && tab !== 'Now playing' && <section className="suite-card suite-line">
+      <div className="flex items-center gap-3 min-w-0 flex-1"><Artwork src={session.art} /><div className="min-w-0">
+        <strong className="block truncate">{session.title || session.name}</strong><p className="subtle truncate">{session.name} · {session.status}</p>
+      </div></div>
+      <Transport session={session} compact />
+    </section>}
     {tab === 'Audio mixer' && <AudioMixer />}
     {error && <p role="alert" className="suite-warning">{error}</p>}
     <Suspense fallback={<p>Loading library…</p>}>

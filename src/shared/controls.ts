@@ -2,6 +2,7 @@ export const shortcuts = ['Toggle playback','Next track','Previous track','Toggl
 export type Shortcut = typeof shortcuts[number]
 export const visuals = ['Off','Spectrum','Waveform','Minimal'] as const
 export interface MediaPreferences {
+  focus: { target: string; playlist: string; volume: number | null; start: boolean; resume: boolean; pause: boolean; breaks: boolean }
   pinned: boolean
   preferred: string
   visual: typeof visuals[number]
@@ -32,4 +33,7 @@ export type MediaEvent =
   | { type: 'message'; message: string }
   | { type: 'control'; action: Shortcut | 'volume'; id?: string; value?: number }
 
-export const initialPrefs = (): MediaPreferences => ({ pinned: false, preferred: '', visual: 'Off', keys: {} })
+export const initialPrefs = (): MediaPreferences => ({
+  pinned: false, preferred: '', visual: 'Off', keys: {},
+  focus: { target: 'local', playlist: '', volume: null, start: false, resume: false, pause: false, breaks: false }
+})

@@ -157,3 +157,37 @@ test('mini snapshots and controls validate IDs and keep bounds on a visible moni
   assert.equal(bounds.x, -1024)
   assert.equal(bounds.y, 588)
 })
+
+import { ListeningMeter, MediaHistory } from '../src/main/media/history'
+import type { ListeningRecord } from '../src/shared/history'
+
+test('listening counts one observed source, excludes pauses and sleep gaps and records local ends', () => {
+  let now = 0
+  const records: ListeningRecord[] = []
+  const meter = new ListeningMeter(record => records.push(record), () => now)
+  const item = { id: 'local', title: 'Song', artist: 'Test', album: '', track: randomUUID(), source: 'Local', playing: true, ended: false }
+  meter.observe(item)
+  now = 4000
+  meter.observe({ ...item, playing: false })
+  now = 9000
+  meter.observe(item)
+  now = 12000
+  meter.observe({ ...item, playing: false, ended: true })
+  now = 20000
+  meter.observe({ ...item, id: 'b' })
+  now = 60000
+  meter.observe(null)
+  assert.deepEqual(records.map(row => [row.duration,row.complete]), [[4000,false],[3000,true]])
+})
+
+test('history is disabled by default, with explicit enable and clear operations', () => {
+  const db = new DatabaseSync(':memory:')
+  migrateMedia(db)
+  const history = new MediaHistory(new MediaLibrary(db))
+  assert.equal(history.handle({ type: 'read' })!.enabled, false)
+  assert.equal(history.handle({ type: 'enable', enabled: true })!.enabled, true)
+  db.exec("INSERT INTO listening VALUES('1',1,4000,0,'Title','Artist','','Source','')")
+  assert.equal(history.handle({ type: 'read' })!.total, 4000)
+  assert.equal(history.handle({ type: 'clear' })!.total, 0)
+  db.close()
+})

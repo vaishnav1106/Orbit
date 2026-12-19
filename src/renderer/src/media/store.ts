@@ -2,6 +2,10 @@ import { create } from 'zustand'
 import type { Action, MediaSession } from '../../../shared/media'
 import { notify } from '../store/tasks'
 
+export const tabs = ['Now playing', 'Library', 'Playlists', 'Queue', 'Audio mixer', 'History', 'Preferences'] as const
+export type MusicTab = typeof tabs[number]
+export const useMusicTab = create<{ tab: MusicTab; search: number }>(() => ({ tab: 'Now playing', search: 0 }))
+
 export const useMedia = create<{
   sessions: MediaSession[] | null
   local?: MediaSession

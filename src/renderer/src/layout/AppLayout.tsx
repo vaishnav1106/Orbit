@@ -60,7 +60,7 @@ export function AppLayout() {
         <div className="workspace">
           <WorkspaceStatus />
           <Activity mode={current === 'Home' ? 'visible' : 'hidden'}>
-            <Dashboard />
+            <Dashboard openMusic={() => navigate('Music')} />
           </Activity>
           {ready && current === 'Tasks' && <TasksPage />}
           {ready && current === 'Notes' && <NotesPage />}
