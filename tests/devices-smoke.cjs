@@ -67,6 +67,8 @@ async function test(desktop){
   const base='http://127.0.0.1:'+server.address().port+'/'
   const laptop=await browser(desktop)
   await laptop.click('Devices')
+  await require('./connect-smoke.cjs')(desktop,laptop,profile)
+  await laptop.click('Quick share')
   const phone=new BrowserWindow({width:390,height:844,useContentSize:true,show:false,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}})
   phone.webContents.on('console-message',e=>{if(e.level==='error')console.log('Web app error',e.message.slice(0,160))})
   await phone.loadURL(base)

@@ -1,0 +1,16 @@
+.connected .suite-line {gap:10px;flex-wrap:wrap}
+.connected h3,.connected summary {display:flex;gap:8px;align-items:center}
+.connected summary {cursor:pointer;color:var(--color-accent-ink)}
+.connected summary::after {content:'+';margin-left:auto}
+.connected details[open]>summary::after {content:'−'}
+.connected details[open]>summary,.connected legend {margin-bottom:12px}
+.connected .scope-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px;padding-block:10px}
+.connected .scope-list label:has([type=checkbox]) {display:flex;align-items:center;gap:9px}
+.connected .scope-list input[type=checkbox] {width:17px;height:17px;accent-color:var(--color-accent);flex-shrink:0}
+.connected .device-grid {align-items:start}
+.connected fieldset,.connected .field {min-width:0;width:100%}
+.connected .connect-dialog {margin:auto;color:inherit;width:min(94vw,480px);max-height:90vh;overscroll-behavior:contain;overflow:auto;background:var(--color-card)}
+.connected .connect-dialog::backdrop {background:rgb(0 0 0 / 65%)}
+.connected .connect-dialog:not([open]) {display:none}
+.connected .connect-dialog img {width:min(100%,370px);image-rendering:pixelated;justify-self:center;background:white;border-radius:8px}
+.connected code {overflow-wrap:anywhere;font-size:.9em}

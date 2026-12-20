@@ -30,7 +30,7 @@ import {center} from '../media/center'
 import {notify} from '../store/tasks'
 
 import type {Category} from '../personal/Settings'
-const Devices=lazy(()=>import('../devices/Devices').then(m=>({default:m.Devices})))
+const Devices=lazy(()=>import('../devices/Connected'))
 const Settings=lazy(()=>import('../personal/Settings'))
 
 const compactWindow = window.matchMedia('(max-width: 1100px)')
