@@ -2,7 +2,7 @@
   "name": "orbit-control-center",
   "productName": "ORBIT Control Center",
   "description": "A Windows desktop control center and personal productivity app.",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0-rc.2",
   "private": true,
   "author": "ORBIT contributors",
   "main": "out/main/index.js",

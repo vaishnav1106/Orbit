@@ -23,7 +23,15 @@ function metadata(file) {
 function checkContent(path,bytes) {
   assert(!/(?:^|[\\/])(?:\.env.*|tests?|fixtures|\.git|\.npmrc)(?:[\\/]|$)|\.(?:sqlite.*|db|log|map|ts|tsx|pem|pfx|key|node)$/i.test(path),path)
   if(/\.(?:js|cjs|mjs|html|json|css)$/i.test(path)) {
-    assert(!/(?:gh[pousr]_[\w-]{24,}|github_pat_\w{30,}|sk-[\w-]{30,}|BEGIN [A-Z ]*PRIVATE KEY|[A-Z]:[\\/]+Users[\\/])/i.test(bytes.toString()),'Private data pattern in '+path)
+    // These verified dependencies build PEM output at runtime. Recognize only their
+    // empty header literals, and still scan the entire file for embedded secrets.
+    let source=bytes.toString()
+    const file=path.replaceAll('\\','/')
+    if(file==='node_modules/selfsigned/index.js'||/^node_modules\/@peculiar\/webcrypto\/build\/webcrypto(?:\.es)?\.js$/.test(file)){
+      assert(bytes.equals(fs.readFileSync(file)),'Unexpected certificate dependency')
+      source=source.replace(/-----BEGIN PRIVATE KEY-----(?=\/,[ ]*''\)|\\n' \+|\\n\$\{(?:internalKey|key)\.data\.toString\("base64"\)\})/g,'')
+    }
+    assert(!/(?:gh[pousr]_[\w-]{24,}|github_pat_\w{30,}|sk-[\w-]{30,}|BEGIN [A-Z ]*PRIVATE KEY|[A-Z]:[\\/]+Users[\\/])/i.test(source),'Private data pattern in '+path)
     const text=bytes.toString().replaceAll('\\\\','/').replaceAll('\\','/').toLowerCase()
     assert(!text.includes(resolve('.').replaceAll('\\','/').toLowerCase()),'Local build directory in '+path)
   }
@@ -42,7 +50,7 @@ async function inspect(stage = () => {}) {
   }
   stage('Check desktop entry points and production content security policy')
   for(const name of ['out/main/index.js','out/main/metadata.js','out/preload/index.js','out/renderer/index.html',
-      'node_modules/music-metadata/package.json','node_modules/zod/package.json'])assert.ok(read(name).length)
+      'node_modules/music-metadata/package.json','node_modules/ws/package.json','node_modules/selfsigned/index.js','node_modules/zod/package.json'])assert.ok(read(name).length)
   assert.equal(JSON.parse(read('package.json')).version,version)
   const code = read('out/main/index.js').toString()
   const html = read('out/renderer/index.html').toString()
