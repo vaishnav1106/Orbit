@@ -131,6 +131,22 @@ async function test(win){
   await check("!button('Start setup')")
   await run("orbit.productivity({type:'load',legacy:[{id:'phase-seven',title:'Kept across workspaces',done:false}]})")
   await idle()
+  // Simulate the clock resuming at each boundary without changing Windows time.
+  for(const [hour,scene] of [[4,'moonlight'],[5,'sunrise'],[11,'sunrise'],[12,'daylight'],[16,'daylight'],[17,'sunset'],[19,'sunset'],[20,'moonlight']]){
+    const background=await run(`(async()=>{
+      const ActualDate=window.Date
+      try{
+        window.Date=class extends ActualDate { getHours(){return ${hour}} }
+        document.dispatchEvent(new Event('visibilitychange'))
+        await frame()
+        return getComputedStyle(nodes('.clock-widget')[0]).backgroundImage
+      }finally{
+        window.Date=ActualDate
+        document.dispatchEvent(new Event('visibilitychange'))
+      }
+    })()`)
+    assert.ok(background.includes('clock-'+scene), 'Clock scene at '+hour)
+  }
   await run('document.activeElement.blur();true')
   await key('2',['control'])
   await check("document.querySelector('main').ariaLabel==='Tasks'",'keyboard Tasks')
@@ -243,6 +259,7 @@ async function test(win){
   await wait(300)
   assert.equal(await run("document.documentElement.dataset.contrast"),'true')
   await nav('Home')
+  assert.equal(await run("getComputedStyle(nodes('.clock-widget')[0]).backgroundImage"),'none')
   assert.equal(await run("document.querySelector('main').scrollWidth-document.querySelector('main').clientWidth"),0)
   await nav('Settings')
   await click('Accessibility')

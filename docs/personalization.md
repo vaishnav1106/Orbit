@@ -29,9 +29,12 @@ muted text, accent ink and foreground, information, chart series, focus rings,
 track, spacing, control size, shadow, typography and radius. It adjusts ink
 toward black or white to target the [4.5 to 1 text contrast threshold](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html).
 The Pure Light accent is adjusted from #4F63C9 to #4C5FC1 to maintain
-contrast on the sidebar. The preview shows source values. The clock uses light lettering over
-the bundled horizon illustration. High contrast replaces that illustration
-with a solid surface.
+contrast on the sidebar. The preview shows source values.
+
+The Home clock follows local time. Its lake panorama changes to sunrise at
+5 AM, daylight at noon, sunset at 5 PM and moonlight at 8 PM. These four
+scenes work offline and need no location access. High contrast uses a solid
+surface to keep the time legible.
 
 Tailwind exposes fallback tokens in `styles.css`. The renderer applies CSS
 properties to the root element before loading the workspace and changes them

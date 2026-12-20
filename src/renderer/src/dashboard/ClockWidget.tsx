@@ -6,11 +6,11 @@ import type { WidgetConfiguration } from '../../../shared/personal/widgets'
 import {usePersonal} from '../personal/store'
 import {useAssistant} from '../assistant/store'
 
-function greeting(hour: number) {
-  if (hour < 5 || hour >= 20) return { icon: MoonStar, text: 'Good evening' }
-  if (hour < 12) return { icon: Sunrise, text: 'Good morning' }
-  if (hour < 17) return { icon: Sun, text: 'Good afternoon' }
-  return { icon: Sunset, text: 'Good evening' }
+function timeOfDay(hour: number) {
+  if (hour < 5 || hour >= 20) return { scene: 'moonlight', icon: MoonStar, text: 'Good evening' }
+  if (hour < 12) return { scene: 'sunrise', icon: Sunrise, text: 'Good morning' }
+  if (hour < 17) return { scene: 'daylight', icon: Sun, text: 'Good afternoon' }
+  return { scene: 'sunset', icon: Sunset, text: 'Good evening' }
 }
 
 export function ClockWidget({config={}}:{config?:WidgetConfiguration}) {
@@ -38,10 +38,10 @@ export function ClockWidget({config={}}:{config?:WidgetConfiguration}) {
 
   const custom=usePersonal(s=>s.identity.greeting)
   const name=useAssistant(s=>s.config.preferences.name)
-  const { icon: Icon, text } = greeting(now.getHours())
+  const { scene, icon: Icon, text } = timeOfDay(now.getHours())
   const [time, period] = clock.format(now).split(/\s/)
   return (
-    <section className="clock-widget" aria-label="Local time">
+    <section className="clock-widget" data-scene={scene} aria-label="Local time">
       <h2 className="flex items-center gap-2 font-medium">
         <Icon size={18} aria-hidden="true" />
         {custom||text}{name&&', '+name}

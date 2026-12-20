@@ -88,7 +88,8 @@
 :root .clock-widget {--clock-text:#f4f6ff;--clock-secondary:#d3d9ed;--sun:#ffd89f;color:var(--clock-text)}
 :root .clock-widget p {color:var(--clock-secondary)}
 :root .clock-widget h2 svg {color:var(--sun)}
-:root[data-contrast=true] .clock-widget {background:var(--color-card);border:1px solid var(--color-line);--sun:var(--color-accent);--clock-text:var(--color-primary);--clock-secondary:var(--color-secondary)}
+:root .clock-widget[data-scene=moonlight] {--sun:#bcdcff}
+:root[data-contrast=true] .clock-widget {background:var(--color-card);text-shadow:none;border:1px solid var(--color-line);--sun:var(--color-accent);--clock-text:var(--color-primary);--clock-secondary:var(--color-secondary)}
 :root .top-bar > div, :root .search-trigger { min-width:0; }
 :root .top-bar h1 {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 :root .nav-item {height:auto;min-height:40px;overflow-wrap:anywhere;text-align:left}
