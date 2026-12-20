@@ -2,6 +2,7 @@ import { lazy,Suspense,useEffect,useState } from 'react'
 import { ArrowRight, Search } from 'lucide-react'
 import { categories,formats,locales,modes,type Alert,type Options } from '../../../shared/personal/preferences'
 import { priorities,modes as timerModes } from '../../../shared/productivity'
+import type {ReleaseInfo,Tool,ToolResult} from '../../../shared/release'
 import { current } from '../../../shared/personal/profiles'
 import { useAssistant, request } from '../assistant/store'
 const AssistantSettings=lazy(()=>import('../assistant/Settings').then(m=>({default:m.AssistantSettings})))
@@ -219,13 +220,40 @@ function Notifications(){
 function About(){
   const a=useAbout()
   const {profiles,options}=usePersonal()
-  return <><h2>About ORBIT</h2><section className="suite-card suite">
-    <h3>ORBIT Control Center · {a.app}</h3><p>Personal Windows control center · Electron {a.electron} · {a.os}</p>
-    <p>GitHub · github.com/vaishnav1106/Orbit</p>
-    <p>Local diagnostics · Schema 4 · {options.performance} · {current(profiles).layout.length} widgets</p>
-    <details><summary>Dependency licenses</summary>
-      <p>Electron, React, Vite, Tailwind CSS, Zustand, Zod and Marked · MIT</p><p>TypeScript · Apache-2.0 · Lucide React · ISC · DOMPurify · MPL-2.0 or Apache-2.0 · music-metadata · MIT</p>
-      <p className="subtle">License texts are included with the installed dependencies.</p>
-    </details>
-  </section></>
+  const [info,show]=useState<ReleaseInfo>()
+  const [result,report]=useState<ToolResult>()
+  const [busy,set]=useState(false)
+  async function invoke(tool:Tool){
+    set(true)
+    try{
+      const response=await window.orbit.release(tool)
+      if(response.info)show(response.info)
+      report(response)
+    }catch{report({message:'Unable to reach the desktop service. Please retry.'})}
+    finally{set(false)}
+  }
+  useEffect(()=>{void invoke('info')},[])
+  function action(tool:Tool,title:string){
+    return <button className="secondary-button" disabled={busy} onClick={()=>void invoke(tool)}>{title}</button>
+  }
+  return <><h2>About ORBIT</h2>
+    <section className="suite-card suite">
+      <h3>ORBIT Control Center · {info?.version??a.app}</h3>
+      <p>{info?.channel} {info?.portable?'· Portable':''} · Electron {a.electron} · Windows {a.os.replace(/^win32 /,'')} · {info?.arch}</p>
+      {info&&<p className="subtle">Built {new Date(info.built).toLocaleString()} · Commit <code>{info.commit}</code></p>}
+      <p>github.com/vaishnav1106/Orbit · Project distribution license pending owner approval.</p>
+      <div className="suite-tools">{action('repository','Project repository')}{action('issues','Report an issue')}{action('notices','Third-party notices')}</div>
+    </section>
+    <section className="suite-card suite">
+      <h3>Updates</h3>
+      <p>Checks contact GitHub only when requested. This unsigned build requires manual downloads and installation. Always back up first.</p>
+      <div className="suite-tools">{action('updates','Check for updates')}{action('releases','View releases')}</div>
+      {result?.notes&&<div className="whitespace-pre-wrap break-words">{result.notes}</div>}
+    </section>
+    <section className="suite-card suite">
+      <h3>Local diagnostics</h3><p>Schema 4 · {options.performance} · {current(profiles).layout.length} widgets</p>
+      <div className="suite-tools">{action('logs','Open diagnostic logs')}{action('diagnostics','Save build diagnostics')}</div>
+    </section>
+    <p role="status">{busy?'Working…':result?.message}</p>
+  </>
 }

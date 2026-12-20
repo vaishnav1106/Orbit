@@ -1,0 +1,51 @@
+name: Windows checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 50
+    env:
+      ELECTRON_CACHE: ${{ github.workspace }}\.cache\electron
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.12.0
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run lint --if-present
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run pack:win
+      - run: npm run test:assistant
+      - run: npm run test:media
+      - run: npm run test:personal
+      - run: npm run test:devices
+      - run: npm run test:packaged
+      - run: npm run verify:release
+      - name: Verify clean inputs
+        run: |
+          if ((Get-Content release/manifest.json -Raw | ConvertFrom-Json).dirty) { throw 'Unexpected build input changes' }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: orbit-windows-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            release/ORBIT-Setup-*.exe
+            release/ORBIT-Portable-*.exe
+            release/ORBIT-Web-*.zip
+            release/*.cdx.json
+            release/SHA256SUMS.txt
+            release/manifest.json
+            docs/release-notes.md

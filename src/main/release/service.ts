@@ -6,6 +6,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import { channels } from '../../shared/ipc'
 import { tools,type ReleaseInfo,type ToolResult } from '../../shared/release'
 import { register } from '../media/ipc'
+import { checkUpdates } from './updates'
 import { log } from './log'
 import { snapshot,restoreClosed,verifyBackup } from './backups'
 
@@ -41,6 +42,13 @@ export function bindRelease(win:BrowserWindow,url:string,db:DatabaseSync,logs:st
     if(!op||busy||!win.isFocused())return {message:'Bring ORBIT forward and finish any open dialog.'}
     busy=true
     try{
+      if(op==='updates'){
+        try{return await checkUpdates(app.getVersion())}
+        catch(error){
+          log('update','warn',error)
+          return {message:'Update check failed. Check your connection and retry, or visit the releases page.'}
+        }
+      }
       if(op==='logs'||op==='notices'){
         const error=await shell.openPath(op==='logs'?logs:join(app.isPackaged?process.resourcesPath:app.getAppPath(),'THIRD_PARTY_NOTICES.md'))
         return {message:error?'Unable to open this item.':''}

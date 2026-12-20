@@ -1,0 +1,60 @@
+name: Candidate and draft
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: Create an owner-approved draft for the selected existing version tag
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+  draft:
+    needs: checks
+    if: github.event_name == 'workflow_dispatch' && inputs.draft && github.ref_type == 'tag'
+    environment: release-approval
+    permissions:
+      contents: write
+    runs-on: windows-2025
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: orbit-windows-${{ github.sha }}
+      - name: Verify downloaded files against the tag and manifest
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $manifest=Get-Content release/manifest.json -Raw | ConvertFrom-Json
+          if ($manifest.dirty -or $manifest.commit -ne $env:GITHUB_SHA -or
+              $env:GITHUB_REF_NAME -cne "v$($manifest.version)" -or
+              $env:GITHUB_REF_NAME -cnotmatch '^v\d+\.\d+\.\d+(-rc\.\d+)?$') { throw 'Unexpected tag or revision' }
+          $seen=@{}
+          foreach ($line in Get-Content release/SHA256SUMS.txt) {
+            if ($line -cnotmatch '^([0-9a-f]{64})  ([A-Za-z0-9._-]+)$') { throw 'Malformed checksum' }
+            $name=$Matches[2]
+            $expected=$Matches[1]
+            $actual=(Get-FileHash -Algorithm SHA256 -LiteralPath "release/$name").Hash
+            if ($expected -ne $actual -or $seen.ContainsKey($name)) { throw 'Invalid checksum' }
+            $seen[$name]=$actual
+          }
+          if ($seen.Count -ne 5 -or !$seen['manifest.json'] -or $manifest.artifacts.Count -ne 4) { throw 'Missing assets' }
+          foreach ($item in $manifest.artifacts) {
+            if (!$seen[$item.name] -or $item.sha256 -ne $seen[$item.name]) { throw 'Unexpected asset' }
+          }
+      - name: Create draft only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $manifest=Get-Content release/manifest.json -Raw | ConvertFrom-Json
+          $files=@($manifest.artifacts | ForEach-Object { "release/$($_.name)" })
+          $files+='release/manifest.json'
+          $files+='release/SHA256SUMS.txt'
+          $flags=@('--draft','--verify-tag')
+          if ($manifest.channel -eq 'candidate') { $flags+='--prerelease' }
+          gh release create $env:GITHUB_REF_NAME --repo $env:GITHUB_REPOSITORY @flags --notes-file docs/release-notes.md @files

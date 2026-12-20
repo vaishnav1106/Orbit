@@ -79,3 +79,23 @@ test('device protocol rejects media negotiation, public candidates, execution an
     assert.ok(!packet.safeParse(p).success)
   }
 })
+import {compare,checkUpdates} from '../src/main/release/updates'
+test('manual updates distinguish newer stable versions, same version RC, downgrade and invalid metadata',async()=>{
+  const latest={tag_name:'v1.0.0',body:'<img onerror=alert(1)>',draft:false,prerelease:false}
+  assert.equal(compare('1.0.0-rc.1',latest).notes,latest.body)
+  assert.equal(compare('1.0.0',latest).notes,undefined)
+  assert.equal(compare('1.1.0',latest).notes,undefined)
+  assert.equal(compare('0.10.0',latest).notes,latest.body)
+  for(const value of [{...latest,draft:true},{...latest,prerelease:true},{...latest,tag_name:'https://unknown.invalid'}])
+    assert.throws(()=>compare('0.0.1',value))
+  assert.match((await checkUpdates('1.0.0',async()=>new Response(null,{status:404}))).message,/No public/)
+  await assert.rejects(checkUpdates('1.0.0',async()=>new Response(null,{status:500})))
+  await assert.rejects(checkUpdates('1.0.0',async()=>new Response('x'.repeat(524289))))
+  const reply=await checkUpdates('0.9.0',async(url,init)=>{
+    assert.equal(url,'https://api.github.com/repos/vaishnav1106/Orbit/releases/latest')
+    assert.equal(init?.credentials,'omit')
+    assert.equal(init?.redirect,'error')
+    return Response.json(latest)
+  })
+  assert.match(reply.message,/1\.0\.0 is available/)
+})

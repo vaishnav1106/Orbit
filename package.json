@@ -17,6 +17,8 @@
     "test:performance": "node tests/performance.cjs",
     "icons": "electron scripts/icons.cjs --user-data-dir=.cache/icons",
     "pack:win": "install-electron && node scripts/notices.cjs && npm run build && npm run build:mobile && node scripts/package.cjs",
+    "verify:release": "node scripts/verify.cjs",
+    "test:packaged": "node tests/packaged.cjs",
     "test:devices": "node tests/devices-smoke.cjs",
     "test:personal": "node tests/personal-smoke.cjs",
     "test:assistant": "node tests/assistant-smoke.cjs",
