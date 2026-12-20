@@ -99,3 +99,52 @@ test('manual updates distinguish newer stable versions, same version RC, downgra
   })
   assert.match(reply.message,/1\.0\.0 is available/)
 })
+import {MediaLibrary} from '../src/main/media/library'
+import {newTask} from '../src/shared/productivity'
+test('large local profile retains task ordering, note text, library, preferences and a timed session after restore',()=>{
+  const {dir,file,copy}=fixture()
+  let now=Date.now()
+  const live=new ProductivityDatabase(file,()=>now)
+  const records=live.db.prepare('INSERT INTO records(kind,id,body,position) VALUES (?,?,?,?)')
+  const tracks=live.db.prepare('INSERT INTO media_tracks(id,path,metadata,added) VALUES (?,?,?,?)')
+  const library=new MediaLibrary(live.db)
+  const profile=live.db.prepare('SELECT body FROM personalization WHERE id=1').get()!.body
+  const first=crypto.randomUUID()
+  library.transaction(()=>{
+    for(let i=0;i<3000;i++) {
+      const id='task-'+i
+      records.run('task',id,JSON.stringify({...newTask(id),id,status:'To do',focus:0,created:now,completed:null,anchor:0,archived:false}),i)
+    }
+    for(let i=0;i<1000;i++){
+      const id='note-'+i
+      records.run('note',id,JSON.stringify({id,title:id,body:'text'.repeat(500),folder:'',tags:'',pinned:false,favorite:false,created:now,modified:now}),i)
+    }
+    for(let i=0;i<5000;i++){
+      tracks.run(i?crypto.randomUUID():first,'sample-'+i+'.wav',JSON.stringify({title:'Test '+i,duration:180}),now+i)
+    }
+    live.db.prepare('INSERT INTO media_playlists VALUES(?,?,?)').run(crypto.randomUUID(),'Example',JSON.stringify([first]))
+    live.db.prepare('INSERT INTO assistant_settings VALUES(?,?)').run('example','{"history":false}')
+  })
+  live.execute({type:'timer',action:'start'})
+  snapshot(live.db,copy)
+  live.close()
+  restoreClosed(dir,copy)
+  now+=4*60*60*1000
+  const reopened=new ProductivityDatabase(file,()=>now)
+  try{
+    const due=reopened.tick()!
+    assert.equal(due.workspace.sessions.length,1)
+    assert.equal(due.workspace.tasks.length,3000)
+    assert.equal(due.workspace.tasks[2999].id,'task-2999')
+    assert.equal(reopened.notes().length,1000)
+    assert.equal(reopened.notes()[999].body,'text'.repeat(500))
+    assert.equal(reopened.snapshot().sessions[0].complete,true)
+    assert(!reopened.tick())
+    const music=new MediaLibrary(reopened.db).list()
+    assert.equal(music.tracks.length,5000)
+    assert.deepEqual(music.playlists[0].tracks,[first])
+    assert.equal(reopened.db.prepare('SELECT value FROM assistant_settings WHERE name=?').get('example')?.value,'{"history":false}')
+    assert.equal(reopened.db.prepare('SELECT body FROM personalization WHERE id=1').get()?.body,profile)
+    assert.equal(reopened.db.prepare('PRAGMA integrity_check').get()?.integrity_check,'ok')
+  }finally{reopened.close()}
+})

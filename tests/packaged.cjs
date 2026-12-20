@@ -27,6 +27,13 @@ async function launch(portable, iteration) {
   const logs = () => fs.existsSync(log) ? fs.readFileSync(log,'utf8').trim().split('\n').map(l=>JSON.parse(l)) : []
   const observed = () => logs().filter(r=>r.event==='initialization'&&r.level==='info').length
   while(child.exitCode===null && observed()<iteration && Date.now()-start<135000) await delay(500)
+  if(!portable && iteration===1 && observed()===1){
+    const duplicate=spawn(launcher,['--user-data-dir='+dir,'--mute-audio'],{env,windowsHide:true,stdio:'ignore'})
+    const [code]=await Promise.race([once(duplicate,'exit'),delay(45000,null,{ref:false}).then(()=>{throw Error('Duplicate instance timeout')})])
+    assert.equal(code,0)
+    assert.equal(observed(),1)
+    console.log('PASS single instance lock')
+  }
   // Inspect and close only our own process tree.
   const target = portable
     ? "Get-CimInstance Win32_Process -Filter \"ParentProcessId="+child.pid+" AND Name='ORBIT.exe'\" | Select-Object -First 1 -ExpandProperty ProcessId"

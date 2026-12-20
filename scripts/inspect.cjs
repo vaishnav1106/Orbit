@@ -24,7 +24,9 @@ function metadata(file) {
 function checkContent(path,bytes) {
   assert(!/(?:^|[\\/])(?:\.env.*|tests?|fixtures|\.git|\.npmrc)(?:[\\/]|$)|\.(?:sqlite.*|db|log|map|ts|tsx|pem|pfx|key|node)$/i.test(path),path)
   if(/\.(?:js|cjs|mjs|html|json|css)$/i.test(path)) {
-    assert(!/(?:gh[pousr]_[\w-]{24,}|github_pat_\w{30,}|sk-[\w-]{30,}|BEGIN [A-Z ]*PRIVATE KEY|[A-Z]:[\\/]+Users[\\/]|Redesign Myself)/i.test(bytes.toString()),'Private data pattern in '+path)
+    assert(!/(?:gh[pousr]_[\w-]{24,}|github_pat_\w{30,}|sk-[\w-]{30,}|BEGIN [A-Z ]*PRIVATE KEY|[A-Z]:[\\/]+Users[\\/])/i.test(bytes.toString()),'Private data pattern in '+path)
+    const text=bytes.toString().replaceAll('\\\\','/').replaceAll('\\','/').toLowerCase()
+    assert(!text.includes(resolve('.').replaceAll('\\','/').toLowerCase()),'Local build directory in '+path)
   }
 }
 async function inspect(){

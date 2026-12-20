@@ -87,6 +87,29 @@ async function test(desktop){
     await from.check("!!document.querySelector('.pair-code textarea')",'pairing code')
     const text=await from.run("document.querySelector('.pair-code textarea').value")
     assert(text.startsWith('ORBIT1.'))
+    if(from===laptop){
+      const image=await from.run(`(async()=>{
+        const qr=document.querySelector('.pair-code img')
+        await qr.decode()
+        const canvas=document.createElement('canvas')
+        canvas.width=canvas.height=1240
+        canvas.getContext('2d').drawImage(qr,0,0,1240,1240)
+        return canvas.toDataURL()
+      })()`)
+      await to.run(`(async()=>{
+        const qr=new File([await (await fetchImage()).arrayBuffer()],'qr.png',{type:'image/png'})
+        function fetchImage(){return new Response(Uint8Array.from(atob('${image.split(',')[1]}'),c=>c.charCodeAt(0)))}
+        const list=new DataTransfer()
+        list.items.add(qr)
+        const el=document.querySelector('.devices input[type=file]')
+        el.files=list.files
+        el.dispatchEvent(new Event('change',{bubbles:true}))
+        return true
+      })()`)
+      await to.check("!!button('Join device')",'QR import')
+      assert.equal(await to.run("document.querySelector('[aria-label=\"Other device code\"]').value=== "+JSON.stringify(text)),true)
+      return
+    }
     await to.run("fill('[aria-label=\"Other device code\"]',"+JSON.stringify(text)+");true")
   }
   await exchange(laptop,mobile)
@@ -100,6 +123,17 @@ async function test(desktop){
   assert.equal(await mobile.run("!!button('Start focus')"),false)
   await laptop.click('Codes match · approve')
   await mobile.check("!!button('Start focus')",'status')
+  const running=()=>laptop.run("orbit.productivity({type:'load',legacy:[]}).then(v=>v.workspace.timer.since!==null)")
+  await mobile.click('Start focus')
+  await laptop.click('Decline')
+  await mobile.check("document.body.innerText.includes('Declined')",'decline')
+  assert.equal(await running(),false)
+  for(const op of ['Start focus','Pause focus']){
+    await mobile.click(op)
+    await laptop.click('Allow once')
+    await mobile.check("document.body.innerText.includes('Approved')",op)
+    assert.equal(await running(),op==='Start focus')
+  }
   await mobile.run("fill('[aria-label=\"Task for host\"]','Device test');true")
   await mobile.click('Request task')
   await laptop.check("!!button('Allow once')",'task approval')
@@ -126,7 +160,7 @@ async function test(desktop){
   await phone.loadURL(base)
   await mobile.setup()
   await mobile.check("document.body.innerText.includes('Mobile persistence')",'offline reload')
-  console.log('PASS · mobile layout, two-party approval, real WebRTC, task, file and offline reload')
+  console.log('PASS · mobile layout, two-party approval, real WebRTC, QR import, declined and approved focus, task, file and offline reload')
   phone.destroy()
   desktop.close()
 }
