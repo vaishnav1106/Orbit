@@ -1,3 +1,4 @@
+import {workspaceApi} from '../store/tasks'
 import { useEffect, useRef, useState } from 'react'
 import { Copy, Download, FileText, Maximize2, Minimize2, Pin, Plus, Star, Trash2 } from 'lucide-react'
 import type { Note, NoteOutput } from '../../../shared/productivity'
@@ -10,7 +11,7 @@ const sections = ['All notes', 'Recently edited', 'Favorites', 'Pinned'] as cons
 
 async function output(request: NoteOutput) {
   try {
-    if (await window.orbit.noteOutput(request)) notify(request.action === 'copy' ? 'Copied to clipboard' : 'Note exported')
+    if (await workspaceApi.noteOutput(request)) notify(request.action === 'copy' ? 'Copied to clipboard' : 'Note exported')
   } catch {
     notify('Couldn’t ' + request.action + ' this note. Your original is unchanged.')
   }

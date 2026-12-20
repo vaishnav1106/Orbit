@@ -14,7 +14,9 @@ export interface DueUpdate {
   notices: { title: string; body: string }[]
 }
 
+import type { Tool,ToolResult } from './release'
 export const channels = {
+  release:'orbit:release',
   personal: 'orbit:personal', personalEvent: 'orbit:personal-event', miniLook: 'orbit:mini-look',
   speech: 'orbit:speech',
   assistant: 'orbit:assistant',
@@ -46,6 +48,7 @@ export const channels = {
 } as const
 
 export interface OrbitApi {
+  release(action:Tool):Promise<ToolResult>
   personal(request: PersonalRequest): Promise<PersonalReply>
   onPersonal(callback: (event: PersonalEvent) => void): () => void
   speech(request: SpeechRequest): Promise<SpeechInfo | SpeechState>

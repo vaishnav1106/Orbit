@@ -241,7 +241,7 @@ async function test(win){
         }
         return {count:pages.length,problems}
       })()`)
-      assert.equal(result.count,14)
+      assert.equal(result.count,15)
       views+=result.count
       overflow.push(...result.problems.map(p=>[w,name,...p]))
       await click('Appearance')

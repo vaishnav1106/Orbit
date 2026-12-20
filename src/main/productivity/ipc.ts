@@ -5,6 +5,7 @@ import { channels } from '../../shared/ipc'
 import { ProductivityDatabase } from './database'
 import { output } from './validation'
 
+import {log} from '../release/log'
 import type {Notices} from '../personal/notifications'
 export function bindProductivity(window: BrowserWindow, url: string, getNotices:()=>Notices|undefined) {
   const contents = window.webContents
@@ -22,7 +23,7 @@ export function bindProductivity(window: BrowserWindow, url: string, getNotices:
   try {
     database = new ProductivityDatabase(join(app.getPath('userData'), 'productivity.sqlite'))
   } catch (error) {
-    console.error('Could not open ORBIT workspace', error)
+    log('database','error',error)
     return
   }
   bind(channels.productivity, request => database.execute(request))
@@ -56,7 +57,7 @@ export function bindProductivity(window: BrowserWindow, url: string, getNotices:
       const notices=update.notices.filter(n=>!center||center.publish(n.title==='Reminder'?'Reminder':'Focus',n.title,n.body,crypto.randomUUID(),true))
       contents.send(channels.due,{...update,notices})
     } catch (error) {
-      console.error('Unable to process due items', error)
+      log('timer','warn',error)
     }
   }, 1000)
   window.once('closed', () => {

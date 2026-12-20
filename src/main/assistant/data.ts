@@ -1,3 +1,4 @@
+import {log} from '../release/log'
 import type { DatabaseSync } from 'node:sqlite'
 import { z } from 'zod'
 import { defaultRules, levels, permissions, type Permission, type PermissionRule } from '../../shared/assistant/actions'
@@ -46,6 +47,7 @@ export class AssistantData {
     return result.changes === 1
   }
   record(action: string, origin: string, status: string) {
+    if(status==='error')log(origin==='trigger'||origin==='workflow'?'automation':'assistant','warn')
     this.db.prepare('INSERT INTO assistant_log VALUES (?,?,?,?)').run(Date.now(),action,origin,status)
     this.db.exec('DELETE FROM assistant_log WHERE rowid NOT IN (SELECT rowid FROM assistant_log ORDER BY rowid DESC LIMIT 200)')
   }

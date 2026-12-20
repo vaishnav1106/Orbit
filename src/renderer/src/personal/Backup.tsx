@@ -1,6 +1,7 @@
 import {useState} from 'react'
 import {kinds,merge,reset,resets,uniqueName,type Archive,type Reset} from '../../../shared/personal/backup'
 import {current,title} from '../../../shared/personal/profiles'
+import {flushNotes} from '../store/tasks'
 import {useEditing} from '../dashboard/Dashboard'
 import {flushPersonal,personal,save,settings,usePersonal} from './store'
 
@@ -65,6 +66,12 @@ export function Backup({appearance}:{appearance:()=>void}){
       <p>Layout and navigation resets affect the active workspace. App data, media and workflow hotkeys, Windows login and assistant permissions are managed separately.</p>
       <div className="suite-tools">{resets.map(kind=><button key={kind} disabled={editing} className="secondary-button" onClick={()=>void restore(kind)}>Reset {kind.toLowerCase()}</button>)}</div>
     </section>
-    <section className="suite suite-card"><h3>Private data backup</h3><p>With ORBIT fully closed, copy productivity.sqlite and any adjacent WAL and SHM files together. They include private productivity, media and assistant data. Keep your original audio files separately.</p></section>
+    <section className="suite suite-card"><h3>Private data backup</h3>
+      <p>Snapshots contain your unencrypted records, preferences and approved workflows. Protect them like your database. Only restore your own backups.</p>
+      <div className="suite-tools">{(['backup','restore','recover'] as const).map((action,i)=>
+        <button className="secondary-button" key={action} disabled={editing} onClick={async()=>{
+          if(!await flushNotes()||!await flushPersonal()){show('Finish saving your changes first.');return}
+          show((await window.orbit.release(action)).message)
+        }}>{['Save private snapshot','Restore private snapshot','Restart in recovery'][i]}</button>)}</div><p>With ORBIT fully closed, copy productivity.sqlite and any adjacent WAL and SHM files together. They include private productivity, media and assistant data. Keep your original audio files separately.</p></section>
   </>
 }

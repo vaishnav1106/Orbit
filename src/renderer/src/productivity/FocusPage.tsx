@@ -5,7 +5,7 @@ import { FocusMedia } from '../media/FocusMedia'
 import { run, useWorkspace } from '../store/tasks'
 import { duration, Empty } from './Common'
 
-export function FocusPage() {
+export function FocusPage({web=false}:{web?:boolean}) {
   const { timer, sessions } = useWorkspace()
   const active = timer.since !== null || !!timer.elapsed
   return <section className="suite focus-page">
@@ -28,7 +28,7 @@ export function FocusPage() {
       </section>
     </div>
     <section className="suite-card">
-      <FocusMedia />
+      {!web&&<FocusMedia />}
     </section>
     <section className="suite-card">
       <h3><History size={17} />Recent sessions</h3>

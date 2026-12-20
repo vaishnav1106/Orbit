@@ -11,7 +11,7 @@ import { WorkspaceStatus } from '../productivity/Common'
 import { useWorkspace } from '../store/tasks'
 import { SystemPage } from '../system/SystemPage'
 import { CommandPalette } from './CommandPalette'
-import { PlaceholderPage } from './PlaceholderPage'
+import { QuickControlsWidget } from '../dashboard/QuickControlsWidget'
 import { Sidebar } from './Sidebar'
 import { TopBar } from './TopBar'
 import type { Page } from './navigation'
@@ -30,6 +30,7 @@ import {center} from '../media/center'
 import {notify} from '../store/tasks'
 
 import type {Category} from '../personal/Settings'
+const Devices=lazy(()=>import('../devices/Devices').then(m=>({default:m.Devices})))
 const Settings=lazy(()=>import('../personal/Settings'))
 
 const compactWindow = window.matchMedia('(max-width: 1100px)')
@@ -136,11 +137,15 @@ export function AppLayout() {
           {ready && current === 'Routines' && <><TrackerPage /><Builder open={() => navigate('Assistant')} /></>}
           {ready && current === 'Habits' && <TrackerPage habit />}
           {ready && current === 'Insights' && <InsightsPage />}
+          {current === 'Devices' && <Suspense fallback={<p>Opening Devices…</p>}><Devices/></Suspense>}
           {current === 'System' && <SystemPage />}
           {current === 'Music' && <MusicPage />}
           {current === 'Assistant' && <AssistantPage settings={() => {navigate('Settings');choose('Assistant')}} />}
           {current === 'Settings' && <Suspense fallback={<p role="status">Loading settings…</p>}><Settings key={category} initial={category} navigate={navigate}/></Suspense>}
-          {current === 'Screen' && <PlaceholderPage page={current} />}
+          {current === 'Screen' && <section className="suite"><h2>Display brightness</h2>
+            <p className="subtle">Choose a supported laptop display or external monitor. If unavailable, use Windows display settings or the monitor controls.</p>
+            <QuickControlsWidget detailed only="Brightness" />
+          </section>}
         </div>
       </main>
       {paletteOpen && (

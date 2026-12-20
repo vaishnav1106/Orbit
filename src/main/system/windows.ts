@@ -1,3 +1,4 @@
+import { log } from '../release/log'
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -67,6 +68,7 @@ export class WindowsHost implements NativeHost {
 
   private disconnect(child: ChildProcessWithoutNullStreams) {
     if (this.child !== child) return
+    if(!this.closed)log('native','warn')
     this.child = undefined
     this.pending?.(null)
     child.stdin.end()

@@ -47,7 +47,8 @@ export function desktop(win:BrowserWindow,db:DatabaseSync,get:()=>Personal,emit:
     }
   })
   let conflicts=shortcuts.apply(keys)
-  const status=()=>({keys,conflicts,packaged:app.isPackaged,login:app.isPackaged&&app.getLoginItemSettings().openAtLogin,tray:!!tray})
+  const installed=app.isPackaged&&!process.env.PORTABLE_EXECUTABLE_FILE
+  const status=()=>({keys,conflicts,packaged:installed,login:installed&&app.getLoginItemSettings().openAtLogin,tray:!!tray})
   function menu(){
     if(!get().window.tray){tray?.destroy();tray=undefined;return}
     try{
@@ -129,7 +130,7 @@ export function desktop(win:BrowserWindow,db:DatabaseSync,get:()=>Personal,emit:
     ].filter(Boolean).join('\n')))return
     held='';put('keys',value);keys=value;conflicts=shortcuts.apply(keys)
   },async login(enabled:boolean){
-    if(!app.isPackaged||process.platform!=='win32')throw Error()
+    if(!installed||process.platform!=='win32')throw Error()
     if(enabled&&!await approve('Launch ORBIT when you sign in to Windows?','This is optional and can be turned off here.'))return
     app.setLoginItemSettings({openAtLogin:enabled})
   }}

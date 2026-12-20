@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
@@ -22,9 +23,11 @@ export default defineConfig(({ command }) => {
     nonce ? "connect-src 'self' ws://127.0.0.1:*" : "connect-src 'none'"
   ].join('; ')
 
+  let commit='unavailable'
+  try{commit=execFileSync('git',['rev-parse','--short=12','HEAD'],{encoding:'utf8',windowsHide:true}).trim()}catch{ /* Source archive. */ }
   return {
     main: {
-      define: { __WINDOWS_HELPER_SHA256__: JSON.stringify(buildWindowsHelper()) },
+      define: { __BUILD__:JSON.stringify({commit,built:new Date().toISOString()}), __WINDOWS_HELPER_SHA256__: JSON.stringify(buildWindowsHelper()) },
       build: { rollupOptions: { input: { index: 'src/main/index.ts', metadata: 'src/main/media/metadata.ts' } } }
     },
     preload: {},

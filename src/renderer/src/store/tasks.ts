@@ -3,6 +3,11 @@ import {
   dayKey, defaultTimer, newTask, type Command, type LegacyTask, type Note, type Task, type Workspace
 } from '../../../shared/productivity'
 
+import type {OrbitApi} from '../../../shared/ipc'
+export type WorkspaceApi=Pick<OrbitApi,'productivity'|'noteOutput'>
+export let workspaceApi:WorkspaceApi=window.orbit
+export function useBrowserStorage(api:WorkspaceApi){workspaceApi=api}
+
 interface State extends Workspace {
   ready: boolean
   error: string
@@ -39,7 +44,7 @@ function legacyTasks(): LegacyTask[] {
 
 export async function loadWorkspace() {
   try {
-    const { workspace, notes } = await window.orbit.productivity({ type: 'load', legacy: legacyTasks() })
+    const { workspace, notes } = await workspaceApi.productivity({ type: 'load', legacy: legacyTasks() })
     if (!workspace || !notes) throw new Error()
     setState({ ...workspace, notes, ready: true, error: '' })
   } catch {
@@ -65,7 +70,7 @@ export async function run(command: Command, message?: string, undo?: Command) {
   if (!getState().ready) return false
   if (command.type === 'trash' && command.kind === 'note' && !(await flushNotes())) return false
   try {
-    const { workspace, notes } = await window.orbit.productivity(command)
+    const { workspace, notes } = await workspaceApi.productivity(command)
     if (workspace) setState(workspace)
     if (notes) {
       // A new edit can arrive while a delete or undo is in flight.
@@ -110,7 +115,7 @@ export function editNote(note: Note) {
     notes: [note, ...notes.filter(item => item.id !== note.id)], saving: true, saveFailed: false
   }))
   clearTimeout(debounce)
-  debounce = window.setTimeout(() => void flushNotes(), 320)
+  debounce = window.setTimeout(() => void flushNotes(), window.orbit?320:100)
 }
 
 async function writePending() {
@@ -119,7 +124,7 @@ async function writePending() {
       const id = pending.values().next().value!
       const draft = getState().notes.find(n => n.id === id)!
       const { created, modified, ...note } = draft
-      const { saved } = await window.orbit.productivity({ type: 'note', note, version: modified })
+      const { saved } = await workspaceApi.productivity({ type: 'note', note, version: modified })
       if (!saved) throw new Error()
       if (getState().notes.find(n => n.id === id) === draft) pending.delete(id)
       setState(({ notes }) => ({ notes: notes.map(n => n.id === id ? { ...n, ...saved } : n) }))

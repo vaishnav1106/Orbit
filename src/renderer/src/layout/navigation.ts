@@ -1,5 +1,5 @@
 import {
-  AudioLines, ChartNoAxesCombined, Clock3, House, ListChecks, Monitor, NotebookPen,
+  Smartphone, AudioLines, ChartNoAxesCombined, Clock3, House, ListChecks, Monitor, NotebookPen,
   Repeat2, Settings, SquareActivity, CalendarDays, Bell, Flame, Orbit
 } from 'lucide-react'
 
@@ -16,6 +16,7 @@ export const pages = [
   { name: 'Insights', icon: ChartNoAxesCombined },
   { name: 'Music', icon: AudioLines },
   { name: 'Screen', icon: Monitor },
+  { name: 'Devices', icon: Smartphone },
   { name: 'System', icon: SquareActivity },
   { name: 'Settings', icon: Settings }
 ] as const

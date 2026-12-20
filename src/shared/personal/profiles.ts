@@ -1,12 +1,17 @@
 import { z } from 'zod'
 import { initialLayout, layoutSchema, widget, type WidgetType } from './widgets'
-export const pages=['Home','Assistant','Tasks','Notes','Focus','Calendar','Reminders','Routines','Habits','Insights','Music','Screen','System','Settings'] as const
+export const pages=['Home','Assistant','Tasks','Notes','Focus','Calendar','Reminders','Routines','Habits','Insights','Music','Screen','Devices','System','Settings'] as const
 import { keysSchema } from './desktop'
 const page=z.enum(pages)
 const unique=(list:string[])=>new Set(list).size===list.length
 const optionalPages=z.array(page).max(pages.length).refine(unique)
 export const navigationSchema=z.strictObject({
-  order:optionalPages.refine(list=>list.length===pages.length),
+  order:z.preprocess(raw=>{
+    if(!Array.isArray(raw)||raw.length!==pages.length-1||raw.includes('Devices'))return raw
+    const list=raw.slice()
+    list.splice(Math.max(0,list.indexOf('System')),0,'Devices')
+    return list
+  },optionalPages.refine(list=>list.length===pages.length)),
   hidden:optionalPages.refine(list=>!list.includes('Home')&&!list.includes('Settings')),pinned:optionalPages,
   icons:z.boolean(), shortcuts:z.array(z.strictObject({kind:z.enum(['App','Workflow']),id:z.uuid()})).max(10)
 })

@@ -1,0 +1,25 @@
+.mobile-app {height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;--gutter:clamp(12px,3vw,28px);--pad:16px;--gap:14px}
+.mobile-app > header {display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 13px) var(--gutter) 13px}
+.mobile-app > header strong {letter-spacing:.14em}
+.mobile-app > nav {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--color-sidebar);border-top:1px solid var(--color-line);padding-bottom:env(safe-area-inset-bottom)}
+.mobile-app > nav button {display:grid;place-items:center;padding:10px 1px;gap:5px;color:var(--color-secondary);font-size:.75rem}
+.mobile-app > nav [aria-current] {color:var(--color-accent-ink);background:var(--accent-soft)}
+.mobile-app main {padding-top:4px}
+.mobile-app .workspace {max-width:1024px;overflow-wrap:anywhere}
+.mobile-app .mobile-cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,345px),1fr));gap:var(--gap)}
+.mobile-app .mobile-cards>* {grid-column:auto;min-width:0}
+.mobile-app .mobile-cards button {text-align:left;font-size:1rem}
+.mobile-app h2 {font-size:1.1rem;font-weight:600}
+.mobile-app .suite-line {flex-wrap:wrap;gap:8px}
+.mobile-app :is(input,select,textarea,audio) {max-width:100%}
+.mobile-app input[type=file]{display:block;margin:10px 0}
+.mobile-app audio {width:100%;margin-top:14px}
+.mobile-app .tile {grid-column:auto}
+.mobile-app .suite,.mobile-app .suite-card {min-width:0}
+@media(max-width:600px){
+  .mobile-app .suite-tools>* {min-width:0;max-width:100%;white-space:normal}
+  .mobile-app :is(.field,.note-title,.note-body) {font-size:16px}
+  .mobile-app .focus-content {grid-template-columns:1fr;gap:14px}
+  .mobile-app .primary-button,.mobile-app .secondary-button {min-height:42px;padding-inline:10px}
+  .modal {width:95vw;max-height:90dvh}
+}

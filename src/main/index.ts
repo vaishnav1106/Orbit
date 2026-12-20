@@ -1,4 +1,7 @@
 import { app, BrowserWindow, dialog, protocol, session } from 'electron'
+import { configureLogs,log } from './release/log'
+import { bindRelease,portable,restart,selectBackup } from './release/service'
+import { restoreClosed } from './release/backups'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { channels } from '../shared/ipc'
@@ -30,6 +33,8 @@ function getRendererUrl(): string {
   return pathToFileURL(join(__dirname, '../renderer/index.html')).href
 }
 
+const logs=()=>join(app.getPath('userData'),'diagnostics')
+let primary:BrowserWindow|undefined
 async function createWindow(): Promise<void> {
   const rendererUrl = getRendererUrl()
   const window = new BrowserWindow({
@@ -48,12 +53,23 @@ async function createWindow(): Promise<void> {
     }
   })
 
+  primary=window
   window.removeMenu()
   const contents = window.webContents
   contents.setWindowOpenHandler(() => ({ action: 'deny' }))
   contents.on('will-navigate', (event) => event.preventDefault())
   contents.on('will-redirect', (event) => event.preventDefault())
 
+  contents.on('render-process-gone',async()=>{
+    log('renderer','error')
+    if(window.isDestroyed())return
+    const choice=await dialog.showMessageBox(window,{type:'error',message:'The workspace stopped responding.',
+      detail:'Unsaved changes may have been lost. Reopen the workspace or restart with default appearance.',
+      buttons:['Quit','Reload','Recovery'],cancelId:0,defaultId:1})
+    if(choice.response===1&&!window.isDestroyed())contents.reload()
+    else if(choice.response===2)restart(true)
+    else app.quit()
+  })
   const host = new WindowsHost(__WINDOWS_HELPER_SHA256__)
   let personal:ReturnType<typeof bindPreferences>|undefined
   const monitor = new SystemMonitor(host, (snapshot) => {
@@ -68,10 +84,12 @@ async function createWindow(): Promise<void> {
   )
   bindSystemIpc(window, rendererUrl, monitor, power, () => app.getVersion())
   const db = bindProductivity(window, rendererUrl,()=>personal?.notices)
-  if (db) personal=bindPreferences(window,rendererUrl,db)
+  if(!db)throw Error('Workspace unavailable')
+  bindRelease(window,rendererUrl,db.db,logs())
+  personal=bindPreferences(window,rendererUrl,db)
   monitor.performance=()=>personal?.get().options.performance??'Balanced'
   const mixer = bindMedia(window, rendererUrl, host, db?.db)
-  if (db) new AssistantService(window, rendererUrl, db, monitor, power, mixer, host,()=>personal?.notices.publish('Automation','Workflow finished','Review the workflow result in Assistant.'))
+  new AssistantService(window, rendererUrl, db, monitor, power, mixer, host,()=>personal?.notices.publish('Automation','Workflow finished','Review the workflow result in Assistant.'))
   const refresh = () => monitor.refresh()
   window.on('restore', refresh)
   window.on('show', refresh)
@@ -84,15 +102,46 @@ async function createWindow(): Promise<void> {
   window.once('ready-to-show', () => window.show())
   await window.loadURL(rendererUrl)
   if (!window.isDestroyed()) monitor.start()
+  log('initialization')
 }
 
-app.whenReady().then(() => {
-  session.defaultSession.setPermissionCheckHandler(() => false)
-  session.defaultSession.setPermissionRequestHandler((_contents, _permission, respond) => respond(false))
-  return createWindow()
-}).catch((error) => {
-  console.error('ORBIT failed to start', error)
-  app.exit(1)
-})
-
-app.on('window-all-closed', () => app.quit())
+if(portable&&app.isPackaged)app.setPath('userData',join(app.getPath('appData'),'ORBIT Portable'))
+if(!app.requestSingleInstanceLock()){
+  app.quit()
+}else{
+  configureLogs(logs())
+  log('startup')
+  process.on('uncaughtExceptionMonitor',err=>log('unhandled','error',err))
+  process.on('unhandledRejection',err=>log('unhandled','error',err))
+  app.on('second-instance',()=>{
+    if(!primary||primary.isDestroyed())return
+    if(primary.isMinimized())primary.restore()
+    primary.show()
+    primary.focus()
+  })
+  app.whenReady().then(() => {
+    session.defaultSession.setPermissionCheckHandler(() => false)
+    session.defaultSession.setPermissionRequestHandler((_contents, _permission, respond) => respond(false))
+    return createWindow()
+  }).catch(async error=>{
+    log('initialization','error',error)
+    const result=await dialog.showMessageBox({type:'error',message:'ORBIT could not open your workspace.',
+      detail:'Check local storage, permissions and the database version. Recovery bypasses appearance settings. No data is automatically erased.',
+      buttons:['Quit','Open logs','Recovery','Restore private backup'],cancelId:0,defaultId:0})
+    if(result.response===1)await import('electron').then(e=>e.shell.openPath(logs()))
+    if(result.response===2)return restart(true)
+    if(result.response===3)try{
+      const file=await selectBackup()
+      if(file){
+        app.once('will-quit',()=>{
+          try{restoreClosed(app.getPath('userData'),file)}
+          catch{dialog.showErrorBox('Restore failed','Keep the original database and inspect its permissions.')}
+        })
+        return restart()
+      }
+    }catch{dialog.showErrorBox('Restore failed','Choose a compatible private snapshot.')}
+    app.quit()
+  })
+  app.on('will-quit',()=>log('shutdown'))
+  app.on('window-all-closed', () => app.quit())
+}

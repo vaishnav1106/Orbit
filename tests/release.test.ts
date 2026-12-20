@@ -1,0 +1,81 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {join} from 'node:path'
+import {mkdirSync,mkdtempSync,writeFileSync,readFileSync,readdirSync} from 'node:fs'
+import {DatabaseSync} from 'node:sqlite'
+import {ProductivityDatabase} from '../src/main/productivity/database'
+import {restoreClosed,snapshot,verifyBackup} from '../src/main/release/backups'
+import {record} from '../src/main/release/log'
+
+function fixture(){
+  mkdirSync('.cache/smoke',{recursive:true})
+  const dir=mkdtempSync('.cache/smoke/release-')
+  return {dir,file:join(dir,'productivity.sqlite'),copy:join(dir,'copy.sqlite')}
+}
+test('release snapshot, restore, rollback and corrupt input preserve original records',()=>{
+  const {dir,file,copy}=fixture()
+  const live=new ProductivityDatabase(file)
+  const load=(title:string)=>live.execute({type:'load',legacy:[{id:title,title,done:false}]})
+  load('one')
+  snapshot(live.db,copy)
+  assert.throws(()=>snapshot(live.db,copy))
+  load('two')
+  live.close()
+  const broken=join(dir,'broken.sqlite')
+  writeFileSync(broken,'invalid')
+  const original=readFileSync(file)
+  assert.throws(()=>restoreClosed(dir,broken))
+  assert.deepEqual(readFileSync(file),original)
+  const previous=restoreClosed(dir,copy)
+  for(const [path,n] of [[file,1],[previous,2]] as const){
+    const p=new ProductivityDatabase(path)
+    assert.equal(p.snapshot().tasks.length,n)
+    p.close()
+  }
+  const altered=new DatabaseSync(copy)
+  altered.exec('CREATE VIEW extra AS SELECT 1')
+  altered.close()
+  assert.throws(()=>verifyBackup(copy))
+})
+test('opening a v3 profile makes a consistent pre-migration snapshot and retains records',()=>{
+  const {dir,file}=fixture()
+  const p=new ProductivityDatabase(file)
+  p.execute({type:'load',legacy:[{id:'prior',title:'Preserved',done:false}]})
+  // Only the new, disposable fixture is reduced to the previous schema.
+  p.db.exec('DROP TABLE personalization_device; DROP TABLE personalization; PRAGMA user_version=3')
+  p.close()
+  const migrated=new ProductivityDatabase(file)
+  assert.equal(migrated.snapshot().tasks[0].title,'Preserved')
+  assert.equal(migrated.db.prepare('PRAGMA user_version').get()?.user_version,4)
+  migrated.close()
+  const copy=new DatabaseSync(join(dir,readdirSync(dir).find(f=>f.includes('.v3-'))!),{readOnly:true})
+  assert.equal(copy.prepare('PRAGMA user_version').get()?.user_version,3)
+  assert.equal(copy.prepare('PRAGMA integrity_check').get()?.integrity_check,'ok')
+  copy.close()
+})
+test('diagnostics emit only allowed codes, never error text, stacks or arbitrary codes',()=>{
+  const error=Object.assign(Error('private entry'),{code:'not a public error'})
+  assert.ok(!/private|public/.test(record('database','warn',error)))
+  error.code='ENOSPC'
+  assert.equal(JSON.parse(record('database','error',error)).code,'ENOSPC')
+})
+import {packet,validSession} from '../src/shared/link'
+import {initialProfiles,profileSet} from '../src/shared/personal/profiles'
+test('pre-Devices profiles retain custom order after a single navigation addition',()=>{
+  const old=initialProfiles()
+  old.list[0].nav.order=old.list[0].nav.order.filter(p=>p!=='Devices').reverse()
+  const migrated=profileSet.parse(old)
+  assert.deepEqual(migrated.list[0].nav.order.filter(p=>p!=='Devices'),old.list[0].nav.order)
+  assert.deepEqual(profileSet.parse(migrated),migrated)
+})
+test('device protocol rejects media negotiation, public candidates, execution and excessive files',()=>{
+  const sdp=['v=0','a=fingerprint:sha-256 '+Array(32).fill('AA').join(':'),'m=application 9 UDP/DTLS/SCTP webrtc-datachannel',
+    'a=candidate:1 1 udp 1024 192.168.1.4 40000 typ host generation 0',''].join('\r\n')
+  assert.ok(validSession(sdp))
+  assert.ok(!validSession(sdp.replace('192.168.1.4','128.0.0.1')))
+  assert.ok(!validSession(sdp+'m=video 1\r\n'))
+  for(const p of [{kind:'control',action:'shutdown'},{kind:'add',title:'Task',path:'private'},
+    {kind:'file',name:'app.exe',size:10},{kind:'file',name:'../report.txt',size:100},{kind:'file',name:'a.pdf',size:9000000}]){
+    assert.ok(!packet.safeParse(p).success)
+  }
+})

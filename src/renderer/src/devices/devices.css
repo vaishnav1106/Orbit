@@ -1,0 +1,11 @@
+.devices {overflow-wrap:anywhere;max-width:1050px;margin-inline:auto;width:100%}
+.devices .device-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:var(--gap)}
+.devices .suite {min-width:0;align-content:start}
+.devices label {display:grid;gap:6px;min-width:0}
+.devices input,.devices textarea {width:100%;max-width:100%;min-width:0}
+.devices textarea {height:4rem;resize:vertical}
+.devices input[type=file]::file-selector-button {padding:7px 10px;background:var(--color-hover);border-radius:8px;cursor:pointer;margin-right:8px}
+.pair-code img {width:min(100%,360px);background:white;padding:8px;border-radius:10px;image-rendering:pixelated;margin-bottom:12px}
+.pair-code summary {cursor:pointer;color:var(--color-accent-ink)}
+.pair-code textarea {margin-top:10px;font-family:monospace}
+.devices p {line-height:1.55}

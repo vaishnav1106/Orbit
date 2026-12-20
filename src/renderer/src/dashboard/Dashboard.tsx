@@ -1,5 +1,5 @@
 import {Welcome} from '../personal/Welcome'
-import { useState } from 'react'
+import { lazy,Suspense,useState } from 'react'
 import { PanelsTopLeft } from 'lucide-react'
 import { create } from 'zustand'
 import { current } from '../../../shared/personal/profiles'
@@ -7,13 +7,13 @@ import { updateProfile,usePersonal } from '../personal/store'
 import type { Page } from '../layout/navigation'
 import type { DashboardLayout } from '../../../shared/personal/widgets'
 import { registry } from './registry'
-import { Editor } from './Editor'
+const Editor=lazy(()=>import('./Editor').then(m=>({default:m.Editor})))
 
 export const useEditing=create<{active:boolean}>(()=>({active:false}))
 export function Dashboard({navigate}:{navigate:(page:Page)=>void}) {
   const layout=usePersonal(s=>current(s.profiles).layout)
   const active=useEditing(s=>s.active)
-  if(active) return <Draft initial={layout}/>
+  if(active) return <Suspense fallback={<p role="status">Opening editor…</p>}><Draft initial={layout}/></Suspense>
   return <>
     <Welcome/>
     <div className="dashboard">

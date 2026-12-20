@@ -19,6 +19,7 @@ if (location.hash === '#mini') {
   })
 }
 const orbit: OrbitApi = {
+  release:action=>ipcRenderer.invoke(channels.release,action),
   personal: request => ipcRenderer.invoke(channels.personal,request),
   onPersonal: callback => listen(channels.personalEvent,callback),
   speech: request => ipcRenderer.invoke(channels.speech, request),

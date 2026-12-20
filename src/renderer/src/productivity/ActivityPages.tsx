@@ -67,7 +67,7 @@ function Metric({ icon: Icon, name, value }: { icon: LucideIcon; name: string; v
   return <section className="suite-card"><h3><Icon size={17} />{name}</h3><p className="metric">{value}</p></section>
 }
 
-export function InsightsPage() {
+export function InsightsPage({web=false}:{web?:boolean}) {
   const today = dayKey(new Date(useNow()))
   const { tasks, trackers, sessions } = useWorkspace()
   const days = week(today).map(day => ({
@@ -95,6 +95,6 @@ export function InsightsPage() {
         </tr>)}</tbody>
       </table>
     </section>
-    <Listening compact />
+    {!web&&<Listening compact />}
   </section>
 }
