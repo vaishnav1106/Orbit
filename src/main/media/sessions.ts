@@ -65,6 +65,7 @@ const request = z.strictObject({
   id: z.string().regex(/^[0-9a-f]{32}$/), action: z.enum(actions), value: number.nonnegative().max(31536000).optional()
 })
 export class MediaSessions {
+  measured = 0
   state: MediaSession[] | null = null
   private reading = false
   private pending = false
@@ -90,6 +91,7 @@ export class MediaSessions {
     try {
       const state = sessions(await this.host.request('media').catch(() => null))
       if (this.closed) return
+      this.measured = Date.now()
       if (JSON.stringify(state) !== JSON.stringify(this.state)) {
         this.state = state
         this.publish(state)
@@ -101,14 +103,14 @@ export class MediaSessions {
     }
   }
 
-  async control(input: unknown) {
+  async control(input: unknown, signal?: AbortSignal) {
     const data = request.safeParse(input)
     if (this.closed || !data.success) return false
     const { id, action, value } = data.data
     const session = this.state?.find(s => s.id === id)
     const allowed = session && resolveAction(session, action)
     if (!allowed || (allowed === 'seek' && (value == null || value > (session.duration ?? 0)))) return false
-    const result = await this.host.request(`media|${id}|${allowed}|${Math.round((value ?? 0) * 1000)}`)
+    const result = await this.host.request(`media|${id}|${allowed}|${Math.round((value ?? 0) * 1000)}`, signal)
     this.changed()
     return result === true
   }

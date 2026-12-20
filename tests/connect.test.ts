@@ -230,3 +230,39 @@ test('idle handshakes, malformed traffic, limits and cancellation reclaim all sl
   assert(budget.take(now)&&!budget.take(now)&&budget.take(now+100))
   trust.close()
 })
+
+import {desktopTarget} from '../src/main/connect/target'
+import {emptySnapshot} from '../src/main/system/monitor'
+import {sessions} from '../src/main/media/sessions'
+test('desktop redacts native data, drops stale samples and verifies hardware results',async()=>{
+  const id='a'.repeat(32)
+  const state=sessions([{id,app:'private',name:'private',icon:null,metadata:null,capabilities:['play','seek'],
+    status:'Paused',rate:1,shuffle:null,timeline:null}])
+  const snapshot=emptySnapshot()
+  snapshot.at=snapshot.drivesAt=Date.now()
+  snapshot.cpu=43
+  snapshot.audio={volume:20,muted:false}
+  snapshot.displays=[{id:'private',name:'private',brightness:24,method:'WMI'}]
+  snapshot.drives=[{id:'private',label:'private',capacity:{available:25,total:48,used:23,percent:48}}]
+  let writes=0
+  const target=desktopTarget(crypto.randomUUID(),{snapshot,setAudio:async()=>{writes++;return true},
+    setBrightness:async()=>true},{state,measured:Date.now(),control:async()=>true})
+  const signal=new AbortController()
+  assert.equal(target.snapshot(false).playback,null)
+  assert.equal(target.snapshot(true).playback,'Paused')
+  assert.equal(target.snapshot(true).storageBytes,48)
+  assert.equal(target.snapshot(true).cpuPercent,43)
+  assert(!JSON.stringify(target.snapshot(true)).includes('private'))
+  assert.deepEqual(await target.execute({action:'media.list'},signal.signal),[{id,status:'Paused',controls:['play']}])
+  assert.equal(await target.execute({action:'media.next',sessionId:id},signal.signal),false)
+  assert.equal(await target.execute({action:'audio.volume',level:60},signal.signal),false)
+  assert.equal(await target.execute({action:'audio.volume',level:20},signal.signal),true)
+  assert.equal(await target.execute({action:'display.brightness',output:0,level:60},signal.signal),false)
+  signal.abort()
+  assert.equal(await target.execute({action:'audio.mute',muted:true},signal.signal),false)
+  assert.equal(writes,2)
+  snapshot.at=snapshot.drivesAt=Date.now()-100000
+  assert(target.snapshot(false).stale)
+  assert.equal(target.snapshot(false).cpuPercent,null)
+  assert.equal(target.snapshot(false).storageBytes,null)
+})

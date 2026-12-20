@@ -64,6 +64,7 @@ export interface SystemSnapshot {
   commit: { used: number; limit: number } | null
   battery: Battery | null
   network: Network | null
+  drivesAt?: number
   drives: Drive[] | null
   audio: AudioState | null
   displays: DisplayState[] | null

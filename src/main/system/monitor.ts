@@ -60,8 +60,8 @@ export class SystemMonitor {
     this.publish(this.last)
   }
 
-  private read(operation: Operation) {
-    return this.host.request(operation).catch(() => null)
+  private read(operation: Operation, signal?: AbortSignal) {
+    return this.host.request(operation, signal).catch(() => null)
   }
 
   private async poll() {
@@ -106,7 +106,7 @@ export class SystemMonitor {
       if (at >= this.nextDrives) {
         const volumes = drives(await this.read('drives'))
         this.nextDrives = at + (volumes ? 60000 : 15000)
-        this.update({ drives: volumes })
+        this.update({ drives: volumes, drivesAt: Date.now() })
       }
     } catch {
       this.previousCpu = []
@@ -121,7 +121,7 @@ export class SystemMonitor {
     }
   }
 
-  async setAudio(kind: 'volume' | 'mute', value: unknown) {
+  async setAudio(kind: 'volume' | 'mute', value: unknown, signal?: AbortSignal) {
     if (this.stopped || this.writingAudio || !this.last.audio) return false
     let operation: Operation
     if (kind === 'volume' && isLevel(value)) operation = `volume|${value}`
@@ -129,7 +129,7 @@ export class SystemMonitor {
     else return false
     this.writingAudio = true
     try {
-      const state = audio(await this.read(operation))
+      const state = audio(await this.read(operation, signal))
       this.update({ audio: state })
       return state !== null
     } finally {
@@ -137,12 +137,12 @@ export class SystemMonitor {
     }
   }
 
-  async setBrightness(id: unknown, value: unknown) {
+  async setBrightness(id: unknown, value: unknown, signal?: AbortSignal) {
     if (this.stopped || this.writingDisplay || !isLevel(value) || typeof id !== 'string' ||
         !this.last.displays?.some((screen) => screen.id === id)) return false
     this.writingDisplay = true
     try {
-      if (await this.read(`brightness|${value}|${id}`) !== true) return false
+      if (await this.read(`brightness|${value}|${id}`, signal) !== true) return false
       const screens = displays(await this.read('displays'))
       this.update({ displays: screens })
       return !!screens?.some((screen) => screen.id === id)

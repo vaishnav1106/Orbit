@@ -1,3 +1,4 @@
+import type { Operation as ConnectOperation, Status as ConnectStatus } from './connect'
 import type { PowerAction, PowerResult, SystemSnapshot } from './system'
 import type { ExternalRequest, MediaSession, MixRequest, MixerState } from './media'
 import type { Library, LibraryCommand, Queue } from './library'
@@ -33,6 +34,7 @@ export const channels = {
   sessions: 'orbit:media-sessions',
   sessionsChanged: 'orbit:media-sessions-changed',
   transport: 'orbit:transport',
+  connect: 'orbit:connect',
   mixer: 'orbit:mixer',
   soundSettings: 'orbit:sound-settings',
   productivity: 'orbit:productivity',
@@ -63,6 +65,7 @@ export interface OrbitApi {
   saveQueue(queue: Queue): Promise<boolean>
   artwork(id: string): Promise<string>
   missing(ids: string[]): Promise<string[]>
+  connect(operation: ConnectOperation): Promise<ConnectStatus>
   mixer(request: MixRequest): Promise<MixerState | null>
   soundSettings(): Promise<boolean>
   sessions(): Promise<MediaSession[] | null>

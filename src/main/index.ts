@@ -10,6 +10,7 @@ import { PowerService, performPower } from './system/power'
 import { WindowsHost } from './system/windows'
 import { bindSystemIpc } from './system/ipc'
 import { bindProductivity } from './productivity/ipc'
+import { bindConnect } from './connect/desktop'
 import { bindMedia } from './media/ipc'
 import { AssistantService } from './assistant/service'
 
@@ -74,12 +75,13 @@ async function createWindow(): Promise<void> {
   })
   const host = new WindowsHost(__WINDOWS_HELPER_SHA256__)
   let personal:ReturnType<typeof bindPreferences>|undefined
+  let monitoring = () => false
   const monitor = new SystemMonitor(host, (snapshot) => {
     if (!contents.isDestroyed() && contents.getURL() === rendererUrl) {
       contents.send(channels.update, snapshot)
       personal?.notices.sample(snapshot)
     }
-  }, () => window.isMinimized() || !window.isVisible())
+  }, () => !monitoring() && (window.isMinimized() || !window.isVisible()))
   const power = new PowerService(
     async (options) => (await dialog.showMessageBox(window, options)).response,
     (action) => window.isDestroyed() ? Promise.resolve(false) : performPower(action, host)
@@ -90,7 +92,8 @@ async function createWindow(): Promise<void> {
   bindRelease(window,rendererUrl,db.db,logs())
   personal=bindPreferences(window,rendererUrl,db)
   monitor.performance=()=>personal?.get().options.performance??'Balanced'
-  const mixer = bindMedia(window, rendererUrl, host, db?.db)
+  const { mixer, sessions } = bindMedia(window, rendererUrl, host, db?.db)
+  monitoring = bindConnect(window, rendererUrl, monitor, sessions)
   new AssistantService(window, rendererUrl, db, monitor, power, mixer, host,()=>personal?.notices.publish('Automation','Workflow finished','Review the workflow result in Assistant.'))
   const refresh = () => monitor.refresh()
   window.on('restore', refresh)

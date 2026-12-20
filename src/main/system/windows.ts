@@ -11,7 +11,7 @@ export type Operation = 'sample' | 'hardware' | 'drives' | 'displays' | 'lock' |
   | `volume|${number}` | 'mute|0' | 'mute|1' | `brightness|${number}|${string}`
 
 export interface NativeHost {
-  request(operation: Operation): Promise<unknown>
+  request(operation: Operation, signal?: AbortSignal): Promise<unknown>
   promptSecret?(signal: AbortSignal): Promise<string>
   close(): void
 }
@@ -75,10 +75,10 @@ export class WindowsHost implements NativeHost {
     if (child.exitCode === null) child.kill()
   }
 
-  request(operation: Operation): Promise<unknown> {
+  request(operation: Operation, signal?: AbortSignal): Promise<unknown> {
     const queued = Date.now()
     const result = this.tail.then(async () => {
-      if (this.closed || Date.now() - queued > 8000) return null
+      if (this.closed || signal?.aborted || Date.now() - queued > 8000) return null
       const child = this.connect()
       if (!child) return null
       const timeout = operation === 'hardware' ? 10000 : 5000
