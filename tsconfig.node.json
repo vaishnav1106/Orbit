@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["node", "electron-vite/node"]
   },
-  "include": ["electron.vite.config.ts", "mobile/vite.config.ts", "src/main", "src/preload", "src/shared"]
+  "include": ["electron.vite.config.ts", "mobile/vite.config.ts", "src/main", "src/preload", "src/shared", "packages"]
 }

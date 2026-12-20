@@ -11,7 +11,7 @@
   },
   "scripts": {
     "dev": "install-electron && electron-vite dev",
-    "test": "tsc -p tests/tsconfig.json && node --test .cache/tests/tests/system.test.js .cache/tests/tests/productivity.test.js .cache/tests/tests/media.test.js .cache/tests/tests/assistant.test.js .cache/tests/tests/personal.test.js .cache/tests/tests/release.test.js",
+    "test": "tsc -p tests/tsconfig.json && node --test .cache/tests/tests/system.test.js .cache/tests/tests/productivity.test.js .cache/tests/tests/media.test.js .cache/tests/tests/assistant.test.js .cache/tests/tests/personal.test.js .cache/tests/tests/release.test.js .cache/tests/tests/connect.test.js",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "test:media": "node tests/media-smoke.cjs",
     "test:performance": "node tests/performance.cjs",
@@ -30,7 +30,9 @@
   },
   "overrides": {
     "tar": "8.1.10",
-    "app-builder-lib": { "semver": "7.8.6" }
+    "app-builder-lib": {
+      "semver": "7.8.6"
+    }
   },
   "dependencies": {
     "dompurify": "3.5.1",
@@ -39,6 +41,8 @@
     "music-metadata": "13.6.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "selfsigned": "5.5.0",
+    "ws": "8.23.4",
     "zod": "4.6.7",
     "zustand": "5.1.0"
   },
@@ -50,6 +54,7 @@
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@types/sql.js": "1.16.1",
+    "@types/ws": "8.18.2",
     "@vitejs/plugin-react": "6.3.1",
     "electron": "45.8.1",
     "electron-builder": "26.18.0",
