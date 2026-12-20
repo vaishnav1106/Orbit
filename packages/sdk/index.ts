@@ -37,3 +37,14 @@ export function memoryPair():[Transport,Transport]{
   }
   return [port(0),port(1)]
 }
+export interface Challenge {
+  client:string;server:string;clientKey:string;serverKey:string;clientNonce:string;serverNonce:string
+}
+export function proof(role:'host'|'pair'|'resume',value:Challenge){
+  const {client,server,clientKey,serverKey,clientNonce,serverNonce}=value
+  return JSON.stringify(['ORBIT Connect',1,role,server,client,serverKey,clientKey,clientNonce,serverNonce])
+}
+export function comparison(challenge:Challenge){
+  const code=challenge.serverNonce.slice(0,10)
+  return code.slice(0,5)+' '+code.slice(5)
+}
