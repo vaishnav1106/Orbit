@@ -21,9 +21,11 @@ The web package requires an owner-operated site. The ZIP contains static files. 
 4. Open the installed app online and wait for **Offline ready**. Keep the app open for reminders. Data lives locally for that site and browser profile. Clearing browser storage or uninstalling may remove it. Export important notes separately.
 5. **More** contains Focus, Calendar, Reminders, Habits, Routines, Insights, a local audio picker, Appearance and a small offline command set. Try “Open Focus” or “Task summary”. Browser audio uses a file you select. Windows hardware, native voice, external player integrations and desktop automations require Windows.
 
-## Pair devices on a trusted LAN
+## Quick share on a trusted LAN
 
-1. Connect both devices to the same private Wi-Fi. Open **Devices** on each and keep both pages visible. Use **Create invitation** on the device whose workspace you want to share.
+For the separate Windows Connect agent, use the [Connect testing guide](connect/testing.md).
+
+1. Connect both devices to the same private Wi-Fi. Open **Devices → Quick share** on desktop and **Devices** on the web app and keep both pages visible. Use **Create invitation** on the device whose workspace you want to share.
 2. On the second device, choose a clear QR photo or paste the invitation text. Select **Join device**. Return its reply by QR image or private text and select **Connect reply** on the first device. Transfer the text through a trusted channel if a camera creates an unsupported image format. Treat both codes as private.
 3. Compare the eight characters directly on both screens and approve on both only when they match. Invitations expire after three minutes. If anything looks wrong, disconnect and start over.
 4. The host shares focus status, current media title and up to 12 open tasks. Windows also shares CPU and memory percentages when available. The guest can request a new task, complete a listed task, start or pause focus, or operate the selected player. The host chooses **Allow once** or **Decline** per request. Web hosts offer play and pause only.

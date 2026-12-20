@@ -1,3 +1,9 @@
+# ORBIT Control Center 1.0.0-rc.2
+
+Private, unsigned Windows testing build. Adds optional Connected Devices with temporary invitations, local approval, per-device permissions, telemetry, scoped Windows controls and revocation. [Test with the development client](connect/testing.md). Access starts off. The existing web workflow is under Quick share. Native mobile agents and cloud access are future work.
+
+Back up first. Connect trust is stored separately from productivity snapshots and cannot be recovered through them. Keep prior Windows hardware, installer, signing, licensing and physical acceptance gates open.
+
 # ORBIT Control Center 1.0.0-rc.1
 
 Private release candidate for Windows x64 and compatible web browsers. Both Windows executables are unsigned. No ORBIT distribution license has been approved. Do not redistribute.

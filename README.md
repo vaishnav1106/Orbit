@@ -3,19 +3,25 @@
 ORBIT is a Windows desktop productivity dashboard built with Electron, React,
 TypeScript, Vite, Tailwind CSS, Zustand and Lucide React.
 
-**1.0.0-rc.1 · unsigned release candidate for private evaluation**. Public distribution requires owner authorization and a project license. Windows x64 is the native target. Install the separate web workspace from a trusted HTTPS site on supported phones and laptops.
+**1.0.0-rc.2 · unsigned release candidate for private evaluation**. Public distribution requires owner authorization and a project license. Windows x64 is the native target. Install the separate web workspace from a trusted HTTPS site on supported phones and laptops.
 
 ![Home clock at sunrise in a test profile](docs/images/clock.png)
 
 ## Install and connect
 
-1. Back up existing data. Compare the file hash with a trusted copy of `release/SHA256SUMS.txt` using `Get-FileHash -Algorithm SHA256 .\release\ORBIT-Setup-1.0.0-rc.1-x64.exe`. An adjacent checksum alone cannot establish who built the download.
-2. Run `release\ORBIT-Setup-1.0.0-rc.1-x64.exe` for per-user setup. Choose your folder, complete setup and open **ORBIT Control Center** from Start. Alternatively, launch `release\ORBIT-Portable-1.0.0-rc.1-x64.exe` directly. Both include Electron and SQLite. Neither requires a separate Node installation. If Windows blocks an unsigned file, keep protections enabled.
+1. Back up existing data. Compare the file hash with a trusted copy of `release/SHA256SUMS.txt` using `Get-FileHash -Algorithm SHA256 .\release\ORBIT-Setup-1.0.0-rc.2-x64.exe`. An adjacent checksum alone cannot establish who built the download.
+2. Run `release\ORBIT-Setup-1.0.0-rc.2-x64.exe` for per-user setup. Choose your folder, complete setup and open **ORBIT Control Center** from Start. Alternatively, launch `release\ORBIT-Portable-1.0.0-rc.2-x64.exe` directly. Both include Electron and SQLite. Neither requires a separate Node installation. If Windows blocks an unsigned file, keep protections enabled.
 3. Use **Settings → Backup and restore** for private snapshots and **Settings → About** for manual release checks. Windows user data lives under `%APPDATA%\ORBIT Control Center`. Portable stores a separate profile in the `Portable` subdirectory on that computer. Startup at sign-in is opt-in for installed copies.
-4. Host the contents of `release/ORBIT-Web-1.0.0-rc.1.zip` on a trusted, dedicated HTTPS origin. Open that site on Android, iOS, Windows, Linux or macOS with a compatible current browser. Follow [install and pairing instructions](docs/user-guide.md). No site or app store listing has been published.
-5. Open **Devices** on both screens, exchange an invitation and reply, then compare codes. Status, approved task and focus changes, media controls and small files are supported. Each workspace keeps its own records.
+4. Host the contents of `release/ORBIT-Web-1.0.0-rc.2.zip` on a trusted, dedicated HTTPS origin. Open that site on Android, iOS, Windows, Linux or macOS with a compatible current browser. Follow [install and pairing instructions](docs/user-guide.md). No site or app store listing has been published.
+5. Open **Devices → Quick share** on desktop and **Devices** on the web workspace, exchange an invitation and reply, then compare codes. Status, approved task and focus changes, media controls and small files are supported. Each workspace keeps its own records.
 
 <img src="docs/images/mobile.png" alt="ORBIT web Home in a phone-sized browser test" width="270">
+
+## ORBIT Connect · Phase 9
+
+**Devices → Connected Devices** manages an optional Windows connection agent. It starts disabled. Pair a development client over loopback first using [the personal test guide](docs/connect/testing.md). The current web app still uses Quick share. Android native control, Panel and cloud coordination remain future work.
+
+Read the [architecture decisions](docs/connect/architecture.md), [protocol and permissions](docs/connect/protocol.md), [threat model](docs/connect/threat-model.md), [platform roadmap](docs/connect/roadmap.md) and [verification notes](docs/connect/verification.md).
 
 ## Requirements and limits
 
@@ -51,7 +57,9 @@ remain available and device controls report that the helper is unavailable.
 | `npm run test:personal` | Check the built UI in disposable profiles, including four starts and the theme matrix |
 | `npm run build:mobile` | Produce the offline site in out/mobile |
 | `npm run preview:mobile` | Preview the built site on loopback |
-| `npm run test:devices` | Check real WebRTC pairing and offline reload after both builds |
+| `npm run test:devices` | Verify Windows Connect, WebRTC pairing and offline reload after both builds |
+| `npm run connect:client` | Start a temporary development controller |
+| `npm run test:connect-performance` | Benchmark the production desktop build with zero, one and three local clients |
 | `npm run test:performance` | Measure fresh and repeat launch, idle load and native responses |
 | `npm run pack:win` | Build Windows x64 NSIS, portable, unpacked and web files |
 | `npm run test:packaged` | Exercise isolated unpacked and portable launches |
