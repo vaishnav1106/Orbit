@@ -29,7 +29,8 @@ function checkContent(path,bytes) {
     assert(!text.includes(resolve('.').replaceAll('\\','/').toLowerCase()),'Local build directory in '+path)
   }
 }
-async function inspect(){
+async function inspect(stage = () => {}) {
+  stage('Read the packaged ASAR and check for private files')
   const unpacked = 'release/win-unpacked'
   const exe = join(unpacked,'ORBIT.exe')
   const resources = join(unpacked,'resources')
@@ -40,6 +41,7 @@ async function inspect(){
     const name = path.slice(1)
     if(!asar.statFile(archive,name).files) checkContent(name,read(name))
   }
+  stage('Check desktop entry points and production content security policy')
   for(const name of ['out/main/index.js','out/main/metadata.js','out/preload/index.js','out/renderer/index.html',
       'node_modules/music-metadata/package.json','node_modules/zod/package.json'])assert.ok(read(name).length)
   assert.equal(JSON.parse(read('package.json')).version,version)
@@ -47,6 +49,7 @@ async function inspect(){
   const html = read('out/renderer/index.html').toString()
   assert(!/ELECTRON_RENDERER_URL|@vite\/client/.test(code+html))
   assert(html.includes('Content-Security-Policy') && html.replaceAll('&#39;',"'").includes("connect-src 'none'"))
+  stage('Match the native helper, icon, notices and Electron runtime to the build')
   const helpers = fs.readdirSync(join(resources,'native'))
   assert.equal(helpers.length,1)
   const [helper] = helpers
@@ -55,21 +58,26 @@ async function inspect(){
   assert.equal(hash(join(resources,'icon.png')),hash('build/icon.png'))
   assert.equal(hash(join(resources,'THIRD_PARTY_NOTICES.md')),hash('THIRD_PARTY_NOTICES.md'))
   assert.equal(fs.readFileSync(join(unpacked,'version'),'utf8').trim(),devDependencies.electron)
+  stage('Verify Electron security fuses')
   const wire = await getCurrentFuseWire(exe)
   for(const name of ['RunAsNode','EnableNodeOptionsEnvironmentVariable','EnableNodeCliInspectArguments'])
     assert.equal(wire[FuseV1Options[name]],FuseState.DISABLE,name)
   for(const name of ['EnableEmbeddedAsarIntegrityValidation','OnlyLoadAppFromAsar'])
     assert.equal(wire[FuseV1Options[name]],FuseState.ENABLE,name)
+  stage('Validate ORBIT.exe version and Authenticode status')
   const info = metadata(exe)
+  stage('Find the 7-Zip tool bundled by electron-builder')
   const seven = fs.readdirSync('.cache/builder',{recursive:true}).find(p=>p.endsWith('bin\\7za.exe'))
   assert.ok(seven)
   const artifacts = []
   for(const kind of ['Setup','Portable']) {
+    stage('Validate '+kind+' size, version and Authenticode status')
     const name = 'ORBIT-'+kind+'-'+version+'-x64.exe'
     const file = join('release',name)
     const size = fs.statSync(file).size
     assert(size>60*1024*1024 && size<300*1024*1024)
     const meta = metadata(file)
+    stage('Inspect '+kind+' archive contents and checksum')
     // NSIS wraps the 7z payload with launcher and installer records.
     const content = run(join('.cache/builder',seven),['l',file])
     for(const required of ['ORBIT.exe','resources\\app.asar',helper+'\\Orbit.Windows.exe','THIRD_PARTY_NOTICES.md'])
@@ -77,6 +85,7 @@ async function inspect(){
     assert(!/(?:\.sqlite|\.env\b|\.pfx\b|\.map\b)/i.test(content))
     artifacts.push({name,bytes:size,sha256:hash(file),signature:meta.signature})
   }
+  stage('Read the embedded source revision and build date')
   const commit = code.match(/"commit":\s*"([a-f0-9]{12})"/)?.[1]
   const built = code.match(/"built":\s*"([0-9T:.Z-]+)"/)?.[1]
   assert(commit && built)

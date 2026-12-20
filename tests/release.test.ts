@@ -1,4 +1,5 @@
 import {test} from 'node:test'
+import {spawnSync} from 'node:child_process'
 import assert from 'node:assert/strict'
 import {join} from 'node:path'
 import {mkdirSync,mkdtempSync,writeFileSync,readFileSync,readdirSync} from 'node:fs'
@@ -12,6 +13,18 @@ function fixture(){
   const dir=mkdtempSync('.cache/smoke/release-')
   return {dir,file:join(dir,'productivity.sqlite'),copy:join(dir,'copy.sqlite')}
 }
+test('an incomplete package fails with a useful, path-free GitHub Actions annotation',()=>{
+  const {dir}=fixture()
+  const verify=join(process.cwd(),'scripts','verify.cjs')
+  const result=spawnSync(process.execPath,[verify],{
+    cwd:dir,encoding:'utf8',windowsHide:true,timeout:30000,
+    env:{...process.env,GITHUB_ACTIONS:'true'}
+  })
+  assert.equal(result.status,1)
+  assert.match(result.stderr,/::error title=Release verification failed,file=scripts\/inspect\.cjs,line=\d+::Read the packaged ASAR/)
+  assert(!result.stderr.includes(process.cwd()))
+  assert(!result.stderr.includes(dir))
+})
 test('release snapshot, restore, rollback and corrupt input preserve original records',()=>{
   const {dir,file,copy}=fixture()
   const live=new ProductivityDatabase(file)

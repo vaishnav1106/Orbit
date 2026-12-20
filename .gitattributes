@@ -1,0 +1,2 @@
+# The notice generator writes LF on every platform, including Windows CI.
+/THIRD_PARTY_NOTICES.md text eol=lf
