@@ -89,3 +89,144 @@ test('isolated identity and schema persist, approval is explicit, revocation and
   db.close()
   assert.throws(open)
 })
+import {setTimeout as wait} from 'node:timers/promises'
+import {createServer} from 'node:net'
+import {get} from 'node:https'
+import {Budget,Engine} from '../src/main/connect/engine'
+import {Listener} from '../src/main/connect/network'
+import {Client} from '../packages/sdk/client'
+import {dial,network,pinned} from '../packages/sdk/node/wss'
+import {fresh,type Endpoint,type Frame} from '../packages/protocol'
+import type {Target,Transport} from '../packages/sdk'
+import {defaults} from '../src/shared/connect'
+
+const simulated:Target={
+  capabilities:()=>[{id:'system',available:true,state:'ready',permissions:['telemetry.read'],operations:['system.snapshot'],limitation:'Test'}],
+  snapshot(){throw Error('No live samples in a test fixture')},
+  async execute(){return false}
+}
+async function until(check:()=>unknown){
+  for(let i=0;i<250;i++){if(check())return;await wait(20)}
+  throw Error('Timed out waiting for connection state')
+}
+async function freePort(){
+  const temp=createServer()
+  await new Promise<void>(r=>temp.listen(0,'127.0.0.1',r))
+  const address=temp.address()!
+  assert(typeof address!=='string')
+  await new Promise<void>(r=>temp.close(()=>r()))
+  return address.port
+}
+function read(endpoint:Endpoint,path:string,headers:Record<string,string>={}){
+  return new Promise<number>((resolve,reject)=>{
+    get({...pinned(endpoint),host:endpoint.host,port:endpoint.port,path:'/api/v1/'+path,agent:false,headers},
+      res=>{res.resume();resolve(res.statusCode!)}).on('error',reject)
+  })
+}
+
+test('real TLS and WSS loopback require pinned trust, valid proof, local approval and live permissions',async()=>{
+  const {trust}=store()
+  const engine=new Engine(trust,simulated)
+  const service=new Listener(engine)
+  const keys=signer(createIdentity(),label)
+  let code='',credential=''
+  const client=new Client(keys,dial,nonce,{state(){},compare(s){code=s},message(m){if(m.type==='session')credential=m.payload.credential}})
+  try{
+    assert(!network('8.8.8.8'))
+    assert.equal(network('100.100.1.1'),'private')
+    await assert.rejects(service.start('0.0.0.0',defaults))
+    await service.start('127.0.0.1',{...defaults,port:await freePort()})
+    const endpoint=service.endpoint!
+    await assert.rejects(read({...endpoint,certificate:endpoint.certificate.slice(0,-5)+'AAAAA'},'health'))
+    assert.equal(await read(endpoint,'health'),200)
+    assert.equal(await read(endpoint,'health',{Origin:'https://invalid.example'}),403)
+    assert.equal(await read(endpoint,'device'),401)
+    const invite=JSON.stringify(trust.create(endpoint))
+    client.pair(invite)
+    await until(()=>trust.pending)
+    assert.equal(credential,'')
+    assert.equal(code,trust.pending!.code)
+    engine.approve(trust.pending!.id,[])
+    await until(()=>credential)
+    const headers={Authorization:'Bearer '+credential}
+    assert.equal(await read(endpoint,'device',headers),403)
+    engine.change(keys.identity.id,'permissions',['device.read'])
+    assert.equal(await read(endpoint,'device',headers),200)
+    engine.change(keys.identity.id,'disconnect')
+    await until(()=>client.state==='disconnected')
+    assert.equal(await read(endpoint,'device',headers),401)
+    client.resume(endpoint)
+    await until(()=>client.state==='connected')
+    engine.change(keys.identity.id,'revoke')
+    await until(()=>client.state==='revoked')
+    client.resume(endpoint)
+    await until(()=>client.state==='revoked')
+    assert(!engine.byToken(credential))
+    assert(!JSON.stringify(trust.history()).includes(credential))
+  }finally{client.close();service.stop();assert.equal(engine.links.size,0);trust.close()}
+})
+
+test('simulated interruptions reauthenticate, commands are never retried and removed scopes stop publication',async()=>{
+  const {trust}=store()
+  let count=0
+  const target:Target={...simulated,
+    capabilities:()=>[...simulated.capabilities(),{id:'audio',available:true,state:'ready',permissions:['audio.control'],operations:['audio.mute'],limitation:'Test'}],
+    snapshot:()=>({device:trust.local.identity.id,measured:Date.now(),stale:false,storageAt:null,mediaAt:null,cpuPercent:42,ramPercent:null,
+      batteryPercent:null,charging:null,storageBytes:null,freeBytes:null,downBytesPerSecond:null,upBytesPerSecond:null,
+      uptimeSeconds:null,playback:null,available:['system']}),
+    async execute(){count++;return true}}
+  const engine=new Engine(trust,target)
+  const keys=signer(createIdentity(),label)
+  let remote:Transport|undefined
+  const received:Frame[]=[]
+  const client=new Client(keys,async()=>{
+    const [a,b]=memoryPair()
+    engine.attach(a)
+    remote=b
+    return b
+  },nonce,{compare(){},state(){},message:m=>received.push(m)})
+  const endpoint={server:trust.local.identity.id,key:trust.local.identity.key,certificate:'a'.repeat(200),host:'127.0.0.1',port:47832}
+  try{
+    client.pair(JSON.stringify(trust.create(endpoint)))
+    await until(()=>trust.pending)
+    engine.approve(trust.pending!.id,['telemetry.read'])
+    await until(()=>client.state==='connected')
+    client.subscribe()
+    await until(()=>client.latest)
+    assert(engine.watching)
+    assert(!fresh(client.latest!,Date.now()+11000))
+    client.command({action:'audio.mute',muted:true})
+    await until(()=>received.some(m=>m.type==='command.rejected'))
+    assert.equal(count,0)
+    engine.change(keys.identity.id,'permissions',['audio.control'])
+    assert(!engine.watching)
+    const request=client.command({action:'audio.mute',muted:true})
+    await until(()=>received.some(m=>m.type==='command.result'))
+    assert(!trust.claim(keys.identity.id,request))
+    remote!.close()
+    assert.equal(client.state,'reconnecting')
+    await until(()=>client.state==='connected')
+    assert.equal(count,1)
+    assert.equal(client.latest,undefined)
+  }finally{client.close();engine.stop();trust.close()}
+})
+
+test('idle handshakes, malformed traffic, limits and cancellation reclaim all slots',async()=>{
+  let now=Date.now()
+  const {trust}=store()
+  trust.configure({...defaults,limit:1})
+  const engine=new Engine(trust,simulated,undefined,()=>now)
+  const [host,other]=memoryPair()
+  engine.attach(host)
+  assert(!engine.attach(memoryPair()[0]))
+  other.send('bad')
+  await wait(1)
+  assert.equal(engine.links.size,0)
+  engine.attach(memoryPair()[0])
+  now+=13000
+  engine.tick()
+  assert.equal(engine.links.size,0)
+  const budget=new Budget(1,100)
+  assert(budget.take(now)&&!budget.take(now)&&budget.take(now+100))
+  trust.close()
+})

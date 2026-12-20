@@ -105,7 +105,7 @@ export const schema=z.discriminatedUnion('type',[
 export type Frame=z.infer<typeof schema>
 export type Kind=Frame['type']
 export type Payload<K extends Kind>=Extract<Frame,{type:K}>['payload']
-export function negotiate(versions:number[]){
+export function negotiate(versions:number[]):typeof VERSION{
   if(!versions.includes(VERSION))throw Error('Incompatible protocol')
   return VERSION
 }
