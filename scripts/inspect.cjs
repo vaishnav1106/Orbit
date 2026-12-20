@@ -9,13 +9,12 @@ const {version,productName,devDependencies} = require('../package.json')
 const hash = file => createHash('sha256').update(fs.readFileSync(file)).digest('hex')
 const run = (bin,args)=>execFileSync(bin,args,{encoding:'utf8',windowsHide:true,timeout:120000}).trim()
 function metadata(file) {
-  const name = resolve(file).replaceAll("'","''")
-  const info = JSON.parse(run('powershell.exe',['-NoProfile','-NonInteractive','-Command',`
-    $item = Get-Item -LiteralPath '${name}'
-    $v = $item.VersionInfo
-    @{ name=$v.ProductName; version=$v.FileVersion; company=$v.CompanyName
-       signature=(Get-AuthenticodeSignature -LiteralPath $item.FullName).Status.ToString()
-    } | ConvertTo-Json -Compress`]))
+  // Use the runner's own PowerShell edition so its loaded modules match the host.
+  const shell = process.env.GITHUB_ACTIONS === 'true' && process.env.RUNNER_OS === 'Windows'
+    ? 'pwsh.exe' : 'powershell.exe'
+  const info = JSON.parse(run(shell,[
+    '-NoProfile','-NonInteractive','-File',join(__dirname,'windows-metadata.ps1'),resolve(file)
+  ]))
   assert.equal(info.name,productName)
   assert.equal(info.version,version)
   assert.equal(info.signature,'NotSigned','Revisit release trust and signing policy before changing the signing mode')
