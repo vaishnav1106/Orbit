@@ -33,12 +33,14 @@ function getRendererUrl(): string {
   return pathToFileURL(join(__dirname, '../renderer/index.html')).href
 }
 
+app.setAppUserModelId('com.orbit.controlcenter')
 const logs=()=>join(app.getPath('userData'),'diagnostics')
 let primary:BrowserWindow|undefined
 async function createWindow(): Promise<void> {
   const rendererUrl = getRendererUrl()
   const window = new BrowserWindow({
     title: 'ORBIT Control Center',
+    icon: app.isPackaged ? join(process.resourcesPath,'icon.png') : join(app.getAppPath(),'build/icon.png'),
     width: 1280,
     height: 800,
     minWidth: 460,
@@ -105,7 +107,11 @@ async function createWindow(): Promise<void> {
   log('initialization')
 }
 
-if(portable&&app.isPackaged)app.setPath('userData',join(app.getPath('appData'),'ORBIT Portable'))
+if(portable&&app.isPackaged){
+  const portableDir=join(app.getPath('userData'),'Portable')
+  app.setPath('userData',portableDir)
+  app.setPath('sessionData',portableDir)
+}
 if(!app.requestSingleInstanceLock()){
   app.quit()
 }else{

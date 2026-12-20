@@ -16,3 +16,8 @@ out/
 *.flac
 *.m4a
 *.aac
+/release/
+*.pfx
+*.p12
+*.key
+*.pem

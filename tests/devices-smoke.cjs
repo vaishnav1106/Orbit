@@ -1,4 +1,4 @@
-// Two isolated secure loopback origins. Real WebRTC, storage and offline service worker.
+// Isolated desktop and secure loopback web profiles. Real WebRTC, storage and offline service worker.
 const assert=require('node:assert/strict')
 const fs=require('node:fs')
 const {join,extname,sep,resolve}=require('node:path')
@@ -39,11 +39,11 @@ async function browser(window){
   const w=window.webContents
   const run=code=>w.executeJavaScript(code,true)
   const check=async(code,label)=>{
-    for(let i=0;i<120;i++){
+    for(let i=0;i<240;i++){
       if(await run(code))return
       await wait(125)
     }
-    const err=await run("document.querySelector('[role=alert]')?.textContent||document.querySelector('.devices [role=status]')?.textContent||document.querySelector('h2')?.textContent")
+    const err=await run("document.querySelector('[role=alert]')?.textContent||[...document.querySelectorAll('.devices [role=status]')].map(n=>n.textContent).join(' ')||document.querySelector('h2')?.textContent")
     throw Error('Timeout '+label+' · '+err)
   }
   const setup=()=>run(`
@@ -72,7 +72,10 @@ async function test(desktop){
   await phone.loadURL(base)
   const mobile=await browser(phone)
   await mobile.check("!!button('Tasks')",'mobile initialization')
-  for(const page of ['Home','Tasks','Notes','More','Calendar','More','Focus','More','Habits','Devices']){
+  await mobile.check("!!document.querySelector('.clock-widget')",'initial Home')
+  await wait(1200)
+  fs.writeFileSync(join(profile,'mobile.png'),(await phone.webContents.capturePage(undefined,{stayHidden:true})).toPNG())
+  for(const page of ['Home','Tasks','Notes','More','Calendar','More','Focus','More','Habits','More','Routines','More','Insights','More','Music','More','Appearance','More','Reminders','Devices']){
     await mobile.click(page)
     await mobile.check('document.querySelector("main").ariaLabel==='+JSON.stringify(page),page)
     const overflow=await mobile.run("document.querySelector('main').scrollWidth-document.querySelector('main').clientWidth")
@@ -116,8 +119,8 @@ async function test(desktop){
   await mobile.click('Run local command')
   await mobile.check("document.body.innerText.includes('Added to Tasks')",'local task')
   await mobile.click('Home')
-  await wait(350)
-  fs.writeFileSync(join(profile,'mobile.png'),(await phone.webContents.capturePage()).toPNG())
+  await mobile.check("document.querySelector('main').ariaLabel==='Home' && !!document.querySelector('.clock-widget')",'Home visible')
+
   server.close()
   server.closeAllConnections()
   await phone.loadURL(base)

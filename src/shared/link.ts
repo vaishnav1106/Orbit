@@ -24,6 +24,7 @@ export type Packet=z.infer<typeof packet>
 export function validSession(sdp:string){
   if(sdp.length>12000||!sdp.startsWith('v=0\r\n')||!/a=fingerprint:sha-256 [A-F\d:]{95}\r\n/i.test(sdp))return false
   const lines=sdp.split('\r\n')
+  if(lines.filter(l=>/^a=fingerprint:/i.test(l)).length!==1||lines.some(l=>/[\n\r\0]/.test(l)))return false
   const channels=lines.filter(l=>l.startsWith('m='))
   if(channels.length!==1||!/^m=application \d+ UDP\/DTLS\/SCTP webrtc-datachannel$/.test(channels[0]))return false
   const candidates=lines.filter(l=>l.startsWith('a=candidate:'))

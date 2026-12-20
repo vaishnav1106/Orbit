@@ -67,7 +67,8 @@ export class Peer {
     this.connection.close()
     this.chunks=[]
     this.outgoing=undefined
-    this.update({...idle,message})
+    this.last=''
+    this.update(this.state={...idle,message})
   }
   async start(invitation?:string){
     try{

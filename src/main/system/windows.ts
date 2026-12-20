@@ -29,7 +29,7 @@ export class WindowsHost implements NativeHost {
 
   async promptSecret(signal: AbortSignal): Promise<string> {
     if (this.closed || !this.expectedHash || process.platform !== 'win32' || signal.aborted) return ''
-    const file = join(__dirname, '../native', this.expectedHash, 'Orbit.Windows.exe')
+    const file = join(__dirname, __dirname.includes('app.asar') ? '../../../native' : '../native', this.expectedHash, 'Orbit.Windows.exe')
     if (createHash('sha256').update(readFileSync(file)).digest('hex') !== this.expectedHash) return ''
     return new Promise(resolve => {
       const child = spawn(file,['credential'],{ shell: false, windowsHide: true, stdio: ['ignore','pipe','ignore'], signal, timeout: 120000 })
@@ -44,7 +44,7 @@ export class WindowsHost implements NativeHost {
     if (this.child) return this.child
     if (!this.expectedHash || process.platform !== 'win32' || Date.now() < this.retryAfter) return
     this.retryAfter = Date.now() + 10000
-    const file = join(__dirname, '../native', this.expectedHash, 'Orbit.Windows.exe')
+    const file = join(__dirname, __dirname.includes('app.asar') ? '../../../native' : '../native', this.expectedHash, 'Orbit.Windows.exe')
     if (createHash('sha256').update(readFileSync(file)).digest('hex') !== this.expectedHash) return
     const child = spawn(file, [], { windowsHide: true, shell: false, stdio: 'pipe' })
     this.child = child

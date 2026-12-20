@@ -1,4 +1,5 @@
 import { app, dialog, globalShortcut, Menu, nativeImage, screen, Tray, type BrowserWindow, type Event } from 'electron'
+import { join } from 'node:path'
 import { z } from 'zod'
 import type { DatabaseSync } from 'node:sqlite'
 import { DesktopKeys,fit,globalKeys,type DesktopCommand,type GlobalKeys,type WindowPreferences } from '../../shared/personal/desktop'
@@ -6,12 +7,7 @@ import type { Personal,PersonalEvent } from '../../shared/personal/schema'
 
 const boundsSchema=z.strictObject({x:z.int(),y:z.int(),width:z.int().positive(),height:z.int().positive(),max:z.boolean()})
 function trayImage(){
-  const pixels=Buffer.alloc(32*32*4)
-  for(let y=0;y<32;y++)for(let x=0;x<32;x++){
-    const r=Math.hypot(x-15.5,y-15.5)
-    if(r<5||Math.abs(r-12)<1.7||Math.hypot(x-25,y-7)<4)pixels.set([255,157,139,255],(y*32+x)*4)
-  }
-  return nativeImage.createFromBitmap(pixels,{width:32,height:32})
+  return nativeImage.createFromPath(app.isPackaged ? join(process.resourcesPath,'icon.png') : join(app.getAppPath(),'build/icon.png')).resize({width:32,height:32})
 }
 export function desktop(win:BrowserWindow,db:DatabaseSync,get:()=>Personal,emit:(event:PersonalEvent)=>void,recovery=false){
   const read=(key:string)=>{

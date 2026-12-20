@@ -29,7 +29,7 @@ export async function selectBackup(){
   if(decision.response===1)return file
 }
 export function restart(recovery=false){
-  app.relaunch({args:[...process.argv.slice(1).filter(a=>a!=='--orbit-recovery'),...(recovery?['--orbit-recovery']:[])]})
+  app.relaunch({...(portable?{execPath:process.env.PORTABLE_EXECUTABLE_FILE}:{}),args:[...process.argv.slice(1).filter(a=>a!=='--orbit-recovery'),...(recovery?['--orbit-recovery']:[])]})
   app.quit()
 }
 export function bindRelease(win:BrowserWindow,url:string,db:DatabaseSync,logs:string){
@@ -42,7 +42,7 @@ export function bindRelease(win:BrowserWindow,url:string,db:DatabaseSync,logs:st
     busy=true
     try{
       if(op==='logs'||op==='notices'){
-        const error=await shell.openPath(op==='logs'?logs:join(app.getAppPath(),'THIRD_PARTY_NOTICES.md'))
+        const error=await shell.openPath(op==='logs'?logs:join(app.isPackaged?process.resourcesPath:app.getAppPath(),'THIRD_PARTY_NOTICES.md'))
         return {message:error?'Unable to open this item.':''}
       }
       if(op==='repository'||op==='issues'||op==='releases'){

@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react'
+import {lazy,Suspense,useEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Orbit,House,NotebookPen,ListChecks,Smartphone,LayoutGrid} from 'lucide-react'
 import {themes} from '../../../shared/personal/theme'
@@ -6,18 +6,48 @@ import {ClockWidget} from '../dashboard/ClockWidget'
 import {TasksWidget} from '../dashboard/TasksWidget'
 import {FocusWidget} from '../dashboard/FocusWidget'
 import {TasksPage} from '../productivity/TasksPage'
-import {NotesPage} from '../productivity/NotesPage'
+const NotesPage=lazy(()=>import('../productivity/NotesPage').then(m=>({default:m.NotesPage})))
 import {CalendarPage} from '../productivity/CalendarPage'
 import {FocusPage} from '../productivity/FocusPage'
 import {TrackerPage,InsightsPage} from '../productivity/ActivityPages'
 import {WorkspaceStatus} from '../productivity/Common'
-import {Devices} from '../devices/Devices'
+const Devices=lazy(()=>import('../devices/Devices').then(m=>({default:m.Devices})))
 import {usePersonal,paint} from '../personal/store'
 import {addToday,loadWorkspace,useWorkspace,flushNotes} from '../store/tasks'
 import {startBrowser} from './storage'
 import '../styles.css'
 import './mobile.css'
 
+interface InstallRequest extends Event {prompt:()=>Promise<void>}
+let invitation:InstallRequest|undefined
+window.addEventListener('beforeinstallprompt',event=>{
+  event.preventDefault()
+  invitation=event as InstallRequest
+})
+function Install(){
+  const [available,offer]=useState(!!invitation)
+  useEffect(()=>{
+    const ready=()=>offer(true)
+    const installed=()=>{invitation=undefined;offer(false)}
+    window.addEventListener('beforeinstallprompt',ready)
+    window.addEventListener('appinstalled',installed)
+    return ()=>{
+      window.removeEventListener('beforeinstallprompt',ready)
+      window.removeEventListener('appinstalled',installed)
+    }
+  },[])
+  if(matchMedia('(display-mode: standalone)').matches)return null
+  return <section className="suite-card suite"><h3>Install ORBIT</h3>
+    {available&&<button className="primary-button" onClick={async()=>{
+      const request=invitation
+      invitation=undefined
+      offer(false)
+      await request?.prompt().catch(()=>{})
+    }}>Install on this device</button>}
+    <p className="subtle">On iPhone or iPad, use Safari → Share → Add to Home Screen. On Android or a laptop, look for Install app in your browser menu. Wait for “Offline ready” before going offline.</p>
+    <p className="subtle">Install before adding data. A home-screen app can have separate storage.</p>
+  </section>
+}
 const pages=['Home','Tasks','Notes','Devices','More','Focus','Calendar','Reminders','Habits','Routines','Insights','Music','Assistant','Appearance'] as const
 type Page=typeof pages[number]
 const icons=[House,ListChecks,NotebookPen,Smartphone,LayoutGrid]
@@ -60,6 +90,7 @@ function Mobile(){
     </header>
     <main aria-label={page}><div className="workspace">
       <WorkspaceStatus/>
+      <Suspense fallback={<p role="status">Opening page…</p>}>
       {page==='Home'&&<div className="suite">
         <div className="tile"><ClockWidget/></div>
         <div className="device-grid mobile-cards"><TasksWidget/><FocusWidget/></div>
@@ -76,7 +107,7 @@ function Mobile(){
       {page==='Devices'&&<Devices web={{title:song,play:()=>audio.current!.play(),pause:()=>audio.current!.pause()}}/>}
       {page==='More'&&<section className="suite"><h2>My workspace</h2><div className="mobile-cards">
         {pages.slice(5).map(p=><button className="suite-card" key={p} onClick={()=>visit(p)}>{p}</button>)}
-      </div><p className="subtle">Data stays in this browser. Clearing site data erases it. Keep ORBIT open for reminders. Save important notes separately.</p></section>}
+      </div><Install/><a href="./THIRD_PARTY_NOTICES.md" target="_blank" rel="noreferrer" className="text-accent">Third-party notices</a><p className="subtle">Data stays in this browser. Clearing site data erases it. Keep ORBIT open for reminders. Save important notes separately.</p></section>}
       {page==='Music'&&<section className="suite suite-card"><h2>Local player</h2>
         <label>Choose an audio file<input type="file" accept="audio/*" onChange={e=>{
           const f=e.target.files?.[0]
@@ -94,6 +125,7 @@ function Mobile(){
         <p role="status">{reply}</p></form>}
       {page==='Appearance'&&<section className="suite"><h2>Appearance</h2><div className="swatches">{themes.map(t=>
         <button key={t.id} style={{background:t.tokens.card,color:t.tokens.primary}} aria-pressed={theme===t.id} onClick={()=>selectTheme(t.id)}>{t.name}</button>)}</div></section>}
+      </Suspense>
     </div></main>
     <nav aria-label="Workspace">{pages.slice(0,5).map((p,i)=>{
       const Icon=icons[i]
