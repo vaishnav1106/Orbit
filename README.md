@@ -3,6 +3,26 @@
 ORBIT is a Windows desktop productivity dashboard built with Electron, React,
 TypeScript, Vite, Tailwind CSS, Zustand and Lucide React.
 
+**1.0.0-rc.1 · unsigned release candidate for private evaluation**. Public distribution requires owner authorization and a project license. Windows x64 is the native target. Install the separate web workspace from a trusted HTTPS site on supported phones and laptops.
+
+![Home clock at sunrise in a test profile](docs/images/clock.png)
+
+## Install and connect
+
+1. Back up existing data. Compare the file hash with a trusted copy of `release/SHA256SUMS.txt` using `Get-FileHash -Algorithm SHA256 .\release\ORBIT-Setup-1.0.0-rc.1-x64.exe`. An adjacent checksum alone cannot establish who built the download.
+2. Run `release\ORBIT-Setup-1.0.0-rc.1-x64.exe` for per-user setup. Choose your folder, complete setup and open **ORBIT Control Center** from Start. Alternatively, launch `release\ORBIT-Portable-1.0.0-rc.1-x64.exe` directly. Both include Electron and SQLite. Neither requires a separate Node installation. If Windows blocks an unsigned file, keep protections enabled.
+3. Use **Settings → Backup and restore** for private snapshots and **Settings → About** for manual release checks. Windows user data lives under `%APPDATA%\ORBIT Control Center`. Portable stores a separate profile in the `Portable` subdirectory on that computer. Startup at sign-in is opt-in for installed copies.
+4. Host the contents of `release/ORBIT-Web-1.0.0-rc.1.zip` on a trusted, dedicated HTTPS origin. Open that site on Android, iOS, Windows, Linux or macOS with a compatible current browser. Follow [install and pairing instructions](docs/user-guide.md). No site or app store listing has been published.
+5. Open **Devices** on both screens, exchange an invitation and reply, then compare codes. Status, approved task and focus changes, media controls and small files are supported. Each workspace keeps its own records.
+
+<img src="docs/images/mobile.png" alt="ORBIT web Home in a phone-sized browser test" width="270">
+
+## Requirements and limits
+
+Windows x64 testing used build 10.0.26300. Clean-machine installation, upgrade, rollback and physical phone compatibility still need verification. Native controls depend on Windows interfaces, installed language packs and hardware support. The web build needs HTTPS, IndexedDB, Web Locks and WebAssembly. Direct pairing also needs WebRTC and a local network that permits peers. Browser features differ. There are no native Android, iOS, Linux or macOS packages.
+
+The desktop main process owns SQLite, secrets, validated IPC and the hash-checked C# helper. A sandboxed React renderer uses a narrow preload bridge. Web storage is independent. See the [developer guide](docs/developer-guide.md), [privacy statement](docs/privacy.md), [security policy](SECURITY.md), [troubleshooting](docs/troubleshooting.md), [release checklist](docs/release-checklist.md), [candidate report](docs/phase-8-report.md) and [notices](THIRD_PARTY_NOTICES.md).
+
 ## Run locally
 
 Use Node.js 22.12 or newer with npm. On a fresh checkout, run `npm ci` once in the
@@ -29,6 +49,13 @@ remain available and device controls report that the helper is unavailable.
 | `npm run test:assistant` | Test the built desktop assistant in an isolated Windows profile |
 | `npm run test:media` | Test the built local player and mini player with silent audio |
 | `npm run test:personal` | Check the built UI in disposable profiles, including four starts and the theme matrix |
+| `npm run build:mobile` | Produce the offline site in out/mobile |
+| `npm run preview:mobile` | Preview the built site on loopback |
+| `npm run test:devices` | Check real WebRTC pairing and offline reload after both builds |
+| `npm run test:performance` | Measure fresh and repeat launch, idle load and native responses |
+| `npm run pack:win` | Build Windows x64 NSIS, portable, unpacked and web files |
+| `npm run test:packaged` | Exercise isolated unpacked and portable launches |
+| `npm run verify:release` | Inspect packages and create web ZIP, CycloneDX inventory, manifest and checksums |
 | `npm run preview` | Build and open the production UI from local files |
 
 ## Personalize ORBIT
