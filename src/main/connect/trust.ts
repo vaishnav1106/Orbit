@@ -29,7 +29,7 @@ export class Trust {
     this.db=new DatabaseSync(path,{allowExtension:false})
     const db=this.db
     try{
-      db.exec('PRAGMA trusted_schema=OFF; PRAGMA synchronous=FULL; PRAGMA busy_timeout=1500')
+      db.exec('PRAGMA trusted_schema=OFF; PRAGMA busy_timeout=1500; PRAGMA synchronous=FULL')
       const version=db.prepare('PRAGMA user_version').get()!.user_version
       if(version===0)db.exec(`BEGIN IMMEDIATE;
         CREATE TABLE vault (id TEXT PRIMARY KEY, value BLOB NOT NULL) STRICT;
@@ -39,6 +39,7 @@ export class Trust {
         CREATE TABLE settings (id INTEGER PRIMARY KEY,body TEXT NOT NULL) STRICT;
         PRAGMA user_version=1; COMMIT;`)
       else if(version!==1)throw Error('Unsupported Connect schema')
+      db.exec('PRAGMA journal_mode=WAL; PRAGMA wal_autocheckpoint=128; PRAGMA journal_size_limit=1048576')
       const row=db.prepare('SELECT body FROM settings WHERE id=1').get()
       this.settings=row?preferences.parse(JSON.parse(String(row.body))):{...defaults}
       this.prune()

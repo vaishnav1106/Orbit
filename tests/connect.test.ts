@@ -267,3 +267,78 @@ test('desktop redacts native data, drops stale samples and verifies hardware res
   assert.equal(target.snapshot(false).cpuPercent,null)
   assert.equal(target.snapshot(false).storageBytes,null)
 })
+
+test('authenticated command API enforces expiry, duplicate IDs, timeout and revoked results',async()=>{
+  const {trust}=await store()
+  const keys=signer(createIdentity(),label)
+  let writes=0,stalled=false
+  const engine=new Engine(trust,{
+    ...simulated,capabilities:()=>[{id:'audio',state:'ready',available:true,permissions:['audio.control'],operations:['audio.mute'],limitation:'Test'}],
+    async execute(_,signal){
+      writes++
+      if(stalled)await new Promise(resolve=>signal.addEventListener('abort',resolve,{once:true}))
+      return true
+    }
+  })
+  const server=new Listener(engine)
+  let credential=''
+  const client=new Client(keys,dial,nonce,{compare(){},state(){},message:m=>{if(m.type==='session')credential=m.payload.credential}})
+  try{
+    await server.start('127.0.0.1',{...defaults,port:await freePort()})
+    const endpoint=server.endpoint!
+    client.pair(JSON.stringify(trust.create(endpoint)))
+    await until(()=>trust.pending)
+    engine.approve(trust.pending!.id,['audio.control'])
+    await until(()=>credential)
+    const {request}=await import('node:https')
+    const headers={Authorization:'Bearer '+credential}
+    const send=(data:unknown)=>new Promise<number>((resolve,reject)=>{
+      const body=JSON.stringify(data)
+      const req=request({...pinned(endpoint),host:endpoint.host,port:endpoint.port,path:'/api/v1/commands',agent:false,method:'POST',
+        headers:{...headers,'Content-Type':'application/json','Content-Length':Buffer.byteLength(body)}},res=>{
+          res.resume();resolve(res.statusCode!)
+        })
+      req.on('error',reject)
+      req.end(body)
+    })
+    const wire=new Conversation(keys.identity.id,endpoint.server)
+    const make=()=>JSON.parse(wire.send('command.request',{action:'audio.mute',muted:true}))
+    const first=make()
+    assert.equal(await send(first),200)
+    assert.equal(await read(endpoint,'commands/'+first.requestId,headers),200)
+    assert.equal(await send(first),403)
+    assert.equal(await send({...make(),requestId:first.requestId}),403)
+    const old=make()
+    assert.equal(await send({...old,time:Date.now()-5000,expires:Date.now()-1000}),400)
+    assert.equal(writes,1)
+    stalled=true
+    assert.equal(await send({...make(),expires:Date.now()+800}),403)
+    assert(trust.history().some(h=>h.event==='timeout'))
+    engine.change(keys.identity.id,'permissions',[])
+    assert.equal(await read(endpoint,'commands/'+first.requestId,headers),404)
+    assert.equal(await send(make()),403)
+    assert.equal(writes,2)
+  }finally{client.close();server.stop();trust.close()}
+})
+
+test('a valid device ID with a different signing key cannot resume an approved session',async()=>{
+  const {trust}=await store()
+  const engine=new Engine(trust,simulated)
+  const source=createIdentity()
+  const original=signer(source,label)
+  const wrong=signer({...createIdentity(),id:source.id},label)
+  const endpoint={server:trust.local.identity.id,key:trust.local.identity.key,fingerprint:'0'.repeat(64),certificate:'a'.repeat(200),host:'127.0.0.1',port:47832}
+  const invite=trust.create(endpoint)
+  const pending=trust.request(invite.token,original.identity,[],'test')!
+  trust.approve(pending.id,['device.read'])
+  const client=new Client(wrong,dial,nonce,{compare(){},state(){},message(){}})
+  const service=new Listener(engine)
+  try{
+    await service.start('127.0.0.1',{...defaults,port:await freePort()})
+    client.resume(service.endpoint!)
+    await until(()=>client.state==='unauthorized')
+    assert.equal(engine.links.size,0)
+    assert(!trust.authorized(wrong.identity))
+    assert(trust.history().some(h=>h.event==='denied'))
+  }finally{client.close();service.stop();trust.close()}
+})

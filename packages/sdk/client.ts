@@ -15,7 +15,8 @@ export interface DeviceProvider {
 // A controller never owns a remote device's grants. No command queue survives reconnect.
 export class Client {
   state:State='disconnected'
-  latest?:Telemetry
+  private sample?:Telemetry
+  get latest(){return this.sample&&fresh(this.sample)?this.sample:undefined}
   private port?:Transport
   private exchange?:Conversation
   private retry?:ReturnType<typeof setTimeout>
@@ -102,7 +103,7 @@ export class Client {
       this.approved=true
       this.attempts=0
       this.heartbeat=setInterval(()=>{
-        if(this.latest&&!fresh(this.latest)){this.latest=undefined;this.events.stale?.()}
+        if(this.sample&&!fresh(this.sample)){this.sample=undefined;this.events.stale?.()}
         if(Date.now()-this.last>30000||Date.now()+12000>=this.until)return this.lost()
         try{this.port!.send(this.exchange!.send('heartbeat',{}))}catch{this.lost()}
       },10000)
@@ -112,11 +113,11 @@ export class Client {
     if(m.type==='error'&&m.payload.reason==='expired')return this.lost()
     if(m.type==='telemetry.snapshot'||m.type==='telemetry.update'){
       if(m.payload.device!==m.source)throw Error()
-      if(!fresh(m.payload)){this.latest=undefined;this.events.stale?.();return}
-      this.latest=m.payload
+      if(!fresh(m.payload)){this.sample=undefined;this.events.stale?.();return}
+      this.sample=m.payload
     }
     if(m.type==='permission.update'){
-      this.latest=undefined
+      this.sample=undefined
       this.subscription=0
     }
     if(m.type==='command.result'||m.type==='command.rejected'){
@@ -133,7 +134,7 @@ export class Client {
     const {wire,port}=this.connected()
     port.send(seconds?wire.send('telemetry.subscribe',{seconds}):wire.send('telemetry.unsubscribe',{}))
     this.subscription=seconds
-    this.latest=undefined
+    this.sample=undefined
   }
   discoverCapabilities(){
     const {wire,port}=this.connected()
@@ -155,7 +156,7 @@ export class Client {
     clearInterval(this.heartbeat)
     for(const timeout of this.pending.values())clearTimeout(timeout)
     this.pending.clear()
-    this.latest=undefined
+    this.sample=undefined
     this.port?.close()
     this.port=undefined
     this.exchange=undefined

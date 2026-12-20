@@ -63,7 +63,7 @@ module.exports=async function test(win,{run,click,check},profile){
     await until(()=>client.state==='revoked','revocation')
     await click('Disable access')
     await check("!!button('Enable access')",'shutdown')
-    const db=fs.readFileSync(join(profile,'connect.sqlite'))
+    const db=Buffer.concat(fs.readdirSync(profile).filter(f=>f.startsWith('connect.sqlite')).map(f=>fs.readFileSync(join(profile,f))))
     for(const secret of [credential,JSON.parse(invite).token,'PRIVATE KEY'])assert(!db.includes(secret))
     console.log('PASS · secure storage, opt-in listener, QR, approval, live sample, command, revocation and shutdown')
   }finally{
