@@ -35,25 +35,25 @@ import {join} from 'node:path'
 import {DatabaseSync} from 'node:sqlite'
 
 const label={name:'Test client',type:'test',platform:'test',appVersion:'1.0.0'} as const
-function store(file=':memory:',now=Date.now){
+async function store(file=':memory:',now=Date.now){
   // Vault fixture stores only random handles on disk. Key material lives in this test process.
   const secrets=new Map<string,string>()
   const vault:Vault={
     seal(value){const key=crypto.randomUUID();secrets.set(key,value);return Buffer.from(key)},
     open(bytes){return secrets.get(bytes.toString())!}
   }
-  const open=()=>new Trust(file,vault,label,now)
-  return {trust:open(),open}
+  const open=()=>Trust.open(file,vault,label,now)
+  return {trust:await open(),open}
 }
 test('isolated identity and schema persist, approval is explicit, revocation and expiry fail closed',async()=>{
   mkdirSync('.cache/smoke',{recursive:true})
   const file=join(mkdtempSync('.cache/smoke/connect-'),'registry.sqlite')
   let now=Date.now()
-  const {trust,open}=store(file,()=>now)
+  const {trust,open}=await store(file,()=>now)
   const local=trust.local.identity
   const client=signer(createIdentity(),label)
   const remote=client.identity
-  const endpoint={host:'127.0.0.1',port:47832,certificate:'a'.repeat(230),server:local.id,key:local.key}
+  const endpoint={host:'127.0.0.1',port:47832,fingerprint:'0'.repeat(64),certificate:'a'.repeat(230),server:local.id,key:local.key}
   const old=trust.create(endpoint)
   now=old.expires
   assert(!trust.request(old.token,remote,[],'check'))
@@ -77,7 +77,7 @@ test('isolated identity and schema persist, approval is explicit, revocation and
   trust.change(remote.id,'revoke')
   assert(!JSON.stringify(trust.history()).includes(invitation.token))
   trust.close()
-  const next=open()
+  const next=await open()
   assert.deepEqual(next.local.identity,local)
   assert(!next.authorized(remote))
   assert(next.get(remote.id)?.revoked)
@@ -87,7 +87,7 @@ test('isolated identity and schema persist, approval is explicit, revocation and
   const db=new DatabaseSync(file)
   db.exec('PRAGMA user_version=99')
   db.close()
-  assert.throws(open)
+  await assert.rejects(open)
 })
 import {setTimeout as wait} from 'node:timers/promises'
 import {createServer} from 'node:net'
@@ -125,7 +125,7 @@ function read(endpoint:Endpoint,path:string,headers:Record<string,string>={}){
 }
 
 test('real TLS and WSS loopback require pinned trust, valid proof, local approval and live permissions',async()=>{
-  const {trust}=store()
+  const {trust}=await store()
   const engine=new Engine(trust,simulated)
   const service=new Listener(engine)
   const keys=signer(createIdentity(),label)
@@ -138,6 +138,7 @@ test('real TLS and WSS loopback require pinned trust, valid proof, local approva
     await service.start('127.0.0.1',{...defaults,port:await freePort()})
     const endpoint=service.endpoint!
     await assert.rejects(read({...endpoint,certificate:endpoint.certificate.slice(0,-5)+'AAAAA'},'health'))
+    await assert.rejects(read({...endpoint,fingerprint:'0'.repeat(64)},'health'))
     assert.equal(await read(endpoint,'health'),200)
     assert.equal(await read(endpoint,'health',{Origin:'https://invalid.example'}),403)
     assert.equal(await read(endpoint,'device'),401)
@@ -167,7 +168,7 @@ test('real TLS and WSS loopback require pinned trust, valid proof, local approva
 })
 
 test('simulated interruptions reauthenticate, commands are never retried and removed scopes stop publication',async()=>{
-  const {trust}=store()
+  const {trust}=await store()
   let count=0
   const target:Target={...simulated,
     capabilities:()=>[...simulated.capabilities(),{id:'audio',available:true,state:'ready',permissions:['audio.control'],operations:['audio.mute'],limitation:'Test'}],
@@ -185,7 +186,7 @@ test('simulated interruptions reauthenticate, commands are never retried and rem
     remote=b
     return b
   },nonce,{compare(){},state(){},message:m=>received.push(m)})
-  const endpoint={server:trust.local.identity.id,key:trust.local.identity.key,certificate:'a'.repeat(200),host:'127.0.0.1',port:47832}
+  const endpoint={server:trust.local.identity.id,key:trust.local.identity.key,fingerprint:'0'.repeat(64),certificate:'a'.repeat(200),host:'127.0.0.1',port:47832}
   try{
     client.pair(JSON.stringify(trust.create(endpoint)))
     await until(()=>trust.pending)
@@ -213,7 +214,7 @@ test('simulated interruptions reauthenticate, commands are never retried and rem
 
 test('idle handshakes, malformed traffic, limits and cancellation reclaim all slots',async()=>{
   let now=Date.now()
-  const {trust}=store()
+  const {trust}=await store()
   trust.configure({...defaults,limit:1})
   const engine=new Engine(trust,simulated,undefined,()=>now)
   const [host,other]=memoryPair()

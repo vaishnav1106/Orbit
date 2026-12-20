@@ -4,19 +4,28 @@ import {createIdentity,nonce,signer,type Label} from '../../../packages/sdk/node
 import {grants,name,type Endpoint,type Invitation,type Permission,type Identity,type Capability} from '../../../packages/protocol'
 import {defaults,peer,preferences,type Preferences,type Peer,type Pending} from '../../shared/connect'
 
-export interface Vault {seal:(s:string)=>Buffer;open:(b:Buffer)=>string}
+export interface Vault {seal:(s:string)=>Buffer|Promise<Buffer>;open:(b:Buffer)=>string|Promise<string>}
 const events=['invite','attempt','approved','cancelled','expired','denied','invalid','limit','connected','disconnected',
   'revoked','removed','permissions','permission request','command','completed','rejected','timeout','duplicate','started','stopped'] as const
 type Event=typeof events[number]
 
 export class Trust {
   readonly db:DatabaseSync
-  readonly local
+  private keys?:ReturnType<typeof signer>
+  get local(){return this.keys!}
   settings:Preferences
   invite?:Invitation
   pending?:Pending
   private candidate?:{identity:Identity;capabilities:Capability[]}
-  constructor(path:string,private vault:Vault,label:Label,private now=Date.now){
+  static async open(path:string,vault:Vault,label:Label,now=Date.now){
+    const registry=new Trust(path,vault,now)
+    try{
+      const key=await registry.read('identity')??await registry.save('identity',createIdentity())
+      registry.keys=signer(key,label)
+      return registry
+    }catch(error){registry.close();throw error}
+  }
+  private constructor(path:string,private vault:Vault,private now:()=>number){
     this.db=new DatabaseSync(path,{allowExtension:false})
     const db=this.db
     try{
@@ -30,35 +39,39 @@ export class Trust {
         CREATE TABLE settings (id INTEGER PRIMARY KEY,body TEXT NOT NULL) STRICT;
         PRAGMA user_version=1; COMMIT;`)
       else if(version!==1)throw Error('Unsupported Connect schema')
-      const key=this.read('identity')??this.save('identity',createIdentity())
-      this.local=signer(key,label)
       const row=db.prepare('SELECT body FROM settings WHERE id=1').get()
       this.settings=row?preferences.parse(JSON.parse(String(row.body))):{...defaults}
       this.prune()
     }catch(error){db.close();throw error}
   }
-  private read(id:string){
+  private async read(id:string){
     const row=this.db.prepare('SELECT value FROM vault WHERE id=?').get(id)
-    return row?JSON.parse(this.vault.open(Buffer.from(row.value as Uint8Array))):undefined
+    return row?JSON.parse(await this.vault.open(Buffer.from(row.value as Uint8Array))):undefined
   }
-  private save<T>(id:string,value:T):T{
-    const sealed=this.vault.seal(JSON.stringify(value))
+  private async save<T>(id:string,value:T):Promise<T>{
+    const sealed=await this.vault.seal(JSON.stringify(value))
     this.db.prepare('INSERT INTO vault VALUES (?,?)').run(id,sealed)
     return value
   }
-  async certificate():Promise<{cert:string;private:string}>{
-    const existing=this.read('tls')
+  async certificate():Promise<{cert:string;private:string;authority:string}>{
+    const existing=await this.read('tls')
     if(existing){
       if(Date.parse(new X509Certificate(existing.cert).validTo)<=this.now())throw Error('Expired certificate')
       return existing
     }
     const {generate}=await import('selfsigned')
+    // Per-device trust anchor. The issuer's signing key is discarded after issuing one leaf.
+    const issuer=await generate([{name:'commonName',value:'ORBIT '+this.local.identity.id}],{
+      keyType:'ec',curve:'P-256',algorithm:'sha256',notAfterDate:new Date(Date.now()+366*86400000),
+      extensions:[{name:'basicConstraints',cA:true,critical:true},{name:'keyUsage',keyCertSign:true,critical:true}]
+    })
     const pair=await generate([{name:'commonName',value:'orbit.local'}],{
+      ca:{key:issuer.private,cert:issuer.cert},
       keyType:'ec',curve:'P-256',algorithm:'sha256',notAfterDate:new Date(Date.now()+365*86400000),
       extensions:[{name:'basicConstraints',cA:false,critical:true},{name:'keyUsage',digitalSignature:true},
         {name:'extKeyUsage',serverAuth:true},{name:'subjectAltName',altNames:[{type:2,value:'orbit.local'}]}]
     })
-    return this.save('tls',{cert:pair.cert,private:pair.private})
+    return this.save('tls',{cert:pair.cert,private:pair.private,authority:issuer.cert})
   }
   configure(input:Preferences){
     const value=preferences.parse(input)

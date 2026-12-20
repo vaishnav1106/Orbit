@@ -12,12 +12,14 @@ import {desktopTarget} from './target'
 
 export function bindConnect(win:BrowserWindow,url:string,monitor:SystemMonitor,media:MediaSessions){
   let listener:Listener|undefined, warning:string|undefined, busy=false, notice=0, epoch=0
-  function get(){
+  let initializing:Promise<Listener>|undefined
+  async function get(){
     if(listener)return listener
-    if(process.platform!=='win32'||!safeStorage.isEncryptionAvailable())throw Error('Unavailable')
-    const trust=new Trust(join(app.getPath('userData'),'connect.sqlite'),{
-      seal:s=>safeStorage.encryptString(s),open:b=>safeStorage.decryptString(b)
+    if(process.platform!=='win32'||!await safeStorage.isAsyncEncryptionAvailable())throw Error('Unavailable')
+    const trust=await Trust.open(join(app.getPath('userData'),'connect.sqlite'),{
+      seal:s=>safeStorage.encryptStringAsync(s),open:async b=>(await safeStorage.decryptStringAsync(b)).result
     },{platform:'windows',type:'desktop',name:'ORBIT Desktop',appVersion:app.getVersion()})
+    if(win.isDestroyed()){trust.close();throw Error('Closed')}
     const engine=new Engine(trust,desktopTarget(trust.local.identity.id,monitor,media),event=>{
       if(!trust.settings.notifications||Date.now()-notice<3000)return
       notice=Date.now()
@@ -47,7 +49,7 @@ export function bindConnect(win:BrowserWindow,url:string,monitor:SystemMonitor,m
     const parsed=operation.safeParse(input)
     if(!parsed.success)throw Error('Invalid Connect request')
     const op=parsed.data
-    try{get()}catch{return status('Connect requires Windows secure storage and a readable local device registry.')}
+    try{await (initializing??=get())}catch{initializing=undefined;return status('Connect requires Windows secure storage and a readable local device registry.')}
     if(!listener||op.type==='status')return status()
     if(!win.isFocused()||busy)return status('Focus ORBIT and finish the current request first.')
     const server=listener,{engine}=server,{trust}=engine

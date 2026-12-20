@@ -84,7 +84,8 @@ export class Listener {
       this.engine.trust.configure(opts)
       this.engine.trust.record('started')
       this.binding=binding
-      this.endpoint={host,port:opts.port,server:identity.id,key:identity.key,certificate:new X509Certificate(keys.cert).raw.toString('base64url')}
+      this.endpoint={host,port:opts.port,server:identity.id,key:identity.key,certificate:new X509Certificate(keys.authority).raw.toString('base64url'),
+        fingerprint:new X509Certificate(keys.cert).fingerprint256.replaceAll(':','').toLowerCase()}
     }catch(error){this.stop();throw error}
     finally{this.opening=false}
   }

@@ -1,5 +1,5 @@
 import {WebSocket} from 'ws'
-import {X509Certificate} from 'node:crypto'
+import {createHash,X509Certificate} from 'node:crypto'
 import {checkServerIdentity} from 'node:tls'
 import {MAX_BYTES,endpoint,type Endpoint} from '../../protocol'
 import type {Dial,Transport} from '..'
@@ -36,9 +36,10 @@ export function pinned(input:Endpoint){
   const peer=endpoint.parse(input)
   if(!network(peer.host))throw Error('Unsupported interface')
   const cert=new X509Certificate(Buffer.from(peer.certificate,'base64url'))
+  if(!cert.ca||!cert.verify(cert.publicKey)||cert.raw.toString('base64url')!==peer.certificate)throw Error('Invalid trust anchor')
   return {ca:cert.toString(),servername:'orbit.local',rejectUnauthorized:true,minVersion:'TLSv1.3' as const,
     checkServerIdentity(host:string,remote:Parameters<typeof checkServerIdentity>[1]){
-      if(!remote.raw.equals(cert.raw))return Error('Unexpected peer certificate')
+      if(createHash('sha256').update(remote.raw).digest('hex')!==peer.fingerprint)return Error('Unexpected peer certificate')
       return checkServerIdentity(host,remote)
     }}
 }
