@@ -1,6 +1,6 @@
 # Security
 
-The current 1.0.0-rc.1 build is unsigned and intended for private testing. A distribution license and owner authorization are outstanding. Use a trusted build source and compare SHA-256 through an independent trusted channel. Never disable OS security controls to run a build.
+ORBIT Connect 2.0.0-alpha.2 is for private testing. Windows packages are unsigned. Only the Android personal APK uses the local test certificate. A distribution license and owner authorization are outstanding. Use a trusted build source and compare SHA-256 through an independent trusted channel. Never disable OS security controls to run a build.
 
 ## Reporting
 
@@ -16,4 +16,6 @@ Use the repository’s private vulnerability reporting option if enabled. Otherw
 
 ## Dependency review
 
-The production npm audit returned zero known vulnerabilities. The full audit after packaging changes returned 11 moderate findings including transitive dependents. The underlying advisories concern [glob ignore handling](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g), [minimatch pattern expansion](https://github.com/advisories/GHSA-g3hv-75wg-m249) and [escaping behavior](https://github.com/advisories/GHSA-c859-jr93-m5j4) in build dependencies. Build only reviewed inputs in a clean path without braces. No renderer or user file patterns enter the packaging workflow. Recheck upstream builder dependencies before release. Avoid forced dependency rewrites. The [privacy statement](docs/privacy.md) covers local and network data.
+The desktop production npm audit returned zero findings during Phase 10. The mobile audit reported four moderate entries from the SVG dependency chain. See [Android dependency review](docs/mobile/architecture.md) and [phone permissions and security](docs/mobile/security.md).
+
+The earlier Windows candidate full audit returned 11 moderate findings including transitive dependents. The underlying advisories concern [glob ignore handling](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g), [minimatch pattern expansion](https://github.com/advisories/GHSA-g3hv-75wg-m249) and [escaping behavior](https://github.com/advisories/GHSA-c859-jr93-m5j4) in build dependencies. Build only reviewed inputs in a clean path without braces. No renderer or user file patterns enter the packaging workflow. Recheck upstream builder dependencies before release. Avoid forced dependency rewrites. The [privacy statement](docs/privacy.md) covers local and network data.

@@ -4,14 +4,14 @@ ORBIT Mobile is the separate React Native project in apps/mobile. Root npm run b
 
 ## Windows development environment
 
-1. Install Node 24.12 or another compatible 24.x, Git and a 64-bit [JDK 17](https://adoptium.net/temurin/releases/?version=17). Use the [Android SDK command-line tools](https://developer.android.com/studio#command-tools) or Android Studio's SDK Manager. Neither Android Studio nor an emulator needs to run. Install SDK Platform 36, Build Tools 36.0.0, Platform Tools, NDK 27.1.12297006 and CMake 3.22.1. Review and accept the SDK licenses. With the current Android CLI, invoke android sdk install with the quoted package IDs below. Earlier sdkmanager installations accept the same quoted package arguments and may require sdkmanager --licenses.
+1. Install Node 24.12 or another compatible 24.x, Git and a 64-bit [JDK 17](https://adoptium.net/temurin/releases/?version=17). Use the [Android SDK command-line tools](https://developer.android.com/studio#command-tools) or Android Studio's SDK Manager. Neither Android Studio nor an emulator needs to run. Install SDK Platform 36, Build Tools 35.0.0 and 36.0.0, Platform Tools, NDK 27.1.12297006 and CMake 3.22.1. Review and accept the SDK licenses. With the current Android CLI, invoke android sdk install with the quoted package IDs below. Earlier sdkmanager installations accept the same quoted package arguments and may require sdkmanager --licenses.
 2. In a fresh shell, set JAVA_HOME and ANDROID_HOME for that process and add the JDK bin and SDK platform-tools folders to PATH. In this prepared workspace, use the first command below to load the ignored local tool cache instead. It does not change system settings. Use JDK 17 even if another Android Studio version bundles a different JDK.
 3. Install independently at the desktop root and under apps/mobile using the committed lockfiles. The first Gradle build fetches the pinned wrapper and Android dependencies. Leave several GB free. On Windows, a short path is preferable if CMake reports object path issues.
 
 ```powershell
 . ./apps/mobile/scripts/local-tools.ps1
 # On a new machine with the current Android CLI and the SDK location configured
-android --no-metrics sdk install 'platform-tools' 'platforms;android-36' 'build-tools;36.0.0' 'cmake;3.22.1' 'ndk;27.1.12297006'
+android --no-metrics sdk install 'platform-tools' 'platforms;android-36' 'build-tools;35.0.0' 'build-tools;36.0.0' 'cmake;3.22.1' 'ndk;27.1.12297006'
 npm ci
 npm --prefix apps/mobile ci --ignore-scripts
 npm --prefix apps/mobile run typecheck

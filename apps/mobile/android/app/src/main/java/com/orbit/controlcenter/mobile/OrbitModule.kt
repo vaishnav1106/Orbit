@@ -3,9 +3,10 @@ package com.orbit.controlcenter.mobile
 import android.app.Activity
 import android.content.Intent
 import android.os.Build
-import com.facebook.react.ReactPackage
+import com.facebook.react.BaseReactPackage
 import com.facebook.react.bridge.*
-import com.facebook.react.uimanager.ViewManager
+import com.facebook.react.module.model.ReactModuleInfo
+import com.facebook.react.module.model.ReactModuleInfoProvider
 import com.journeyapps.barcodescanner.ScanOptions
 import com.google.zxing.client.android.Intents
 import java.util.UUID
@@ -14,13 +15,22 @@ import okhttp3.*
 import okio.ByteString
 import org.json.JSONObject
 
-class OrbitPackage : ReactPackage {
-    override fun createNativeModules(context: ReactApplicationContext) = listOf<NativeModule>(OrbitModule(context))
-    override fun createViewManagers(context: ReactApplicationContext) = emptyList<ViewManager<*,*>>()
+private const val MODULE_NAME = "OrbitNative"
+
+class OrbitPackage : BaseReactPackage() {
+    override fun getModule(name: String, reactContext: ReactApplicationContext): NativeModule? =
+        if (name == MODULE_NAME) OrbitModule(reactContext) else null
+
+    override fun getReactModuleInfoProvider() = ReactModuleInfoProvider {
+        mapOf(MODULE_NAME to ReactModuleInfo(
+            MODULE_NAME, OrbitModule::class.java.name, canOverrideExistingModule = false,
+            needsEagerInit = false, isCxxModule = false, isTurboModule = false
+        ))
+    }
 }
 
 class OrbitModule(private val ctx: ReactApplicationContext) : ReactContextBaseJavaModule(ctx) {
-    override fun getName() = "OrbitNative"
+    override fun getName() = MODULE_NAME
     private val vault = Vault(ctx)
     private var scanner: Promise? = null
     private var active: Socket? = null

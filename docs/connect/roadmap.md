@@ -1,6 +1,8 @@
-# Connected platform roadmap
+# Connected platform roadmap from Phase 9
 
-Only the Windows agent, transport-independent TypeScript contracts, test clients and local/private networking foundation exist today. These are design proposals. No mobile runtime, cloud account, relay or background service was deployed.
+> Historical proposal. For the Android implementation delivered in Phase 10 see [the mobile architecture](../mobile/architecture.md) and [the current test guide](../mobile/testing.md). Android uses the React Native CLI and Kotlin for pairing, telemetry, scoped controls and Panel. The original scope below predates those decisions.
+
+At Phase 9 the Windows agent, transport-independent TypeScript contracts, test clients and local/private networking foundation were in place. These are design proposals. No mobile runtime, cloud account, relay or background service was deployed.
 
 ## Android and Panel
 

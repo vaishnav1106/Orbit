@@ -26,7 +26,7 @@ const uses = Array.from(apk.matchAll(/^uses-permission(?:-sdk-\d+)?: name='([^']
 assert.deepEqual(uses.filter(n=>n!==id+'.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION').sort(),expected.sort())
 const entries = (archive)=>run(java('jar'),'tf',archive).split(/\r?\n/)
 const contents = entries(file)
-for(const name of ['assets/index.android.bundle','lib/arm64-v8a/libhermes.so','lib/arm64-v8a/libappmodules.so'])assert(contents.includes(name),name)
+for(const name of ['assets/index.android.bundle','lib/arm64-v8a/libhermesvm.so','lib/arm64-v8a/libappmodules.so'])assert(contents.includes(name),name)
 assert(!contents.some(p=>/\.(?:map|sqlite|dpapi|jks|p12|keystore|pem|key|log)$/i.test(p)))
 const map = JSON.parse(fs.readFileSync(path.join(build,'intermediates/sourcemaps/react/release/index.android.bundle.packager.map'),'utf8'))
 assert(map.sources.some(p=>p.replaceAll('\\','/').includes('packages/sdk/client')))
