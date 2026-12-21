@@ -16,7 +16,7 @@ const java = name=>path.join(process.env.JAVA_HOME,'bin',name)
 const apk = run(path.join(sdk,'aapt'),'dump','badging',file)
 const id = 'com.orbit.controlcenter.mobile.alpha'
 for(const label of [
-  "package: name='"+id+"' versionCode='2000002' versionName='"+version+"'",
+  "package: name='"+id+"' versionCode='2000003' versionName='"+version+"'",
   "sdkVersion:'29'","targetSdkVersion:'36'","native-code: 'arm64-v8a'",
   "launchable-activity: name='com.orbit.controlcenter.mobile.MainActivity'"
 ])assert(apk.includes(label),label)

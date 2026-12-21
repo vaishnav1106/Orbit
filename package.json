@@ -2,7 +2,7 @@
   "name": "orbit-control-center",
   "productName": "ORBIT Control Center",
   "description": "A Windows desktop control center and personal productivity app.",
-  "version": "2.0.0-alpha.2",
+  "version": "2.0.0-alpha.3",
   "private": true,
   "author": "ORBIT contributors",
   "main": "out/main/index.js",
@@ -11,7 +11,7 @@
   },
   "scripts": {
     "dev": "install-electron && electron-vite dev",
-    "test": "tsc -p tests/tsconfig.json && node --test .cache/tests/tests/system.test.js .cache/tests/tests/productivity.test.js .cache/tests/tests/media.test.js .cache/tests/tests/assistant.test.js .cache/tests/tests/personal.test.js .cache/tests/tests/release.test.js .cache/tests/tests/connect.test.js",
+    "test": "tsc -p tests/tsconfig.json && node --test .cache/tests/tests/system.test.js .cache/tests/tests/productivity.test.js .cache/tests/tests/media.test.js .cache/tests/tests/assistant.test.js .cache/tests/tests/personal.test.js .cache/tests/tests/release.test.js .cache/tests/tests/connect.test.js .cache/tests/tests/monitor.test.js",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "test:media": "node tests/media-smoke.cjs",
     "test:performance": "node tests/performance.cjs",

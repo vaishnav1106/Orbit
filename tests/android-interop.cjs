@@ -11,7 +11,7 @@ const {spawn}=require('node:child_process')
 const {createInterface}=require('node:readline')
 const assert=require('node:assert/strict')
 async function main(){
-  const trust=await Trust.open(':memory:',{seal:s=>Buffer.from(s),open:b=>b.toString()},{name:'Fixture',type:'test',platform:'test',appVersion:'2.0.0-alpha.2'})
+  const trust=await Trust.open(':memory:',{seal:s=>Buffer.from(s),open:b=>b.toString()},{name:'Fixture',type:'test',platform:'test',appVersion:'2.0.0-alpha.3'})
   const engine=new Engine(trust,{
     capabilities:()=>[],
     snapshot:(_,scope)=>({device:trust.local.identity.id,measured:Date.now(),stale:false,storageAt:null,mediaAt:null,
@@ -40,7 +40,7 @@ async function main(){
     assert.equal((await lines.next()).value,'verified')
     assert.equal((await lines.next()).value,'open')
     const identity={id:challenge.client,key:clientKey,name:'Android fixture',platform:'android',type:'phone',
-      version:1,created:Date.now(),appVersion:'2.0.0-alpha.2'}
+      version:1,created:Date.now(),appVersion:'2.0.0-alpha.3'}
     let receive,close,proofReady,valid,compare
     const pipe=async()=>{
       for await(const line of lines){

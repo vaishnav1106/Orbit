@@ -218,7 +218,7 @@ export class Link {
   capabilities(){return capabilities.parse(this.engine.target.capabilities())}
   snapshot(){
     // Keep strict Phase 9 decoders compatible. Only the Android alpha understands scoped readbacks.
-    const android=this.device?.platform==='android'&&this.device.appVersion==='2.0.0-alpha.2'
+    const android=(this.device?.platform==='android'||this.device?.platform==='ios')&&['2.0.0-alpha.2','2.0.0-alpha.3'].includes(this.device.appVersion)
     const levels=android?{audio:this.allowed('audio.control'),display:this.allowed('display.control')}:undefined
     return telemetry.parse(this.engine.target.snapshot(this.allowed('media.read'),levels))
   }
