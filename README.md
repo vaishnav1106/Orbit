@@ -3,29 +3,35 @@
 ORBIT is a Windows desktop productivity dashboard built with Electron, React,
 TypeScript, Vite, Tailwind CSS, Zustand and Lucide React.
 
-**1.0.0-rc.2 · unsigned release candidate for private evaluation**. Public distribution requires owner authorization and a project license. Windows x64 is the native target. Install the separate web workspace from a trusted HTTPS site on supported phones and laptops.
+**2.0.0-alpha.2 · private Android and Windows alpha**. Public distribution requires owner authorization and a project license. The Windows x64 installer and portable build are unsigned. The personal Android APK targets 64-bit ARM phones on Android 10 or newer. Keep these files private.
 
 ![Home clock at sunrise in a test profile](docs/images/clock.png)
 
 ## Install and connect
 
-1. Back up existing data. Compare the file hash with a trusted copy of `release/SHA256SUMS.txt` using `Get-FileHash -Algorithm SHA256 .\release\ORBIT-Setup-1.0.0-rc.2-x64.exe`. An adjacent checksum alone cannot establish who built the download.
-2. Run `release\ORBIT-Setup-1.0.0-rc.2-x64.exe` for per-user setup. Choose your folder, complete setup and open **ORBIT Control Center** from Start. Alternatively, launch `release\ORBIT-Portable-1.0.0-rc.2-x64.exe` directly. Both include Electron and SQLite. Neither requires a separate Node installation. If Windows blocks an unsigned file, keep protections enabled.
+1. Back up existing data. Compare the file hash with a trusted copy of `release/SHA256SUMS.txt` using `Get-FileHash -Algorithm SHA256 .\release\ORBIT-Setup-2.0.0-alpha.2-x64.exe`. An adjacent checksum alone cannot establish who built the download.
+2. Run `release\ORBIT-Setup-2.0.0-alpha.2-x64.exe` for per-user setup. Choose your folder, complete setup and open **ORBIT Control Center** from Start. Alternatively, launch `release\ORBIT-Portable-2.0.0-alpha.2-x64.exe` directly. Both include Electron and SQLite. Neither requires a separate Node installation. If Windows blocks an unsigned file, keep protections enabled.
 3. Use **Settings → Backup and restore** for private snapshots and **Settings → About** for manual release checks. Windows user data lives under `%APPDATA%\ORBIT Control Center`. Portable stores a separate profile in the `Portable` subdirectory on that computer. Startup at sign-in is opt-in for installed copies.
-4. Host the contents of `release/ORBIT-Web-1.0.0-rc.2.zip` on a trusted, dedicated HTTPS origin. Open that site on Android, iOS, Windows, Linux or macOS with a compatible current browser. Follow [install and pairing instructions](docs/user-guide.md). No site or app store listing has been published.
-5. Open **Devices → Quick share** on desktop and **Devices** on the web workspace, exchange an invitation and reply, then compare codes. Status, approved task and focus changes, media controls and small files are supported. Each workspace keeps its own records.
+4. For ORBIT Mobile, install the personal APK and follow [the Android installation and pairing guide](docs/mobile/testing.md). Use the same APK on both phones, pairing each one separately.
+
+### Optional web workspace
+
+1. Host the contents of `release/ORBIT-Web-2.0.0-alpha.2.zip` on a trusted, dedicated HTTPS origin. Open that site on Android, iOS, Windows, Linux or macOS with a compatible current browser. Follow [install and pairing instructions](docs/user-guide.md). No site or app store listing has been published.
+2. Open **Devices → Quick share** on desktop and **Devices** on the web workspace, exchange an invitation and reply, then compare codes. Status, approved task and focus changes, media controls and small files are supported. Each workspace keeps its own records.
 
 <img src="docs/images/mobile.png" alt="ORBIT web Home in a phone-sized browser test" width="270">
 
-## ORBIT Connect · Phase 9
+## ORBIT Connect 2.0 · Android personal alpha
 
-**Devices → Connected Devices** manages an optional Windows connection agent. It starts disabled. Pair a development client over loopback first using [the personal test guide](docs/connect/testing.md). The current web app still uses Quick share. Android native control, Panel and cloud coordination remain future work.
+**Devices → Connected Devices** manages an optional Windows connection agent. It starts disabled. Select a trusted local adapter or an existing private network. Scan the temporary invitation with ORBIT Mobile, compare codes and grant only the permissions you need. Use Home and Media for remote control or leave the older phone in landscape Panel. Cloud access is outside this build. Quick share is a separate web workflow.
+
+See [mobile architecture and Phase 9 audit](docs/mobile/architecture.md), [Android builds and signing](docs/mobile/setup.md), [network setup, Panel and the phone checklist](docs/mobile/testing.md) and [Android permissions and security](docs/mobile/security.md). For a desktop-only loopback test see [the development client](docs/connect/testing.md).
 
 Read the [architecture decisions](docs/connect/architecture.md), [protocol and permissions](docs/connect/protocol.md), [threat model](docs/connect/threat-model.md), [platform roadmap](docs/connect/roadmap.md) and [verification notes](docs/connect/verification.md).
 
 ## Requirements and limits
 
-Windows x64 testing used build 10.0.26300. Clean-machine installation, upgrade, rollback and physical phone compatibility still need verification. Native controls depend on Windows interfaces, installed language packs and hardware support. The web build needs HTTPS, IndexedDB, Web Locks and WebAssembly. Direct pairing also needs WebRTC and a local network that permits peers. Browser features differ. There are no native Android, iOS, Linux or macOS packages.
+Windows x64 testing used build 10.0.26300. Clean-machine installation, upgrade, rollback and physical phone compatibility still need verification. Native controls depend on Windows interfaces, installed language packs and hardware support. The web build needs HTTPS, IndexedDB, Web Locks and WebAssembly. Direct pairing also needs WebRTC and a local network that permits peers. Browser features differ. Native iOS, Linux and macOS packages are unavailable.
 
 The desktop main process owns SQLite, secrets, validated IPC and the hash-checked C# helper. A sandboxed React renderer uses a narrow preload bridge. Web storage is independent. See the [developer guide](docs/developer-guide.md), [privacy statement](docs/privacy.md), [security policy](SECURITY.md), [troubleshooting](docs/troubleshooting.md), [release checklist](docs/release-checklist.md), [candidate report](docs/phase-8-report.md) and [notices](THIRD_PARTY_NOTICES.md).
 

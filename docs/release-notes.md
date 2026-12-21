@@ -1,4 +1,10 @@
-# ORBIT Control Center 1.0.0-rc.2
+# ORBIT Connect 2.0.0-alpha.2
+
+Private evaluation of ORBIT Mobile with a Windows x64 desktop. The same arm64 Android APK supports a handheld remote and a landscape Desk Panel. Connection is optional and requires a trusted local or private route, a temporary invitation, code comparison and individual grants. Camera and local notification access are optional. [Install and test both phones](mobile/testing.md). For developers see [build and signing](mobile/setup.md).
+
+Keep the personal signing key private. Windows builds are unsigned. Physical pairing, hardware controls, phone performance and a clean Windows install still require verification. Review [current limits and store requirements](mobile/security.md). The web workspace continues to use Quick share.
+
+## ORBIT Control Center 1.0.0-rc.2
 
 Private, unsigned Windows testing build. Adds optional Connected Devices with temporary invitations, local approval, per-device permissions, telemetry, scoped Windows controls and revocation. [Test with the development client](connect/testing.md). Access starts off. The existing web workflow is under Quick share. Native mobile agents and cloud access are future work.
 

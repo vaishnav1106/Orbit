@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.0.0-alpha.2 · private Android and Windows test
+
+- Introduced ORBIT Mobile for Android 10+ arm64 with Remote and Desk Panel modes, multi-computer profiles, dashboard layouts, telemetry, controls and local connection notices.
+- Reused Connect v1 with a pinned Android transport, encrypted local identity, short-lived QR or manual invitations and desktop-controlled grants. Added permission-scoped volume and brightness readings for this alpha.
+- Added independent Android tests and packaging, personal signing instructions and a two-phone acceptance guide. Windows still supports setup, portable and the separate web workspace.
+
+## 1.0.0-rc.2 · private Windows test
+
+- Added the optional Connected Devices agent with authenticated sessions, explicit scopes and revocation. Preserved Quick share for web users.
+
 ## 1.0.0-rc.1 · private candidate
 
 - Added a Windows x64 NSIS setup program and portable edition, original orbital icons, archive integrity checks, dependency inventory and release verification.

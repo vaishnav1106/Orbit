@@ -1,9 +1,10 @@
 # Privacy and local storage
 
-ORBIT 1.0.0-rc.2 has no analytics service, required account or automatic log upload. This describes ORBIT’s own behavior. Your OS, browser, site host, model server and network have independent policies.
+ORBIT 2.0.0-alpha.2 has no analytics service, required account or automatic log upload. This describes ORBIT’s own behavior. Your OS, browser, site host, model server and network have independent policies.
 
 | Data | Where it goes | Controls |
 | --- | --- | --- |
+| ORBIT Mobile | Encrypted identity and profile in Android private storage, including peer metadata, display preferences, layouts and up to 50 recent events | Revoke on the computer, then forget the computer or reset the local mobile identity. See [Android privacy and permissions](mobile/security.md) |
 | ORBIT Connect | Independent connect.sqlite profile with Windows-sealed keys, public peer records, permissions, settings, duplicate IDs and local audit metadata | Access starts off. Use Devices to review, revoke and remove peers, set history retention or clear history. Excluded from productivity exports |
 | Tasks, notes, appointments, habits, focus and preferences | Desktop SQLite schema 4 in the Windows user profile. Legacy task lists may remain in localStorage | Edit, delete, export notes and save private snapshots. Deleted productivity records can remain temporarily for undo |
 | Media | Local file paths, metadata, favorites, playlists and playback settings. Audio stays at its source | Remove references in Music. Listening history starts off. Enable, disable or clear it separately |
@@ -14,7 +15,7 @@ ORBIT 1.0.0-rc.2 has no analytics service, required account or automatic log upl
 | Diagnostics | Rotating local profile logs with timestamps, severity, event and selected error codes. Two files of about 256 KiB each | Open from About. The separate build export includes version, platform, architecture, commit, schema and timestamp. Review any report before sharing |
 | Web app | Independent SQLite image in IndexedDB, theme in localStorage, application files in Cache Storage | Keep the same trusted origin. Clear site data only after saving important information elsewhere |
 
-Database files, snapshots and exported notes are **unencrypted**. Removed records can remain in backups, WAL files and free pages. Windows user access controls and device security matter. Portable writes a separate profile under the normal application data folder. See [storage and backup details](media.md).
+Desktop and web database files, snapshots and exported notes are **unencrypted**. Removed records can remain in backups, WAL files and free pages. Windows user access controls and device security matter. Portable writes a separate profile under the normal application data folder. See [storage and backup details](media.md).
 
 ## Network access
 
