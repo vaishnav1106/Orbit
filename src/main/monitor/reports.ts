@@ -4,11 +4,11 @@ import type {reports,formats} from '../../shared/monitor'
 const iso=(at:number)=>new Date(at).toISOString()
 const escape=(v:unknown)=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const cell=(v:unknown)=>'"'+(typeof v==='string'&&/^\s*[=+\-@]/.test(v)?"'":'')+String(v??'').replaceAll('"','""')+'"'
-export const safeField=(m:Metric)=>m.category!=='Processes'&&!/\.(name|label|mount|ip|address)$/.test(m.id)
+export const safeField=(m:Metric)=>m.category!=='Processes'&&!m.id.startsWith('peer.')&&!/\.(name|label|mount|ip|address)$/.test(m.id)
 export function renderReport(kind:typeof reports[number],format:typeof formats[number],r:Range,metrics:Metric[],alerts:Incident[],history:(id:string)=>Point[],now=Date.now()){
   const meta={report:kind,generated:iso(now),source:'Local Windows host',from:iso(r.from),to:iso(r.to),
     limitations:'Current values reflect collection time. Statistics cover retained samples only. Transfer totals are estimates. Private names and identifiers omitted.'}
-  const rows:Record<string,unknown>[]=kind==='Alerts'?alerts.filter(a=>a.at>=r.from&&a.at<r.to).map(a=>({at:iso(a.at),metric:a.metric,severity:a.severity,status:a.status})):
+  const rows:Record<string,unknown>[]=kind==='Alerts'?alerts.filter(a=>!a.metric.startsWith('peer.')&&a.at>=r.from&&a.at<r.to).map(a=>({at:iso(a.at),metric:a.metric,severity:a.severity,status:a.status})):
     metrics.filter(m=>safeField(m)&&(kind==='Snapshot'||(kind==='History'?m.id===r.metric:m.category===kind))).slice(0,512).map(m=>{
       const stats=summarize(kind==='Hardware'||kind==='Snapshot'?[]:history(m.id))
       return {component:m.component,metric:m.id,name:m.name,at:iso(m.at),value:m.value,unit:m.unit,state:m.state,quality:m.quality,provider:m.source,

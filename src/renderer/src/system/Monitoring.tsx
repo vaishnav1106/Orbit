@@ -2,6 +2,7 @@ import {useEffect,useState,type ReactNode} from 'react'
 import {Activity,Download,Smartphone} from 'lucide-react'
 import {sections,labels,recordable,windows,fmt,evidence,type Point,type Section,type Range,type Metric,type Task} from '../../../../packages/protocol/monitor'
 import {reports,formats,type MonitorState} from '../../../shared/monitor'
+import {Alerts} from './Alerts'
 import {Trace} from './Trace'
 
 const date=(at:number)=>new Date(at).toLocaleString()
@@ -84,7 +85,7 @@ export function Monitoring({children}:{children:ReactNode}){
     let done=false,timer:ReturnType<typeof setTimeout>
     async function poll(){
       const now=Date.now(),r={metric:id,from:period?now-period:custom[0],to:period?now:custom[1]}
-      if(r.to<=r.from||r.to-r.from>366*86400000){warn('Choose a positive interval up to 366 days.');return}
+      if(page==='History'&&(r.to<=r.from||r.to-r.from>366*86400000)){warn('Choose a positive interval up to 366 days.');return}
       try{
         const next=await window.orbit.monitor({type:'read',processes:page==='Processes',range:page==='History'?r:undefined})
         if(!done){set(next);warn('')}
@@ -119,7 +120,7 @@ export function Monitoring({children}:{children:ReactNode}){
       {children}
       <details className="suite-card"><summary>System timeline · {s.events.length} events</summary>{s.events.map((e,i)=><p key={i}><small>{date(e.at)}</small>　{e.message}</p>)}</details>
     </>:page==='Processes'?<Processes state={s}/>:page==='History'?<History s={s} r={range} metric={s.items.find(m=>m.id===id)} select={select} period={period} choose={choose} custom={custom} setCustom={setCustom}/>:
-      page==='Alerts'?<p>{alerts} active monitoring alerts</p>:<>
+      page==='Alerts'?<Alerts s={s} update={()=>refresh(t=>t+1)}/>:<>
       <div className="mon-row"><h2>{page==='Hardware'?'Hardware information':page}</h2>
         {components.length>1&&<select aria-label="Component" value={component} onChange={e=>filter(e.target.value)}><option value="">All components</option>{components.map(k=><option key={k}>{k}</option>)}</select>}
         {active&&recordable(active)&&<button className="secondary-button" onClick={()=>{select(active.id);open('History')}}>View history</button>}

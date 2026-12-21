@@ -57,7 +57,7 @@ export function series(points:Point[],limit=96){
   }
   return out
 }
-export const alertRow=z.strictObject({id:z.uuid(),metric:key,at,severity:z.enum(['Info','Warning','Critical']),
+export const alertRow=z.strictObject({id:z.uuid(),rule:z.uuid().optional(),notify:z.boolean().optional(),updated:at.optional(),metric:key,at,severity:z.enum(['Info','Warning','Critical']),
   text:z.string().max(140),status:z.enum(['Active','Recovered','Acknowledged','Dismissed','Snoozed']),until:at})
 export type Incident=z.infer<typeof alertRow>
 export const range=z.strictObject({metric:key,from:at,to:at}).refine(r=>r.to>r.from&&r.to-r.from<=366*86400000)
@@ -76,7 +76,7 @@ export function evidence(m:Metric|undefined,data:Point[],r:Range,previous?:Point
     stats.count+' readings · '+Math.min(100,Math.round(stats.covered*100/(r.to-r.from)))+'% time covered. Gaps excluded.'].filter(Boolean).join(' · ')
 }
 export function recordable(m:Metric){
-  return m.unit!==''&&m.category!=='Processes'&&m.category!=='Hardware'&&m.unit!=='count'&&
+  return !m.id.startsWith('peer.')&&m.unit!==''&&m.category!=='Processes'&&m.category!=='Hardware'&&m.unit!=='count'&&
     !/\.(received|sent|started|duration|cycles|limit|total|capacity|design|full|speed|size|shared|dedicated)$/.test(m.id)&&!m.id.includes('.engine')
 }
 export const windows=[['1 hour',3600000],['24 hours',86400000],['7 days',604800000],['30 days',2592000000],['90 days',7776000000]] as const

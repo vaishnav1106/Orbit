@@ -2,7 +2,7 @@ import {fields} from '../system/metrics'
 import type {NativeHost} from '../system/windows'
 import type {SystemMonitor} from '../system/monitor'
 import {type Group,type Task,type Metric,groups,processRow,current} from '../../../packages/protocol/monitor'
-import {Hardware,list,number} from './hardware'
+import {batch,Hardware,list,number} from './hardware'
 import {Scheduler,processShare,type Job} from './schedule'
 
 export class Processes{
@@ -34,6 +34,17 @@ export class Pipeline{
   readonly processes=new Processes()
   readonly hardware:Hardware
   events:EventRow[]=[]
+  private peers=new Map<string,{name:string;online:boolean}>()
+  presence(id:string,name:string,online:boolean){
+    this.peers.set(id,{name,online})
+    if(this.peers.size>32)this.peers.delete(this.peers.keys().next().value!)
+    this.event(online?'Authorized device connected':'Authorized device disconnected')
+  }
+  connections(){
+    const b=batch(this.device,Date.now(),45000,'ORBIT Connect')
+    for(const [id,peer] of this.peers)b.add('Network','peer.'+id+'.online',peer.name+' online',Number(peer.online),'flag','measured')
+    return b.items
+  }
   private last=new Map<string,string>()
   private until=0
   private processesUntil=0
@@ -78,7 +89,7 @@ export class Pipeline{
           })
         }
         if(now>=this.processesUntil||!this.processEnabled)this.processes.clear()
-        if(this.recording||this.rulesActive)this.onBatch?.(this.values(now),now)
+        if(this.recording||this.rulesActive)this.onBatch?.([...this.values(now),...this.connections()],now)
       }catch{this.change('Monitoring','Partial readings')}
     }
     this.event('ORBIT agent started')

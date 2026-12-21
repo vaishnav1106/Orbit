@@ -115,3 +115,28 @@ test('monitor pages authorize before pagination, restamp the source and enforce 
   assert(api.page(id,q,()=>false).items.length===0)
   p.close();db.close()
 })
+import {AlertEngine} from '../src/main/monitor/alerts'
+import {rule} from '../src/shared/monitor'
+import type {Incident} from '../packages/protocol/monitor'
+test('thresholds require sustained observations, latch until recovery and suppress cooldown repetitions',()=>{
+  const r=rule.parse({id:randomUUID(),metric:row.id,device:row.device,threshold:80,operator:'above',recovery:60,duration:5,cooldown:30,severity:'Warning',enabled:true,notify:true})
+  assert(!rule.safeParse({...r,recovery:90}).success)
+  const saved:Incident[]=[],sent:Incident[]=[]
+  const engine=new AlertEngine(a=>saved.push(a),a=>sent.push(a))
+  engine.configure([r])
+  const sample=(at:number,value:number,delay=0)=>engine.sample([r],[{...row,at,value}],at+delay)
+  sample(1,85);sample(4001,70);sample(6000,91);sample(11500,95,9000)
+  assert.equal(saved.length,0)
+  sample(21000,92);sample(26000,88);sample(27000,72)
+  assert.equal(saved.length,1)
+  engine.action(saved[0].id,'Acknowledged',27000)
+  sample(28000,60);sample(30000,91);sample(35000,99)
+  assert.deepEqual(saved.map(a=>a.status),['Active','Acknowledged','Recovered'])
+  sample(51000,95);sample(56000,80)
+  assert.equal(sent.length,3)
+  engine.action(saved.at(-1)!.id,'Snoozed',56000);sample(57000,50)
+  assert.equal(sent.length,3)
+  engine.interrupt()
+  engine.sample([r],[{...row,device:'foreign',at:90000,value:99}],90000)
+  assert.equal(sent.length,3)
+})

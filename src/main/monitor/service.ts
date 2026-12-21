@@ -9,6 +9,7 @@ import {register} from '../media/ipc'
 import {Archive} from './history'
 import {Pipeline} from './pipeline'
 import {renderReport} from './reports'
+import {AlertEngine} from './alerts'
 import {feed} from './feed'
 
 async function pdf(html:string){
@@ -33,12 +34,19 @@ function open(){
     return temp
   }
 }
-export function bindMonitoring(win:BrowserWindow,url:string,monitor:SystemMonitor,host:NativeHost,_notify:(title:string,body:string)=>void){
+export function bindMonitoring(win:BrowserWindow,url:string,monitor:SystemMonitor,host:NativeHost,notify:(title:string,body:string)=>void){
   const db=open(),p=new Pipeline(db.device,monitor,host)
   const phones=new Map<string,PhoneReading>()
   p.events=[...p.events,...db.events()]
-  const alerts=()=>db.alerts()
+  let incidents=db.alerts()
+  const alerts=()=>incidents
+  const engine=new AlertEngine(a=>{
+    incidents=[a,...incidents.filter(v=>v.id!==a.id)].slice(0,100)
+    try{db.incident(a)}catch{db.issue='Could not record alert history.'}
+  },a=>{if(db.prefs.notifications)notify(a.severity+' · '+a.status,a.text)})
   const config=()=>{
+    engine.configure(db.prefs.rules,alerts())
+    p.rulesActive=db.prefs.rules.some(r=>r.enabled)
     p.enabled=new Set(db.prefs.enabled)
     p.recording=db.prefs.record
     p.processEnabled=db.prefs.processes
@@ -48,8 +56,11 @@ export function bindMonitoring(win:BrowserWindow,url:string,monitor:SystemMonito
   config()
   p.onEvent=e=>{try{db.addEvent(e.at,e.message)}catch{db.issue='Event storage unavailable.'}}
   p.onEvent(p.events[0])
-  p.onBatch=(items,now)=>db.record(items,now)
-  const suspend=()=>p.interrupt(false),resume=()=>p.interrupt(true)
+  p.onBatch=(items,now)=>{
+    db.record(items,now)
+    engine.sample(db.prefs.rules,items,now)
+  }
+  const suspend=()=>{engine.interrupt();p.interrupt(false)},resume=()=>p.interrupt(true)
   powerMonitor.on('suspend',suspend).on('resume',resume)
   function close(){
     powerMonitor.off('suspend',suspend).off('resume',resume)
@@ -73,7 +84,7 @@ export function bindMonitoring(win:BrowserWindow,url:string,monitor:SystemMonito
         break
       case 'clear':
         if(await confirm('Permanently delete recorded metrics, sessions, monitoring alerts and events?')){
-          db.clear();p.events=[]
+          db.clear();p.events=[];incidents=[];engine.reset();config()
         }
         break
       case 'report':{
@@ -88,12 +99,13 @@ export function bindMonitoring(win:BrowserWindow,url:string,monitor:SystemMonito
         }
         break
       }
+      case 'alert':engine.action(op.id,op.action,Date.now());break
       case 'read':p.observe(op.processes);break
     }
     const r=op.type==='read'?op.range:undefined
     const prior=r&&r.from>=r.to-r.from?db.range({...r,from:r.from-(r.to-r.from),to:r.from}):[]
     const at=Date.now()
-    return {device:p.device,at,mode:monitor.performance(),items:p.values(),tasks:op.type==='read'&&op.processes?p.tasks():[],phones:[...phones.values()].filter(x=>at-x.at<45000),
+    return {device:p.device,at,mode:monitor.performance(),items:[...p.values(),...p.connections()],tasks:op.type==='read'&&op.processes?p.tasks():[],phones:[...phones.values()].filter(x=>at-x.at<45000),
       prefs:db.prefs,events:p.events,alerts:alerts(),points:r?db.range(r):[],prior,sessions:r?db.sessions():[],bytes:db.bytes,issue:db.issue,preview}
   })
   return {...feed(p,db,phones,alerts),close}

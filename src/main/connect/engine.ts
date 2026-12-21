@@ -122,6 +122,7 @@ export class Link {
   end(reason:Reason){
     if(this.closed)return
     this.cancel()
+    if(this.device&&this.phase==='ready')this.engine.target.monitor?.presence?.(this.device,false)
     this.closed=true
     this.engine.links.delete(this)
     this.credential=''
@@ -168,6 +169,7 @@ export class Link {
     this.credential=nonce()
     this.deadline=this.now+600000
     this.last=this.lastPersisted=this.now
+    this.engine.target.monitor?.presence?.(this.device,true)
     this.trust.record('connected',this.device.id)
     this.send('session',{credential:this.credential,until:this.deadline,permissions:this.scopes(peer.permissions)})
     this.engine.notify('Trusted device connected')

@@ -9,6 +9,7 @@ export interface Transport {
 }
 export type Dial=(endpoint:Endpoint)=>Promise<Transport>
 export interface MonitorPort {
+  presence?(identity:Identity,online:boolean):void
   page(device:string,filter:import('../protocol/monitor').Subscription,allowed:(p:Permission)=>boolean):import('../protocol/monitor').Packet
   history(device:string,r:import('../protocol/monitor').Range,allowed:(p:Permission)=>boolean):import('../protocol/monitor').HistoryPage
   phone(identity:Identity,reading?:import('../protocol/monitor').Phone):void
