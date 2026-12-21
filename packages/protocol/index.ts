@@ -109,8 +109,17 @@ export function negotiate(versions:number[]):typeof VERSION{
   if(!versions.includes(VERSION))throw Error('Incompatible protocol')
   return VERSION
 }
+// Hermes does not require a browser TextEncoder or global crypto implementation.
+function utf8Size(text:string){
+  let bytes=0
+  for(const ch of text){
+    const p=ch.codePointAt(0)!
+    bytes+=p<=127?1:p<=2047?2:p<=65535?3:4
+  }
+  return bytes
+}
 export function decode(raw:string,now=Date.now()):Frame{
-  if(typeof raw!=='string'||raw.length>MAX_BYTES||new TextEncoder().encode(raw).length>MAX_BYTES)throw Error('Invalid size')
+  if(typeof raw!=='string'||raw.length>MAX_BYTES||utf8Size(raw)>MAX_BYTES)throw Error('Invalid size')
   const m=schema.parse(JSON.parse(raw))
   if(m.expires<=now||m.time>now+5000)throw Error('Expired message')
   return m
@@ -118,10 +127,10 @@ export function decode(raw:string,now=Date.now()):Frame{
 export class Conversation{
   private sent=0
   private received=0
-  constructor(readonly local:string,readonly remote:string,private now=Date.now){}
+  constructor(readonly local:string,readonly remote:string,private now=Date.now,private uuid:()=>string=()=>crypto.randomUUID()){}
   send<K extends Kind>(type:K,payload:Payload<K>,request?:Pick<Frame,'id'|'requestId'>){
     const time=this.now()
-    const raw=JSON.stringify({version:VERSION,type,id:crypto.randomUUID(),requestId:request?.requestId??crypto.randomUUID(),
+    const raw=JSON.stringify({version:VERSION,type,id:this.uuid(),requestId:request?.requestId??this.uuid(),
       correlationId:request?.id,source:this.local,target:this.remote,time,expires:time+maxAge,sequence:this.sent+1,payload})
     decode(raw,time)
     this.sent++

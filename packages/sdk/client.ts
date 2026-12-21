@@ -6,6 +6,8 @@ export interface ClientEvents {
   compare:(code:string)=>void
   message:(frame:Frame)=>void
   stale?:()=>void
+  timeout?:(requestId:string)=>void
+  failure?:(cause:'unreachable'|'verification'|'declined'|'expired')=>void
 }
 export interface DeviceProvider {
   identity:Identity
@@ -33,7 +35,8 @@ export class Client {
   private verified=false
   private pending=new Map<string,ReturnType<typeof setTimeout>>()
   constructor(private keys:IdentityProvider,private dial:Dial,private nonce:()=>string,
-    private events:ClientEvents,private capabilities:()=>Capability[]=()=>[]){}
+    private events:ClientEvents,private capabilities:()=>Capability[]=()=>[],
+    private options:{uuid?:()=>string;retry?:()=>boolean}={}){}
   private transition(state:State){this.state=state;this.events.state(state)}
   pair(text:string){
     this.close()
@@ -60,24 +63,35 @@ export class Client {
       const port=await this.dial(target)
       if(generation!==this.generation){port.close();return}
       this.port=port
-      this.exchange=new Conversation(this.keys.identity.id,target.server)
+      this.exchange=new Conversation(this.keys.identity.id,target.server,Date.now,this.options.uuid)
       this.verified=false
       this.transition('authenticating')
       port.listen(raw=>{
         if(generation!==this.generation)return
-        void this.receive(raw,generation,token).catch(()=>{if(generation===this.generation)this.close('error')})
+        void this.receive(raw,generation,token).catch(()=>{if(generation===this.generation){this.events.failure?.('verification');this.close('error')}})
       },()=>{if(generation===this.generation)this.lost()})
       this.challenge=this.nonce()
       port.send(this.exchange.send(token?'hello':'reconnect',{versions:[1],identity:this.keys.identity,
         capabilities:this.capabilities(),nonce:this.challenge}))
-    }catch{if(generation===this.generation)this.lost()}
+    }catch(error){
+      if(generation!==this.generation)return
+      if(error instanceof Error&&error.message==='certificate'){
+        this.events.failure?.('verification')
+        return this.close('error')
+      }
+      this.events.failure?.('unreachable')
+      this.lost()
+    }
   }
   private async receive(raw:string,generation:number,token?:string){
     const m=this.exchange!.receive(raw)
     this.last=Date.now()
     if(m.type==='revoked')return this.close('revoked')
     if(m.type==='disconnect')return this.close()
-    if(m.type==='error'&&this.state!=='connected')return this.close('unauthorized')
+    if(m.type==='error'&&this.state!=='connected'){
+      this.events.failure?.(m.payload.reason==='expired'?'expired':'declined')
+      return this.close('unauthorized')
+    }
     if(m.type==='negotiated'&&this.challenge){
       const target=this.destination!
       const value={client:this.keys.identity.id,server:target.server,clientKey:this.keys.identity.key,
@@ -107,8 +121,10 @@ export class Client {
         if(Date.now()-this.last>30000||Date.now()+12000>=this.until)return this.lost()
         try{this.port!.send(this.exchange!.send('heartbeat',{}))}catch{this.lost()}
       },10000)
+      const prior=this.subscription
+      this.subscription=0
       this.transition('connected')
-      if(this.subscription)this.subscribe(this.subscription)
+      if(prior&&!this.subscription&&this.state==='connected' as State)this.subscribe(prior)
     }else if(m.type!=='pair.approved'&&this.state!=='connected')throw Error()
     if(m.type==='error'&&m.payload.reason==='expired')return this.lost()
     if(m.type==='telemetry.snapshot'||m.type==='telemetry.update'){
@@ -136,6 +152,14 @@ export class Client {
     this.subscription=seconds
     this.sample=undefined
   }
+  identify(){
+    const {wire,port}=this.connected()
+    port.send(wire.send('identify',{}))
+  }
+  requestPermissions(scopes:import('../protocol').Permission[]){
+    const {wire,port}=this.connected()
+    port.send(wire.send('permission.request',scopes))
+  }
   discoverCapabilities(){
     const {wire,port}=this.connected()
     port.send(wire.send('capabilities.get',{}))
@@ -145,7 +169,7 @@ export class Client {
     if(this.pending.size>=8)throw Error('Too many pending requests')
     const raw=wire.send('command.request',input)
     const id:string=JSON.parse(raw).requestId
-    this.pending.set(id,setTimeout(()=>{this.pending.delete(id);this.events.stale?.()},10000))
+    this.pending.set(id,setTimeout(()=>{this.pending.delete(id);this.events.timeout?.(id)},10000))
     port.send(raw)
     return id
   }
@@ -163,7 +187,7 @@ export class Client {
   }
   private lost(){
     this.release()
-    if(!this.approved||this.attempts>=6)return this.transition('offline')
+    if(!this.approved||this.attempts>=6||this.options.retry?.()===false)return this.transition('offline')
     this.transition('reconnecting')
     this.retry=setTimeout(()=>void this.open(),delay(this.attempts++))
   }

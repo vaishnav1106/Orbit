@@ -21,3 +21,18 @@ out/
 *.p12
 *.key
 *.pem
+# Android build state and private signing material
+.orbit-signing/
+*.jks
+*.keystore
+*.dpapi
+*.aab
+*.apk
+local.properties
+.gradle/
+.cxx/
+.kotlin/
+apps/mobile/android/build/
+apps/mobile/android/app/build/
+apps/mobile/android/.idea/
+apps/mobile/.metro-cache/
