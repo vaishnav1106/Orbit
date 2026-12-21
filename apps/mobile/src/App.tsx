@@ -1,28 +1,46 @@
-import React,{useState,useEffect} from 'react'
+import React,{useEffect} from 'react'
 import {BackHandler,Pressable,View,StatusBar} from 'react-native'
 import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context'
 import {House,PanelsTopLeft,Settings2,Music2,MonitorSmartphone} from 'lucide-react-native'
-import {tabs,back,type Page} from './navigation'
-import {Screen,T,styles,useColors} from './ui'
+import {tabs,back} from './navigation'
+import {Screen,T,styles,useColors,Button,ThemeContext} from './ui'
+import {Welcome,Pairing,Compare} from './Pairing'
+import {boot,disconnect,go,useApp} from './store'
+import {palette} from './theme'
 const icons={Home:House,Devices:MonitorSmartphone,Media:Music2,Panel:PanelsTopLeft,Settings:Settings2}
 export default function App(){
-  const [page,go]=useState<Page>('Home')
+  const prefs=useApp(s=>s.profile.prefs)
+  useEffect(()=>{void boot()},[])
+  return <SafeAreaProvider><ThemeContext.Provider value={palette(prefs.theme,prefs.accent)}><Shell/></ThemeContext.Provider></SafeAreaProvider>
+}
+function Shell(){
+  const page=useApp(s=>s.page),ready=useApp(s=>s.ready),blocked=useApp(s=>s.blocked),error=useApp(s=>s.error)
   const c=useColors()
   useEffect(()=>{
     const sub=BackHandler.addEventListener('hardwareBackPress',()=>{
+      if(page==='Compare')disconnect()
       const last=back(page);if(last)go(last)
       return !!last
     })
     return ()=>sub.remove()
   },[page])
-  return <SafeAreaProvider><SafeAreaView style={{flex:1,backgroundColor:c.bg}}>
+  function route(){
+    if(!ready)return <Screen title="ORBIT" sub="Your devices. Your universe."><T>Opening secure profile…</T></Screen>
+    if(blocked)return <Screen title="Storage unavailable"><T>Unlock your phone and restart ORBIT.</T></Screen>
+    if(page==='Welcome')return <Welcome/>
+    if(page==='Pair')return <Pairing/>
+    if(page==='Compare')return <Compare/>
+    return <Screen title={page}><Button title="Pair new device" primary onPress={()=>go('Pair')}/></Screen>
+  }
+  return <SafeAreaView style={{flex:1,backgroundColor:c.bg}}>
     <StatusBar barStyle="light-content"/>
-    <Screen title={page} sub="Your devices. Your universe."><T color={c.sub}>No computer connected</T></Screen>
-    <View style={[styles.bar,{borderTopColor:c.border}]}>{tabs.map(tab=>{
+    {error&&<View accessibilityRole="alert" style={{padding:12}}><T color={c.warn}>{error}</T></View>}
+    <View style={{flex:1}}>{route()}</View>
+    {ready&&!blocked&&page!=='Welcome'&&page!=='Compare'&&<View style={[styles.bar,{borderTopColor:c.border}]}>{tabs.map(tab=>{
       const Icon=icons[tab],color=tab===page?c.accent:c.sub
       return <Pressable accessibilityRole="tab" accessibilityState={{selected:tab===page}} key={tab} style={styles.tab} onPress={()=>go(tab)}>
         <Icon color={color} size={22}/><T color={color} size={12}>{tab}</T>
       </Pressable>
-    })}</View>
-  </SafeAreaView></SafeAreaProvider>
+    })}</View>}
+  </SafeAreaView>
 }

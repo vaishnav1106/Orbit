@@ -33,6 +33,8 @@ export class Client {
   private destination?:Endpoint
   private challenge?:string
   private verified=false
+  private pairingToken?:string
+  private pairing=false
   private pending=new Map<string,ReturnType<typeof setTimeout>>()
   constructor(private keys:IdentityProvider,private dial:Dial,private nonce:()=>string,
     private events:ClientEvents,private capabilities:()=>Capability[]=()=>[],
@@ -57,6 +59,8 @@ export class Client {
   private async open(token?:string){
     const target=this.destination!
     const generation=++this.generation
+    this.pairingToken=token
+    this.pairing=!!token
     this.transition('connecting')
     this.timer=setTimeout(()=>this.lost(),12000)
     try{
@@ -68,7 +72,7 @@ export class Client {
       this.transition('authenticating')
       port.listen(raw=>{
         if(generation!==this.generation)return
-        void this.receive(raw,generation,token).catch(()=>{if(generation===this.generation){this.events.failure?.('verification');this.close('error')}})
+        void this.receive(raw,generation).catch(()=>{if(generation===this.generation){this.events.failure?.('verification');this.close('error')}})
       },()=>{if(generation===this.generation)this.lost()})
       this.challenge=this.nonce()
       port.send(this.exchange.send(token?'hello':'reconnect',{versions:[1],identity:this.keys.identity,
@@ -83,7 +87,7 @@ export class Client {
       this.lost()
     }
   }
-  private async receive(raw:string,generation:number,token?:string){
+  private async receive(raw:string,generation:number){
     const m=this.exchange!.receive(raw)
     this.last=Date.now()
     if(m.type==='revoked')return this.close('revoked')
@@ -93,6 +97,8 @@ export class Client {
       return this.close('unauthorized')
     }
     if(m.type==='negotiated'&&this.challenge){
+      const token=this.pairingToken
+      this.pairingToken=undefined
       const target=this.destination!
       const value={client:this.keys.identity.id,server:target.server,clientKey:this.keys.identity.key,
         serverKey:target.key,clientNonce:this.challenge,serverNonce:m.payload.nonce}
@@ -108,7 +114,7 @@ export class Client {
       return
     }
     if(!this.verified)throw Error()
-    if(m.type==='pair.pending'&&token&&this.state==='authenticating'){
+    if(m.type==='pair.pending'&&this.pairing&&this.state==='authenticating'){
       clearTimeout(this.timer)
       this.timer=setTimeout(()=>this.close('unauthorized'),Math.min(305000,m.payload.expires-Date.now()))
     }else if(m.type==='session'&&this.state==='authenticating'){
@@ -175,6 +181,8 @@ export class Client {
   }
   private release(){
     this.generation++
+    this.pairingToken=undefined
+    this.pairing=false
     clearTimeout(this.timer)
     clearTimeout(this.retry)
     clearInterval(this.heartbeat)

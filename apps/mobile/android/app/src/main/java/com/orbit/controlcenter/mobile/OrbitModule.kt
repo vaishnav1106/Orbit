@@ -1,0 +1,120 @@
+package com.orbit.controlcenter.mobile
+
+import android.app.Activity
+import android.content.Intent
+import android.os.Build
+import com.facebook.react.ReactPackage
+import com.facebook.react.bridge.*
+import com.facebook.react.uimanager.ViewManager
+import com.journeyapps.barcodescanner.ScanOptions
+import com.google.zxing.client.android.Intents
+import java.util.UUID
+import javax.net.ssl.SSLException
+import okhttp3.*
+import okio.ByteString
+import org.json.JSONObject
+
+class OrbitPackage : ReactPackage {
+    override fun createNativeModules(context: ReactApplicationContext) = listOf<NativeModule>(OrbitModule(context))
+    override fun createViewManagers(context: ReactApplicationContext) = emptyList<ViewManager<*,*>>()
+}
+
+class OrbitModule(private val ctx: ReactApplicationContext) : ReactContextBaseJavaModule(ctx) {
+    override fun getName() = "OrbitNative"
+    private val vault = Vault(ctx)
+    private var scanner: Promise? = null
+    private var active: Socket? = null
+    private val results = object: BaseActivityEventListener() {
+        override fun onActivityResult(activity: Activity, requestCode: Int, resultCode: Int, data: Intent?) {
+            if (requestCode != 5140) return
+            val result = if (resultCode == Activity.RESULT_OK) data?.getStringExtra(Intents.Scan.RESULT) else null
+            scanner?.resolve(result?.takeIf { it.length <= 3500 })
+            scanner = null
+        }
+    }
+    init { ctx.addActivityEventListener(results) }
+    private fun deliver(p: Promise, action: () -> Any?) {
+        try { p.resolve(action()) } catch (_: Exception) { p.reject("unavailable","Operation unavailable") }
+    }
+    @ReactMethod(isBlockingSynchronousMethod = true) fun uuid(): String = UUID.randomUUID().toString()
+    @ReactMethod(isBlockingSynchronousMethod = true) fun nonce(): String = encode(ByteArray(32).also { random.nextBytes(it) })
+    @ReactMethod fun identity(p: Promise) = deliver(p) { vault.publicIdentity() }
+    @ReactMethod fun sign(value: String,p: Promise) = deliver(p) { vault.sign(value) }
+    @ReactMethod fun verify(key: String,value: String,sig: String,p: Promise) = deliver(p) { Proof.verify(key,value,sig) }
+    @ReactMethod fun load(p: Promise) = deliver(p) { vault.loadProfile() }
+    @ReactMethod fun store(profile: String,p: Promise) = deliver(p) { vault.storeProfile(profile);true }
+    @ReactMethod fun reset(p: Promise) = deliver(p) { active?.stop();vault.reset();true }
+
+    @ReactMethod fun scan(p: Promise) {
+        val activity = ctx.currentActivity
+        if (activity == null || scanner != null || ctx.checkSelfPermission(android.Manifest.permission.CAMERA) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            p.reject("camera","Camera unavailable")
+            return
+        }
+        scanner = p
+        activity.runOnUiThread {
+            try {
+                val options = ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                    .setOrientationLocked(false).setBeepEnabled(false).setBarcodeImageEnabled(false)
+                    .setPrompt("Scan the temporary ORBIT desktop code")
+                activity.startActivityForResult(options.createScanIntent(activity),5140)
+            } catch (_: Exception) { scanner=null;p.reject("camera","Camera unavailable") }
+        }
+    }
+    private inner class Socket(val id: String,val origin: Origin,val ready: Promise): WebSocketListener() {
+        var ws: WebSocket? = null
+        private var opened = false
+        private var ended = false
+        private fun event(kind: String, raw: String = "") {
+            if (ctx.hasActiveReactInstance()) ctx.emitDeviceEvent("orbitSocket", Arguments.createMap().apply {
+                putString("id",id);putString("kind",kind);putString("raw",raw)
+            })
+        }
+        @Synchronized override fun onOpen(webSocket: WebSocket, response: Response) {
+            if (ended) return webSocket.cancel()
+            opened = true
+            ready.resolve(true)
+        }
+        @Synchronized override fun onMessage(webSocket: WebSocket, text: String) {
+            if (ended) return
+            if (text.length > 16384 || text.toByteArray().size > 16384) stop() else event("message",text)
+        }
+        override fun onMessage(webSocket: WebSocket, bytes: ByteString) = stop()
+        override fun onClosed(webSocket: WebSocket,code: Int,reason: String) = stop()
+        override fun onClosing(webSocket: WebSocket,code: Int,reason: String) = stop()
+        override fun onFailure(webSocket: WebSocket,t: Throwable,response: Response?) = stop(t is SSLException)
+        @Synchronized fun stop(certificate: Boolean=false) {
+            if (ended) return
+            ended = true
+            if (opened) event("close") else ready.reject(if(certificate)"certificate" else "offline","Connection failed")
+            ws?.cancel()
+            origin.client.connectionPool.evictAll()
+            origin.client.dispatcher.executorService.shutdown()
+        }
+        @Synchronized fun write(line: String) {
+            val socket = ws ?: return
+            if (ended || !opened || line.toByteArray().size > 16384 || socket.queueSize() > 65536 || !socket.send(line)) stop()
+        }
+    }
+    @ReactMethod fun open(id: String, input: String, p: Promise) {
+        try {
+            require(input.length <= 3500)
+            val info = JSONObject(input)
+            val origin = Origin(info.getString("host"),info.getInt("port"),info.getString("certificate"),info.getString("fingerprint"))
+            active?.stop()
+            val listener = Socket(id,origin,p)
+            active = listener
+            listener.ws = origin.client.newWebSocket(origin.request,listener)
+        } catch (_: Exception) { p.reject("certificate","Peer verification failed") }
+    }
+    @ReactMethod fun send(id: String,raw: String) { active?.takeIf { it.id==id }?.write(raw) }
+    @ReactMethod fun close(id: String) { active?.takeIf { it.id==id }?.stop() }
+    override fun invalidate() {
+        active?.stop()
+        ctx.removeActivityEventListener(results)
+        scanner?.resolve(null)
+        scanner = null
+        super.invalidate()
+    }
+}
