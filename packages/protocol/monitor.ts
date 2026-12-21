@@ -80,7 +80,7 @@ export function recordable(m:Metric){
     !/\.(received|sent|started|duration|cycles|limit|total|capacity|design|full|speed|size|shared|dedicated)$/.test(m.id)&&!m.id.includes('.engine')
 }
 export const windows=[['1 hour',3600000],['24 hours',86400000],['7 days',604800000],['30 days',2592000000],['90 days',7776000000]] as const
-export const monitorSubscribe=z.strictObject({section:z.enum(sections),offset:z.int().min(0).max(1024),seconds:z.int().min(2).max(60),ids:z.array(key).max(12).optional()})
+export const monitorSubscribe=z.strictObject({section:z.enum(sections),offset:z.int().min(0).max(1024),seconds:z.int().min(2).max(60),ids:z.array(key).max(12).optional(),top:z.boolean().optional(),alerts:z.boolean().optional()})
 export type Subscription=z.infer<typeof monitorSubscribe>
 export const packet=z.strictObject({device:z.uuid(),section:z.enum(sections),at,offset:z.int().nonnegative(),total:z.int().nonnegative(),
   items:z.array(metric).max(14),tasks:z.array(processRow).max(14),alerts:z.array(alertRow).max(10),denied:z.boolean()})
@@ -89,7 +89,7 @@ export const historyPage=z.strictObject({device:z.uuid(),range,points:z.array(sa
 export type HistoryPage=z.infer<typeof historyPage>
 export const phoneSchema=z.strictObject({model:z.string().max(90),version:z.string().max(40),app:z.string().max(40),
   battery:z.number().min(0).max(100).optional(),charging:z.boolean().optional(),memory:at.optional(),storage:at.optional(),
-  network:z.enum(['Offline','Wi-Fi','VPN','Cellular','Other','Ethernet','Unknown']),uptime:z.number().nonnegative(),
+  network:z.enum(['Offline','Wi-Fi','VPN','Cellular','Other','Ethernet','Unknown']),uptime:z.number().nonnegative().optional(),
   thermal:z.string().max(36).optional(),temperature:z.number().min(-60).max(180).optional(),
   received:at.optional(),sent:at.optional(),appMemory:at.optional()})
 export type Phone=z.infer<typeof phoneSchema>

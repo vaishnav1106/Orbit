@@ -10,6 +10,7 @@ import { PowerService, performPower } from './system/power'
 import { WindowsHost } from './system/windows'
 import { bindSystemIpc } from './system/ipc'
 import { bindProductivity } from './productivity/ipc'
+import { bindMonitoring } from './monitor/service'
 import { bindConnect } from './connect/desktop'
 import { bindMedia } from './media/ipc'
 import { AssistantService } from './assistant/service'
@@ -93,7 +94,9 @@ async function createWindow(): Promise<void> {
   personal=bindPreferences(window,rendererUrl,db)
   monitor.performance=()=>personal?.get().options.performance??'Balanced'
   const { mixer, sessions } = bindMedia(window, rendererUrl, host, db?.db)
-  monitoring = bindConnect(window, rendererUrl, monitor, sessions)
+  const hub=bindMonitoring(window,rendererUrl,monitor,new WindowsHost(__WINDOWS_HELPER_SHA256__),
+    (title,body)=>personal?.notices.publish('System',title,body))
+  monitoring = bindConnect(window, rendererUrl, monitor, sessions,hub)
   new AssistantService(window, rendererUrl, db, monitor, power, mixer, host,()=>personal?.notices.publish('Automation','Workflow finished','Review the workflow result in Assistant.'))
   const refresh = () => monitor.refresh()
   window.on('restore', refresh)
@@ -102,6 +105,7 @@ async function createWindow(): Promise<void> {
     window.off('restore', refresh)
     window.off('show', refresh)
     monitor.stop()
+    hub.close()
   })
 
   window.once('ready-to-show', () => window.show())

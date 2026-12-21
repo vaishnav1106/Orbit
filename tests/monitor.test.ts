@@ -87,3 +87,31 @@ test('report previews omit local names, escape markup and quote spreadsheet form
   const make=(f:'JSON'|'CSV'|'HTML')=>renderReport('Snapshot',f,r,[{...row,name:'=<script>'},{...row,id:'adapter.1.name',value:'Private fixture label'}],[],()=>[])
   assert(!make('JSON').includes('Private fixture label'));assert(!make('HTML').includes('<script>'));assert(make('CSV').includes("'="))
 })
+import {feed} from '../src/main/monitor/feed'
+import {Pipeline} from '../src/main/monitor/pipeline'
+import type {SystemMonitor} from '../src/main/system/monitor'
+import type {NativeHost} from '../src/main/system/windows'
+import {randomUUID} from 'node:crypto'
+import {packet} from '../packages/protocol/monitor'
+test('monitor pages authorize before pagination, restamp the source and enforce independent history access',()=>{
+  const db=new Archive(':memory:'),id=randomUUID()
+  const p=new Pipeline(db.device,{} as SystemMonitor,{} as NativeHost)
+  const api=feed(p,db,new Map(),()=>[])
+  p.hardware.basic({...emptySnapshot(),cpu:50,at:Date.now(),cores:Array(32).fill(20)}, {},12000)
+  const basic=(scope:string)=>scope==='telemetry.read'
+  const q={section:'CPU' as const,offset:0,seconds:2}
+  const page=packet.parse(api.page(id,q,basic))
+  assert.equal(page.items.length,10)
+  assert(page.items.every(m=>m.device===id&&m.category==='CPU'))
+  assert.equal(api.page(id,{...q,section:'Network'},basic).denied,true)
+  assert.equal(api.page(id,{...q,section:'Processes'},()=>true).denied,true)
+  assert.equal(api.page(id,{...q,section:'Hardware'},()=>true).denied,true)
+  assert.equal(api.page(id,{...q,ids:['cpu.load']},basic).total,1)
+  const r={metric:'network.down',from:1,to:5000}
+  db.save({...db.prefs,remoteHistory:true})
+  assert(api.history(id,r,k=>k!=='network.read').denied)
+  assert(api.history(id,r,basic).denied)
+  assert(!api.history(id,r,()=>true).denied)
+  assert(api.page(id,q,()=>false).items.length===0)
+  p.close();db.close()
+})

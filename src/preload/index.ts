@@ -34,6 +34,7 @@ const orbit: OrbitApi = {
   saveQueue: queue => ipcRenderer.invoke(channels.queue, queue),
   artwork: id => ipcRenderer.invoke(channels.artwork, id),
   missing: ids => ipcRenderer.invoke(channels.missing, ids),
+  monitor: operation => ipcRenderer.invoke(channels.monitor, operation),
   connect: operation => ipcRenderer.invoke(channels.connect, operation),
   mixer: request => ipcRenderer.invoke(channels.mixer, request),
   soundSettings: () => ipcRenderer.invoke(channels.soundSettings),

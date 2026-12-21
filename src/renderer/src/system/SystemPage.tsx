@@ -94,7 +94,9 @@ function NetworkPanel({ snapshot }: { snapshot: SystemSnapshot }) {
   )
 }
 
-export function SystemPage() {
+import {Monitoring} from './Monitoring'
+export function SystemPage(){return <Monitoring><Overview/></Monitoring>}
+function Overview() {
   const { snapshot: s, disconnected } = useSystem()
   if (!s) return (
     <div className="widget" role="status">

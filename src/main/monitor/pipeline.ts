@@ -36,6 +36,7 @@ export class Pipeline{
   events:EventRow[]=[]
   private last=new Map<string,string>()
   private until=0
+  private processesUntil=0
   private closed=false
   recording=false
   processEnabled=false
@@ -64,7 +65,7 @@ export class Pipeline{
           if(this.enabled.has('GPU')||this.enabled.has('Storage'))jobs.push('activity')
           if(this.enabled.has('Thermal')||this.enabled.has('Storage'))jobs.push('sensors')
           if(this.enabled.has('Battery')||this.enabled.has('Memory'))jobs.push('power')
-          if(this.processEnabled&&watching&&this.enabled.has('Processes'))jobs.push('processes')
+          if(this.processEnabled&&now<this.processesUntil&&this.enabled.has('Processes'))jobs.push('processes')
           void this.scheduler.collect(now,monitor.performance(),background&&!watching,jobs,async(job,signal)=>{
             const result=await host.request(job,signal)
             if(signal.aborted||this.closed)return false
@@ -76,13 +77,17 @@ export class Pipeline{
             return !!result
           })
         }
-        if(!watching||!this.processEnabled)this.processes.clear()
+        if(now>=this.processesUntil||!this.processEnabled)this.processes.clear()
         if(this.recording||this.rulesActive)this.onBatch?.(this.values(now),now)
       }catch{this.change('Monitoring','Partial readings')}
     }
     this.event('ORBIT agent started')
   }
-  observe(){if(!this.closed)this.until=Date.now()+18000}
+  observe(processes=false){
+    if(this.closed)return
+    this.until=Date.now()+18000
+    if(processes)this.processesUntil=this.until
+  }
   values(at=Date.now()){return this.hardware.metrics.filter(m=>this.enabled.has(m.category)).map(m=>current(m,at))}
   tasks(){return this.processEnabled&&this.enabled.has('Processes')&&Date.now()-this.processes.at<22000?this.processes.rows:[]}
   change(key:string,value:string){

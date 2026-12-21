@@ -17,7 +17,7 @@ export const initial:Preferences={enabled:[...groups],processes:false,record:fal
 export const formats=['JSON','CSV','HTML','PDF'] as const
 export const reports=['Snapshot','Hardware','CPU','GPU','Memory','Storage','Battery','Network','Thermal','History','Alerts'] as const
 export const request=z.discriminatedUnion('type',[
-  z.strictObject({type:z.literal('read'),range:range.optional()}),
+  z.strictObject({type:z.literal('read'),processes:z.boolean().optional(),range:range.optional()}),
   z.strictObject({type:z.literal('save'),prefs:preferences}),
   z.strictObject({type:z.enum(['clear','reset'])}),
   z.strictObject({type:z.literal('alert'),id:z.uuid(),action:z.enum(['Acknowledged','Dismissed','Snoozed'])}),

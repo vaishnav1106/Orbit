@@ -10,7 +10,7 @@ import {Engine} from './engine'
 import {Listener,interfaces} from './network'
 import {desktopTarget} from './target'
 
-export function bindConnect(win:BrowserWindow,url:string,monitor:SystemMonitor,media:MediaSessions){
+export function bindConnect(win:BrowserWindow,url:string,monitor:SystemMonitor,media:MediaSessions,hub:import('../../../packages/sdk').MonitorPort){
   let listener:Listener|undefined, warning:string|undefined, busy=false, notice=0, epoch=0
   let initializing:Promise<Listener>|undefined
   async function get(){
@@ -20,7 +20,7 @@ export function bindConnect(win:BrowserWindow,url:string,monitor:SystemMonitor,m
       seal:s=>safeStorage.encryptStringAsync(s),open:async b=>(await safeStorage.decryptStringAsync(b)).result
     },{platform:'windows',type:'desktop',name:'ORBIT Desktop',appVersion:app.getVersion()})
     if(win.isDestroyed()){trust.close();throw Error('Closed')}
-    const engine=new Engine(trust,desktopTarget(trust.local.identity.id,monitor,media),event=>{
+    const engine=new Engine(trust,{...desktopTarget(trust.local.identity.id,monitor,media),monitor:hub},event=>{
       if(!trust.settings.notifications||Date.now()-notice<3000)return
       notice=Date.now()
       try{if(Notification.isSupported())new Notification({title:'ORBIT Connect',body:event}).show()}catch{ /* Optional OS notification. */ }

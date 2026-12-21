@@ -2,6 +2,7 @@
 @import "./layout/shell.css";
 @import "./dashboard/dashboard.css";
 @import "./system/system.css";
+@import "./system/monitor.css";
 @import "./productivity/suite.css";
 @import "./productivity/writing.css";
 @import "./media/music.css";

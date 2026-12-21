@@ -34,6 +34,7 @@ export const channels = {
   sessions: 'orbit:media-sessions',
   sessionsChanged: 'orbit:media-sessions-changed',
   transport: 'orbit:transport',
+  monitor: 'orbit:monitor',
   connect: 'orbit:connect',
   mixer: 'orbit:mixer',
   soundSettings: 'orbit:sound-settings',
@@ -65,6 +66,7 @@ export interface OrbitApi {
   saveQueue(queue: Queue): Promise<boolean>
   artwork(id: string): Promise<string>
   missing(ids: string[]): Promise<string[]>
+  monitor(operation:import('./monitor').MonitorRequest):Promise<import('./monitor').MonitorState>
   connect(operation: ConnectOperation): Promise<ConnectStatus>
   mixer(request: MixRequest): Promise<MixerState | null>
   soundSettings(): Promise<boolean>

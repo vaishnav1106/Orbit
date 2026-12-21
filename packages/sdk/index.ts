@@ -1,4 +1,4 @@
-import type {Capability,Command,Endpoint,Identity,Output,Telemetry} from '../protocol'
+import type {Permission,Capability,Command,Endpoint,Identity,Output,Telemetry} from '../protocol'
 export const states=['disconnected','discovering','connecting','authenticating','connected','reconnecting','offline','unauthorized','revoked','error'] as const
 export type State=typeof states[number]
 export interface Transport {
@@ -8,7 +8,13 @@ export interface Transport {
   listen(onText:(s:string)=>void,onClose:()=>void):void
 }
 export type Dial=(endpoint:Endpoint)=>Promise<Transport>
+export interface MonitorPort {
+  page(device:string,filter:import('../protocol/monitor').Subscription,allowed:(p:Permission)=>boolean):import('../protocol/monitor').Packet
+  history(device:string,r:import('../protocol/monitor').Range,allowed:(p:Permission)=>boolean):import('../protocol/monitor').HistoryPage
+  phone(identity:Identity,reading?:import('../protocol/monitor').Phone):void
+}
 export interface Target {
+  monitor?:MonitorPort
   capabilities():Capability[]
   snapshot(includeMedia:boolean,levels?:{audio:boolean;display:boolean}):Telemetry
   execute(command:Command,signal:AbortSignal):Promise<Output|false>

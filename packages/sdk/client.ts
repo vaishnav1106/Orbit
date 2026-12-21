@@ -146,7 +146,21 @@ export class Client {
       clearTimeout(this.pending.get(m.requestId))
       this.pending.delete(m.requestId)
     }
+    if((m.type==='monitor.snapshot'||m.type==='monitor.update'||m.type==='monitor.history')&&m.payload.device!==m.source)throw Error()
+    if((m.type==='monitor.snapshot'||m.type==='monitor.update')&&m.payload.items.some(item=>item.device!==m.source))throw Error()
     this.events.message(m)
+  }
+  monitor(filter?:import('../protocol/monitor').Subscription){
+    const {wire,port}=this.connected()
+    port.send(filter?wire.send('monitor.subscribe',filter):wire.send('monitor.cancel',{}))
+  }
+  history(range:import('../protocol/monitor').Range){
+    const {wire,port}=this.connected()
+    port.send(wire.send('monitor.range',range))
+  }
+  share(reading?:import('../protocol/monitor').Phone){
+    const {wire,port}=this.connected()
+    port.send(reading?wire.send('phone.update',reading):wire.send('phone.stop',{}))
   }
   private connected(){
     if(!this.exchange||!this.port||this.state!=='connected'||this.until<=Date.now())throw Error('Offline')

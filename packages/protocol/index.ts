@@ -1,3 +1,4 @@
+import {monitorSubscribe,packet,range,historyPage,phoneSchema} from './monitor'
 import {z} from 'zod'
 
 export const VERSION=1
@@ -8,7 +9,7 @@ const time=z.int().nonnegative()
 const token=z.string().regex(/^[A-Za-z0-9_-]{43}$/)
 const signature=z.string().regex(/^[A-Za-z0-9_-]{86}$/)
 export const name=z.string().trim().min(1).max(48).regex(/^[\p{L}\p{M}\p{N} ._()-]+$/u)
-export const permissions=['device.read','telemetry.read','media.read','media.control','audio.control','display.control'] as const
+export const permissions=['device.read','telemetry.read','media.read','media.control','audio.control','display.control','hardware.read','network.read','process.read','history.read','alerts.read','phone.share'] as const
 export const grants=z.array(z.enum(permissions)).max(permissions.length).refine(a=>new Set(a).size===a.length)
 export type Permission=typeof permissions[number]
 export const rules={
@@ -97,6 +98,9 @@ export const schema=z.discriminatedUnion('type',[
   message('session',z.strictObject({credential:token,until:time,permissions:grants})),
   message('heartbeat',empty),message('pong',empty),
   message('telemetry.subscribe',z.strictObject({seconds:z.int().min(2).max(60)})),
+  message('monitor.subscribe',monitorSubscribe),message('monitor.cancel',empty),message('monitor.snapshot',packet),
+  message('monitor.update',packet),message('monitor.range',range),message('monitor.history',historyPage),
+  message('phone.update',phoneSchema),message('phone.stop',empty),
   message('telemetry.unsubscribe',empty),message('telemetry.snapshot',telemetry),message('telemetry.update',telemetry),
   message('command.request',command),message('command.ack',z.strictObject({status:z.literal('accepted')})),
   message('command.result',z.strictObject({status:z.literal('completed'),value:result})),

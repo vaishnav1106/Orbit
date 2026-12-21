@@ -7,7 +7,7 @@ const root=join(__dirname,'..','.cache','smoke')
 if(!process.versions.electron){
   fs.mkdirSync(root,{recursive:true})
   const test=fs.mkdtempSync(join(root,'devices-'))
-  const env={...process.env,ORBIT_BENCH:process.argv.includes('--connect-performance')?'yes':'no',APPDATA:test,LOCALAPPDATA:test,ORBIT_TEST_PROFILE:test,CI:'true'}
+  const env={...process.env,ORBIT_MONITOR:process.argv.includes('--monitor')?'yes':'no',ORBIT_BENCH:process.argv.includes('--connect-performance')?'yes':'no',APPDATA:test,LOCALAPPDATA:test,ORBIT_TEST_PROFILE:test,CI:'true'}
   delete env.ELECTRON_RUN_AS_NODE
   const result=require('node:child_process').spawnSync(require('electron'),[__filename,'--user-data-dir='+test],
     {env,windowsHide:true,stdio:'inherit',timeout:195000})
@@ -63,6 +63,7 @@ async function browser(window){
   return {check,run,click,setup,w}
 }
 async function test(desktop){
+  if(process.env.ORBIT_MONITOR==='yes')return require('./monitor-smoke.cjs')(desktop,await browser(desktop))
   if(process.env.ORBIT_BENCH==='yes')return require('./connect-performance.cjs')(desktop,(await browser(desktop)).run)
   await new Promise(r=>server.listen(0,'127.0.0.1',r))
   const base='http://127.0.0.1:'+server.address().port+'/'

@@ -9,7 +9,9 @@ import './connected.css'
 type Send=(op:Operation)=>void
 const labels:Record<Permission,string>={
   'device.read':'View device & capabilities','telemetry.read':'Read system metrics','media.read':'Read playback state',
-  'media.control':'Control playback','audio.control':'Change volume & mute','display.control':'Change brightness'
+  'media.control':'Control playback','audio.control':'Change volume & mute','display.control':'Change brightness',
+  'hardware.read':'Hardware inventory','network.read':'Network statistics','process.read':'Read running apps',
+  'history.read':'Historical charts','alerts.read':'Monitoring alerts','phone.share':'Receive shared phone readings'
 }
 const date=(at:number)=>new Date(at).toLocaleString()
 function Scopes({initial,save,text}:{initial:Permission[];save:(selected:Permission[])=>void;text:string}){

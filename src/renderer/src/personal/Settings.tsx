@@ -117,6 +117,7 @@ function General({open}:{open:Open}){
     </div>
   </>
 }
+import {MonitorSettings} from '../system/MonitorSettings'
 function System({navigate}:{navigate:Navigate}){
   const [o,patch]=useOptions()
   const s=useSystem(t=>t.snapshot)
@@ -128,6 +129,7 @@ function System({navigate}:{navigate:Navigate}){
       <p>Audio · {s?.audio?'Available':'Unavailable'} · Displays · {s?.displays?.length??0} supported</p>
       <button className="secondary-button" onClick={()=>navigate('System')}>Open hardware controls</button>
     </section>
+    <MonitorSettings/>
   </>
 }
 function Accessibility(){

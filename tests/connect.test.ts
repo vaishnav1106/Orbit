@@ -346,3 +346,41 @@ test('a valid device ID with a different signing key cannot resume an approved s
     assert(trust.history().some(h=>h.event==='denied'))
   }finally{client.close();service.stop();trust.close()}
 })
+test('authenticated monitoring cancels on permission change and drops shared phone data on revocation',async()=>{
+  const {trust}=await store()
+  let phone=false,snapshots=0,denied=false,history=false
+  const engine=new Engine(trust,{...simulated,monitor:{
+    page:(device,q,can)=>({device,at:Date.now(),total:0,offset:q.offset,items:[],tasks:[],alerts:[],section:q.section,denied:!can('telemetry.read')}),
+    history:(device,range,can)=>({device,range,points:[],denied:!can('history.read')}),
+    phone:(_,info)=>{phone=!!info}
+  }})
+  const service=new Listener(engine)
+  const keys=signer(createIdentity(),{...label,platform:'android',type:'phone',appVersion:'2.0.0-alpha.3'})
+  const client=new Client(keys,dial,nonce,{state(){},compare(){},message(m){
+    if(m.type==='monitor.snapshot'){snapshots++;denied=m.payload.denied}
+    if(m.type==='monitor.history')history=m.payload.denied
+  }})
+  try{
+    await service.start('127.0.0.1',{...defaults,port:await freePort()})
+    client.pair(JSON.stringify(trust.create(service.endpoint!)))
+    await until(()=>trust.pending)
+    engine.approve(trust.pending!.id,['telemetry.read','phone.share'])
+    await until(()=>client.state==='connected')
+    const filter={section:'CPU' as const,offset:0,seconds:2}
+    client.monitor(filter)
+    client.share({model:'lab',version:'test',app:'test',network:'Unknown',uptime:1})
+    client.history({metric:'cpu.load',from:1,to:2})
+    await until(()=>phone&&history&&snapshots===1)
+    assert(engine.watching&&!denied)
+    client.monitor()
+    await until(()=>!engine.watching)
+    client.monitor(filter)
+    await until(()=>engine.watching)
+    engine.change(keys.identity.id,'permissions',[])
+    assert(!engine.watching&&!phone)
+    client.monitor(filter)
+    await until(()=>denied)
+    engine.change(keys.identity.id,'revoke')
+    await until(()=>client.state==='revoked')
+  }finally{client.close();service.stop();trust.close()}
+})

@@ -42,7 +42,7 @@ export class Engine {
     if(!link||link.closed)throw Error('Disconnected')
     this.trust.approve(id,grants)
     link.waiting=undefined
-    link.send('pair.approved',grants)
+    link.send('pair.approved',link.scopes(grants))
     link.establish()
   }
   cancel(){
@@ -60,7 +60,7 @@ export class Engine {
     this.cancel()
     for(const link of this.links)link.end('disconnected')
   }
-  get watching(){return [...this.links].some(l=>l.interval&&l.allowed('telemetry.read'))}
+  get watching(){return [...this.links].some(l=>(l.interval||l.filter)&&l.allowed('telemetry.read'))}
 }
 
 type Reply={status:'completed';value:Output}|{reason:Reason}
@@ -82,6 +82,26 @@ export class Link {
   device?:Identity
   waiting?:string
   requested?:Permission[]
+  filter?:import('../../../packages/protocol/monitor').Subscription
+  private updateAt=0
+  private readonly historyBudget=new Budget(5)
+  private readonly streamBudget=new Budget(12)
+  private readonly phoneBudget=new Budget(4)
+  scopes(grants:Permission[]){
+    return this.device?.appVersion==='2.0.0-alpha.3'?grants:grants.filter(g=>!['hardware.read','network.read','process.read','history.read','alerts.read','phone.share'].includes(g))
+  }
+  private update(request?:Frame){
+    const api=this.engine.target.monitor
+    if(!this.filter||!api)return
+    this.updateAt=this.now+Math.max(this.trust.settings.seconds,this.filter.seconds)*1000
+    const data=api.page(this.trust.local.identity.id,this.filter,p=>this.allowed(p))
+    this.send(request?'monitor.snapshot':'monitor.update',data,request)
+    if(data.denied)this.filter=undefined
+  }
+  private cancel(){
+    this.filter=undefined
+    if(this.device&&this.phase==='ready')this.engine.target.monitor?.phone(this.device)
+  }
   interval=0
   closed=false
   credential=''
@@ -101,6 +121,7 @@ export class Link {
   }
   end(reason:Reason){
     if(this.closed)return
+    this.cancel()
     this.closed=true
     this.engine.links.delete(this)
     this.credential=''
@@ -125,17 +146,19 @@ export class Link {
       this.trust.seen(this.device!,this.claims)
       this.lastPersisted=this.now
     }
+    if(this.filter&&this.now>=this.updateAt)this.update()
     if(this.interval&&this.next<=this.now&&this.allowed('telemetry.read')){
       this.send('telemetry.update',this.snapshot())
       this.next=this.now+this.interval
     }
   }
   permissionsChanged(){
+    this.cancel()
     this.requested=undefined
     this.abort?.abort()
     this.jobs.clear()
     this.interval=0
-    this.send('permission.update',this.trust.get(this.device!.id)!.permissions)
+    this.send('permission.update',this.scopes(this.trust.get(this.device!.id)!.permissions))
   }
   establish(){
     if(this.closed||!this.device||!this.trust.authorized(this.device))return this.end('unauthorized')
@@ -146,7 +169,7 @@ export class Link {
     this.deadline=this.now+600000
     this.last=this.lastPersisted=this.now
     this.trust.record('connected',this.device.id)
-    this.send('session',{credential:this.credential,until:this.deadline,permissions:peer.permissions})
+    this.send('session',{credential:this.credential,until:this.deadline,permissions:this.scopes(peer.permissions)})
     this.engine.notify('Trusted device connected')
   }
   private receive(raw:string){
@@ -204,7 +227,22 @@ export class Link {
       case 'permission.request':
         this.requested=m.payload
         this.trust.record('permission request',m.source)
-        this.send('permission.update',this.trust.get(m.source)!.permissions,m);break
+        this.send('permission.update',this.scopes(this.trust.get(m.source)!.permissions),m);break
+      case 'monitor.subscribe':
+        if(!this.engine.target.monitor)return reject()
+        if(!this.streamBudget.take(this.now))return this.end('rate')
+        this.filter=m.payload
+        this.update(m);break
+      case 'monitor.cancel':this.filter=undefined;break
+      case 'monitor.range':
+        if(!this.engine.target.monitor)return reject()
+        if(!this.historyBudget.take(this.now))return this.end('rate')
+        this.send('monitor.history',this.engine.target.monitor.history(local.identity.id,m.payload,p=>this.allowed(p)),m);break
+      case 'phone.update':
+        if(!this.device||!this.engine.target.monitor||!this.allowed('phone.share')||!['android','ios'].includes(this.device.platform))return reject()
+        if(!this.phoneBudget.take(this.now))return this.end('rate')
+        this.engine.target.monitor.phone(this.device,m.payload);break
+      case 'phone.stop':if(this.device)this.engine.target.monitor?.phone(this.device);break
       case 'telemetry.subscribe':
         if(!this.allowed('telemetry.read'))return reject()
         this.interval=Math.max(this.trust.settings.seconds,m.payload.seconds)*1000
@@ -220,7 +258,9 @@ export class Link {
     // Keep strict Phase 9 decoders compatible. Only the Android alpha understands scoped readbacks.
     const android=(this.device?.platform==='android'||this.device?.platform==='ios')&&['2.0.0-alpha.2','2.0.0-alpha.3'].includes(this.device.appVersion)
     const levels=android?{audio:this.allowed('audio.control'),display:this.allowed('display.control')}:undefined
-    return telemetry.parse(this.engine.target.snapshot(this.allowed('media.read'),levels))
+    const data=telemetry.parse(this.engine.target.snapshot(this.allowed('media.read'),levels))
+    if(!this.allowed('network.read'))data.upBytesPerSecond=data.downBytesPerSecond=null
+    return data
   }
   lookup(id:string){return this.jobs.get(id)}
   async dispatch(m:Extract<Frame,{type:'command.request'}>,ws:boolean):Promise<Reply>{
