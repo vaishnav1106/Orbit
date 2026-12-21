@@ -28,3 +28,17 @@ test('one shared collector uses deadlines, cancellation and bounded retry',async
   await tick(31000);scheduler.close();await tick(70000)
   assert.equal(calls,2)
 })
+import {Hardware} from '../src/main/monitor/hardware'
+import {emptySnapshot} from '../src/main/system/monitor'
+test('matching DXGI adapter, busiest engine and dedicated VRAM stay distinct',()=>{
+  const h=new Hardware('local'),s=emptySnapshot()
+  h.accept('inventory',{adapters:[{name:'Fixture',token:'luid_1',dedicated:1500,shared:4096}]},s)
+  h.accept('activity',{engines:{rows:[{Name:'luid_1_eng_0_engtype_3D',UtilizationPercentage:42},{Name:'luid_1_eng_1_engtype_Compute',UtilizationPercentage:36}]},graphics:{rows:[{Name:'luid_1',DedicatedUsage:1000,SharedUsage:100}]}},s)
+  h.accept('sensors',{drives:{status:'denied'}},s)
+  for(const m of h.metrics)metric.parse(m)
+  const lookup=(id:string)=>h.metrics.find(m=>m.id===id)
+  assert.equal(lookup('gpu.0.load')?.value,42)
+  assert.equal(lookup('gpu.0.free')?.value,500)
+  assert.equal(lookup('disk.sensors')?.state,'denied')
+  assert.equal(lookup('cpu.temperature')?.value,null)
+})

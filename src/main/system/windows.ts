@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-export type Operation = 'sample' | 'hardware' | 'drives' | 'displays' | 'lock' | 'sleep'
+export type Operation = 'inventory' | 'activity' | 'sensors' | 'power' | 'processes' | 'sample' | 'hardware' | 'drives' | 'displays' | 'lock' | 'sleep'
   | 'media' | `media|${string}|${string}|${number}`
   | `speech|${string}` | `publisher|${string}` | 'standardUser'
   | 'mixer' | `mixer|${'mute' | 'volume'}|${number}|${string}`
@@ -81,7 +81,7 @@ export class WindowsHost implements NativeHost {
       if (this.closed || signal?.aborted || Date.now() - queued > 8000) return null
       const child = this.connect()
       if (!child) return null
-      const timeout = operation === 'hardware' ? 10000 : 5000
+      const timeout = operation === 'hardware' || operation === 'inventory' ? 10000 : 5000
       const line = await new Promise<string | null>((resolve) => {
         const timer = setTimeout(() => this.disconnect(child), timeout)
         this.pending = (data) => {

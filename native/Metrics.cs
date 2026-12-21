@@ -104,7 +104,7 @@ internal static class Metrics
         Performance info;
         if (!GetPerformanceInfo(out info, Marshal.SizeOf(typeof(Performance)))) return null;
         ulong page = info.PageSize.ToUInt64();
-        return new { used = page * info.Total.ToUInt64(), limit = page * info.Limit.ToUInt64() };
+        return new { used = page * info.Total.ToUInt64(), limit = page * info.Limit.ToUInt64(), cache = page * info.Cache.ToUInt64() };
     }
 
     [DllImport("powrprof.dll")]

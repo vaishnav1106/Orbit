@@ -29,12 +29,16 @@ internal static class Host
             switch (parts[0])
             {
                 case "standardUser": return Trust.StandardUser();
+                case "inventory": return Monitoring.Inventory();
+                case "activity": return Monitoring.Activity();
+                case "sensors": return Monitoring.Sensors();
+                case "power": return Monitoring.PowerDetails();
                 case "hardware": return Metrics.Hardware();
                 case "drives": return Metrics.Drives();
                 case "displays": return Displays.Read();
                 case "sample":
                     return new {
-                        battery = Try(Metrics.Battery), network = Try(Metrics.Network),
+                        battery = Try(Metrics.Battery), network = Try(Metrics.Network), interfaces = Try(Monitoring.Interfaces),
                         audio = Try(() => Audio.Access()), frequency = Try(Metrics.Frequency),
                         commit = Try(Metrics.Commit)
                     };
