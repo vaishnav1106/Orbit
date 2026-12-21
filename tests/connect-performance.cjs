@@ -14,15 +14,15 @@ module.exports=async function benchmark(win,run){
   const clients=[]
   const request=op=>run('orbit.connect('+JSON.stringify(op)+')')
   const status=()=>request({type:'status'})
-  let bytes=0,updates=0
+  let bytes=0,updates=0,monitorBytes=0,monitorUpdates=0
   async function measure(label){
     await wait(2500)
     const start=performance.now(),cpu=process.cpuUsage()
-    bytes=updates=0
+    bytes=updates=monitorBytes=monitorUpdates=0
     await wait(10000)
     const elapsed=performance.now()-start,used=process.cpuUsage(cpu)
     console.log('MEASURE',label,JSON.stringify({ms:Math.round(elapsed),cpuPercent:+((used.user+used.system)/elapsed/10).toFixed(2),
-      rssMiB:+(process.memoryUsage().rss/1048576).toFixed(1),telemetryBytesPerSecond:Math.round(1000*bytes/elapsed),updates}))
+      rssMiB:+(process.memoryUsage().rss/1048576).toFixed(1),telemetryBytesPerSecond:Math.round(1000*bytes/elapsed),updates,monitorBytesPerSecond:Math.round(1000*monitorBytes/elapsed),monitorUpdates}))
     if(clients.length)assert(updates>=clients.length*3)
   }
   const first=await status()
@@ -35,13 +35,14 @@ module.exports=async function benchmark(win,run){
   let expected
   dialog.showMessageBox=async(_win,opts)=>({response:opts.title==='ORBIT Connect'&&expected&&opts.detail.includes(expected)?1:0})
   async function pair(){
-    const label={name:'Lab '+clients.length,type:'test',platform:'test',appVersion:'1.0.0'}
+    const label={name:'Lab '+clients.length,type:'test',platform:'test',appVersion:'2.0.0-alpha.3'}
     const keys=signer(createIdentity(),label)
     const record={}
     const client=new Client(keys,async endpoint=>{
       const socket=record.socket=await dial(endpoint)
       return {...socket,listen(receive,end){socket.listen(raw=>{
         if(raw.includes('"type":"telemetry.update"')){updates++;bytes+=Buffer.byteLength(raw)}
+        if(raw.includes('"type":"monitor.update"')){monitorUpdates++;monitorBytes+=Buffer.byteLength(raw)}
         receive(raw)
       },end)}}
     },nonce,{
@@ -75,6 +76,10 @@ module.exports=async function benchmark(win,run){
     await pair()
     assert.equal((await status()).clients,3)
     await measure('three')
+    for(const record of clients)record.client.monitor({section:'CPU',seconds:2,offset:0})
+    await measure('three plus CPU page')
+    assert(monitorUpdates>=clients.length*3)
+    for(const record of clients)record.client.monitor()
     const latency=[]
     for(let i=0;i<8;i++){
       const begin=performance.now()

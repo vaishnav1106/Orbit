@@ -21,6 +21,10 @@ module.exports=async function monitor(win,{run,check,click}){
   await wait(2000)
   const a=await read({type:'read',processes:true})
   assert(a.tasks.length)
+  await click('Alerts')
+  await click('New rule')
+  await click('Save rule')
+  await check("orbit.monitor({type:'read'}).then(x=>x.prefs.rules.length===1)",'saved rule')
   await click('History')
   await check("!!document.querySelector('.trace svg')",'chart')
   const sample=[],mem=[]

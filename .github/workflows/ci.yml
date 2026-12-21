@@ -30,6 +30,7 @@ jobs:
       - run: npm run test:assistant
       - run: npm run test:media
       - run: npm run test:personal
+      - run: npm run test:monitor
       - run: npm run test:devices
       - run: npm run test:packaged
       - run: npm run verify:release

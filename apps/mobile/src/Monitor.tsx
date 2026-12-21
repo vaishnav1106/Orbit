@@ -76,7 +76,7 @@ export function usePanelStream(tiles:Placement[],visible:boolean){
   const seconds=useSeconds()
   const peer=useApp(selected)
   const keys=tiles.map(t=>t.id)
-  const ids=Array.from(new Set(keys.flatMap(k=>metrics[k as keyof typeof metrics]??[]))).slice(0,12)
+  const ids=Array.from(new Set(keys.flatMap(k=>metrics[k as keyof typeof metrics]??[]))).slice(0,16)
   const top=keys.includes('Top processes'),alerts=keys.includes('Alerts'),history=keys.includes('CPU history')
   const enabled=useStream(visible&&(ids.length||top||alerts||history)?{section:'Overview',seconds,offset:0,ids,top,alerts}:undefined)
   const revision=useApp(s=>s.revision)

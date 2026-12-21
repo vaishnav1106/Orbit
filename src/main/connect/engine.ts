@@ -1,3 +1,4 @@
+import {incremental,type Packet} from '../../../packages/protocol/monitor'
 import {timingSafeEqual} from 'node:crypto'
 import {Conversation,decode,negotiate,rules,capabilities,result,telemetry,type Frame,type Kind,type Payload,
   type Identity,type Permission,type Reason,type Capability,type Output} from '../../../packages/protocol'
@@ -83,6 +84,7 @@ export class Link {
   waiting?:string
   requested?:Permission[]
   filter?:import('../../../packages/protocol/monitor').Subscription
+  private previous?:Packet
   private updateAt=0
   private readonly historyBudget=new Budget(5)
   private readonly streamBudget=new Budget(12)
@@ -95,11 +97,13 @@ export class Link {
     if(!this.filter||!api)return
     this.updateAt=this.now+Math.max(this.trust.settings.seconds,this.filter.seconds)*1000
     const data=api.page(this.trust.local.identity.id,this.filter,p=>this.allowed(p))
-    this.send(request?'monitor.snapshot':'monitor.update',data,request)
+    this.send(request?'monitor.snapshot':'monitor.update',request?data:incremental(this.previous,data),request)
+    this.previous=data.denied?undefined:data
     if(data.denied)this.filter=undefined
   }
   private cancel(){
     this.filter=undefined
+    this.previous=undefined
     if(this.device&&this.phase==='ready')this.engine.target.monitor?.phone(this.device)
   }
   interval=0
@@ -235,7 +239,7 @@ export class Link {
         if(!this.streamBudget.take(this.now))return this.end('rate')
         this.filter=m.payload
         this.update(m);break
-      case 'monitor.cancel':this.filter=undefined;break
+      case 'monitor.cancel':this.filter=undefined;this.previous=undefined;break
       case 'monitor.range':
         if(!this.engine.target.monitor)return reject()
         if(!this.historyBudget.take(this.now))return this.end('rate')

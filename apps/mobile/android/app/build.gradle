@@ -54,3 +54,11 @@ tasks.register('checkDesktopInterop', Exec) {
     }
     commandLine 'node', 'tests/android-interop.cjs'
 }
+// Metro watches shared sources outside the React Native app directory.
+// Include them in the Gradle cache key for release bundles as well.
+tasks.matching { it.name == 'createBundleReleaseJsAndAssets' }.configureEach {
+    inputs.files(fileTree('../../../../packages') {
+        include 'protocol/**/*.ts', 'sdk/**/*.ts'
+        exclude 'sdk/node/**'
+    }).withPropertyName('orbitSharedSources').withPathSensitivity(PathSensitivity.RELATIVE)
+}

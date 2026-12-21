@@ -140,3 +140,22 @@ test('thresholds require sustained observations, latch until recovery and suppre
   engine.sample([r],[{...row,device:'foreign',at:90000,value:99}],90000)
   assert.equal(sent.length,3)
 })
+import {incremental,expand,type Packet} from '../packages/protocol/monitor'
+test('monitor deltas retain unchanged collection times and cannot cross devices or retain removed keys',()=>{
+  const base:Packet={device:randomUUID(),at:1000,section:'CPU',total:1,offset:0,denied:false,tasks:[],items:[row],alerts:[]}
+  const delta=incremental(base,{...base,at:1200})
+  assert.equal(delta.items.length,0)
+  assert.equal(expand(base,delta).items[0].at,1000)
+  assert.throws(()=>expand({...base,device:randomUUID()},delta))
+  assert.equal(incremental(base,{...base,items:[]}).delta,undefined)
+})
+test('active-page budget expires older samples and retains monitoring preferences',()=>{
+  const db=new Archive(':memory:')
+  db.save({...db.prefs,budget:16,record:true})
+  db.db.prepare("INSERT INTO samples VALUES ('fixture',?,zeroblob(17000000),0,NULL)").run(Date.now()-8640000)
+  assert(db.bytes>16*1048576)
+  db.cleanup(Date.now())
+  assert(db.bytes<16*1048576)
+  assert(db.prefs.record)
+  db.close()
+})

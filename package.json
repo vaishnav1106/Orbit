@@ -21,6 +21,7 @@
     "test:packaged": "node tests/packaged.cjs",
     "connect:client": "tsc -p tests/tsconfig.json && node tests/connect-client.cjs",
     "test:connect-performance": "tsc -p tests/tsconfig.json && node tests/devices-smoke.cjs --connect-performance",
+    "test:history": "tsc -p tests/tsconfig.json && node tests/history-performance.cjs",
     "test:monitor": "node tests/devices-smoke.cjs --monitor",
     "test:devices": "tsc -p tests/tsconfig.json && node tests/devices-smoke.cjs",
     "test:personal": "node tests/personal-smoke.cjs",

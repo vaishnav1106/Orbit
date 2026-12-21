@@ -75,6 +75,7 @@ export class Archive{
     if(!this.prefs.record)return
     if(this.last>now){this.seen.clear();this.lastClean=0}
     this.last=now
+    if(!metrics.some(m=>recordable(m)&&m.state!=='unsupported'&&m.state!=='denied'&&m.at-(this.seen.get(m.id)??-10000)>=9500))return
     const updated=new Map<string,number>()
     try{
       this.transaction(()=>{
@@ -104,7 +105,7 @@ export class Archive{
         }
       })
       updated.forEach((at,id)=>this.seen.set(id,at))
-      if(now-this.lastClean>60000)this.cleanup(now)
+      if(now-this.lastClean>60000||this.bytes>this.prefs.budget*1048576)this.cleanup(now)
     }catch{this.issue='History write interrupted. Live readings remain available.'}
   }
   cleanup(now:number){
@@ -127,7 +128,7 @@ export class Archive{
         }
       }
     })
-    db.exec('PRAGMA incremental_vacuum(512)')
+    if(Number(db.prepare('PRAGMA freelist_count').get()?.freelist_count)>256)db.exec('PRAGMA incremental_vacuum(512)')
   }
   range(r:Range,limit=96,now=Date.now()):Point[]{
     const duration=r.to-r.from

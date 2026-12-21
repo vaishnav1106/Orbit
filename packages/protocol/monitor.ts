@@ -80,11 +80,25 @@ export function recordable(m:Metric){
     !/\.(received|sent|started|duration|cycles|limit|total|capacity|design|full|speed|size|shared|dedicated)$/.test(m.id)&&!m.id.includes('.engine')
 }
 export const windows=[['1 hour',3600000],['24 hours',86400000],['7 days',604800000],['30 days',2592000000],['90 days',7776000000]] as const
-export const monitorSubscribe=z.strictObject({section:z.enum(sections),offset:z.int().min(0).max(1024),seconds:z.int().min(2).max(60),ids:z.array(key).max(12).optional(),top:z.boolean().optional(),alerts:z.boolean().optional()})
+export const monitorSubscribe=z.strictObject({section:z.enum(sections),offset:z.int().min(0).max(1024),seconds:z.int().min(2).max(60),ids:z.array(key).max(16).optional(),top:z.boolean().optional(),alerts:z.boolean().optional()})
 export type Subscription=z.infer<typeof monitorSubscribe>
-export const packet=z.strictObject({device:z.uuid(),section:z.enum(sections),at,offset:z.int().nonnegative(),total:z.int().nonnegative(),
-  items:z.array(metric).max(14),tasks:z.array(processRow).max(14),alerts:z.array(alertRow).max(10),denied:z.boolean()})
+export const packet=z.strictObject({delta:z.literal(true).optional(),device:z.uuid(),section:z.enum(sections),at,offset:z.int().nonnegative(),total:z.int().nonnegative(),
+  items:z.array(metric).max(16),tasks:z.array(processRow).max(14),alerts:z.array(alertRow).max(10),denied:z.boolean()})
 export type Packet=z.infer<typeof packet>
+// Only omit readings when their category, key, value, quality and collection time still match.
+export function incremental(previous:Packet|undefined,next:Packet):Packet{
+  if(!previous||next.denied||previous.device!==next.device||previous.section!==next.section||previous.offset!==next.offset||
+    previous.items.length!==next.items.length||!next.items.length||
+    next.items.some((m,i)=>previous.items[i].id!==m.id||previous.items[i].category!==m.category))return next
+  const items=next.items.filter((m,i)=>JSON.stringify(m)!==JSON.stringify(previous.items[i]))
+  return items.length===next.items.length?next:{...next,delta:true,items}
+}
+export function expand(previous:Packet|undefined,next:Packet):Packet{
+  if(!next.delta)return next
+  if(!previous||next.denied||previous.device!==next.device||previous.section!==next.section||previous.offset!==next.offset)throw Error('Missing monitor snapshot')
+  const items=previous.items.map(m=>next.items.find(v=>v.id===m.id&&v.category===m.category)??m)
+  return {...next,items,delta:undefined}
+}
 export const historyPage=z.strictObject({device:z.uuid(),range,points:z.array(sample).max(48),denied:z.boolean()})
 export type HistoryPage=z.infer<typeof historyPage>
 export const phoneSchema=z.strictObject({model:z.string().max(90),version:z.string().max(40),app:z.string().max(40),

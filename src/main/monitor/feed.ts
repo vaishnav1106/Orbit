@@ -34,7 +34,7 @@ export function feed(p:Pipeline,db:Archive,phones:Map<string,PhoneReading>,incid
       const tasks=processes||top?p.tasks().slice().sort((a,b)=>(b.cpu??-1)-(a.cpu??-1)||(b.bytes??0)-(a.bytes??0)):[]
       const events=alerts||news?incidents().filter(a=>all.some(m=>m.id===a.metric&&can(m,allow))):[]
       return {device,section,offset,at,total:processes?tasks.length:alerts?events.length:rows.length,denied,
-        items:rows.slice(offset,offset+(section==='Overview'&&q.ids?12:10)).map(m=>({...m,device})),tasks:top?tasks.slice(0,3):tasks.slice(offset,offset+10),alerts:alerts?events.slice(offset,offset+10):events.slice(0,4)}
+        items:rows.slice(offset,offset+(section==='Overview'&&q.ids?16:10)).map(m=>({...m,device})),tasks:top?tasks.slice(0,3):tasks.slice(offset,offset+10),alerts:alerts?events.slice(offset,offset+10):events.slice(0,4)}
     },
     history(device,range,allow){
       const m=p.values().find(x=>x.id===range.metric&&recordable(x))

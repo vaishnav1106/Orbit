@@ -9,6 +9,7 @@
     "start": "react-native start",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
+    "bundle:ios": "react-native bundle --platform ios --entry-file index.js --dev false --bundle-output ios/main.jsbundle --assets-dest ios/build/resources --max-workers 2",
     "bundle": "react-native bundle --platform android --entry-file index.js --dev false --bundle-output android/app/build/test.bundle --assets-dest android/app/build/check --max-workers 2"
   },
   "dependencies": {

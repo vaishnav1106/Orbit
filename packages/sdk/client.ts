@@ -1,3 +1,4 @@
+import {expand,type Packet} from '../protocol/monitor'
 import {Conversation,discover,endpoint,fresh,type Capability,type Command,type Endpoint,type Frame,type Identity,type Telemetry} from '../protocol'
 import {comparison,delay,proof,type Dial,type IdentityProvider,type State,type Transport} from '.'
 
@@ -18,6 +19,7 @@ export interface DeviceProvider {
 export class Client {
   state:State='disconnected'
   private sample?:Telemetry
+  private monitorPage?:Packet
   get latest(){return this.sample&&fresh(this.sample)?this.sample:undefined}
   private port?:Transport
   private exchange?:Conversation
@@ -148,6 +150,12 @@ export class Client {
     }
     if((m.type==='monitor.snapshot'||m.type==='monitor.update'||m.type==='monitor.history')&&m.payload.device!==m.source)throw Error()
     if((m.type==='monitor.snapshot'||m.type==='monitor.update')&&m.payload.items.some(item=>item.device!==m.source))throw Error()
+    if(m.type==='monitor.snapshot'||m.type==='monitor.update'){
+      const data=expand(this.monitorPage,m.payload)
+      this.monitorPage=data.denied?undefined:data
+      return this.events.message({...m,payload:data})
+    }
+    if(m.type==='permission.update')this.monitorPage=undefined
     this.events.message(m)
   }
   monitor(filter?:import('../protocol/monitor').Subscription){
@@ -203,6 +211,7 @@ export class Client {
     for(const timeout of this.pending.values())clearTimeout(timeout)
     this.pending.clear()
     this.sample=undefined
+    this.monitorPage=undefined
     this.port?.close()
     this.port=undefined
     this.exchange=undefined

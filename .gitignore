@@ -44,3 +44,4 @@ apps/mobile/vendor/
 *.mobileprovision
 *.ipa
 *.p12
+apps/mobile/ios/main.jsbundle
