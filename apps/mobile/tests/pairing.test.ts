@@ -48,3 +48,11 @@ test('controls require a current readback and target grant and session support',
   assert(!allowed(peer,{action:'audio.volume',level:101},sample))
   assert(!allowed(peer,{action:'media.play',sessionId:'a'.repeat(32)},sample,[]))
 })
+import {layout,move,panelSchema} from '../src/widgets'
+test('Panel keeps custom layout across restart and refuses duplicate widgets',()=>{
+  const p=empty()
+  p.prefs.panel={...p.prefs.panel,preset:'Custom',custom:move(layout('System Monitor'),1,-1)}
+  const r=restore(JSON.stringify(p))
+  assert.equal(r.prefs.panel.custom[0].id,'RAM')
+  assert(!panelSchema.safeParse({...r.prefs.panel,custom:Array(2).fill(r.prefs.panel.custom[0])}).success)
+})

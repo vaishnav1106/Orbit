@@ -1,3 +1,4 @@
+import {defaults as panel,panelSchema} from './widgets'
 import {z} from 'zod'
 import {endpoint,grants,id,name,capabilities,identity,type Endpoint} from '../../../packages/protocol'
 
@@ -12,11 +13,11 @@ const peer=z.strictObject({endpoint:target,label:name,last:z.int().nonnegative()
   permissions:grants,features:capabilities,identity:identity.optional()})
 export type Peer=z.infer<typeof peer>
 export const preferences=z.strictObject({
-  name,mode:z.enum(['Remote','Panel']),theme:z.enum(['Dark','Light','AMOLED','System']),
+  name,panel:panelSchema,mode:z.enum(['Remote','Panel']),theme:z.enum(['Dark','Light','AMOLED','System']),
   accent:z.enum(['Iris','Lagoon','Apricot','Lilac']),seconds:z.int().min(2).max(10),
   auto:z.boolean(),completed:z.boolean()
 })
-export const defaults:z.infer<typeof preferences>={name:'My phone',mode:'Remote',theme:'Dark',accent:'Iris',seconds:2,auto:true,completed:false}
+export const defaults:z.infer<typeof preferences>={panel,name:'My phone',mode:'Remote',theme:'Dark',accent:'Iris',seconds:2,auto:true,completed:false}
 export const record=z.strictObject({at:z.int().nonnegative(),event:z.string().max(100)})
 export const profile=z.strictObject({schema:z.literal(1),prefs:preferences,peers:z.array(peer).max(16),
   preferred:id.optional(),events:z.array(record).max(50)})

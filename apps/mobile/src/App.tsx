@@ -27,6 +27,11 @@ function Shell(){
   function route(){
     if(!ready)return <Screen title="ORBIT" sub="Your devices. Your universe."><T>Opening secure profile…</T></Screen>
     if(blocked)return <Screen title="Storage unavailable"><T>Unlock your phone and restart ORBIT.</T></Screen>
+    if(page==='Panel'||page==='Editor'){
+      const module=require('./Panel')
+      const PageView=page==='Panel'?module.default:module.Editor
+      return <PageView/>
+    }
     if(page==='Media'){
       const Media=require('./Controls').default
       return <Media/>
@@ -48,7 +53,7 @@ function Shell(){
     <StatusBar barStyle="light-content"/>
     {error&&<View accessibilityRole="alert" style={{padding:12}}><T color={c.warn}>{error}</T></View>}
     <View style={{flex:1}}>{route()}</View>
-    {ready&&!blocked&&page!=='Welcome'&&page!=='Compare'&&<View style={[styles.bar,{borderTopColor:c.border}]}>{tabs.map(tab=>{
+    {ready&&!blocked&&page!=='Panel'&&page!=='Welcome'&&page!=='Compare'&&<View style={[styles.bar,{borderTopColor:c.border}]}>{tabs.map(tab=>{
       const Icon=icons[tab],color=tab===page?c.accent:c.sub
       return <Pressable accessibilityRole="tab" accessibilityState={{selected:tab===page}} key={tab} style={styles.tab} onPress={()=>go(tab)}>
         <Icon color={color} size={22}/><T color={color} size={12}>{tab}</T>

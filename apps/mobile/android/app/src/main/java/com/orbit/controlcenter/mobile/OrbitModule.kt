@@ -45,6 +45,23 @@ class OrbitModule(private val ctx: ReactApplicationContext) : ReactContextBaseJa
     @ReactMethod fun store(profile: String,p: Promise) = deliver(p) { vault.storeProfile(profile);true }
     @ReactMethod fun reset(p: Promise) = deliver(p) { active?.stop();vault.reset();true }
 
+    @ReactMethod fun panel(on: Boolean, awake: Boolean, dim: Boolean) {
+        val activity = ctx.currentActivity ?: return
+        activity.runOnUiThread {
+            val window = activity.window
+            val controller = androidx.core.view.WindowCompat.getInsetsController(window,window.decorView)
+            val bars = androidx.core.view.WindowInsetsCompat.Type.systemBars()
+            if (on) {
+                controller.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                controller.hide(bars)
+            } else controller.show(bars)
+            val wake = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+            if (on && awake) window.addFlags(wake) else window.clearFlags(wake)
+            window.attributes = window.attributes.apply { screenBrightness = if (on && dim) 0.08f else -1f }
+            activity.requestedOrientation = if (on) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+    }
     @ReactMethod fun phone(p: Promise) = deliver(p) {
         val battery = ctx.getSystemService(android.os.BatteryManager::class.java)
         val level = battery.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)

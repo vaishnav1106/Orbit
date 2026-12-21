@@ -9,6 +9,7 @@ export interface NativePort {
   identity():Promise<string>;load():Promise<string|null>;store(data:string):Promise<boolean>;reset():Promise<boolean>
   sign(value:string):Promise<string>;verify(key:string,text:string,signature:string):Promise<boolean>
   open(id:string,endpoint:string):Promise<boolean>;send(id:string,text:string):void;close(id:string):void
+  panel(enabled:boolean,awake:boolean,dim:boolean):void
   phone():Promise<{model:string;version:string;app:string;battery?:number;charging:boolean;memory:number;storage:number;uptime:number;network:string}>
   scan():Promise<string|null>
 }
