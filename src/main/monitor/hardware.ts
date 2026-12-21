@@ -233,7 +233,7 @@ export class Hardware {
         const unit=({Temperature:'°C',Fan:'RPM',Power:'W',Clock:'MHz'} as Record<string,string>)[kind]
         if(!unit)continue
         const cpu=/\/(amd)?cpu|\/intelcpu/i.test(path),gpu=/\/gpu-/i.test(path)
-        const id=cpu&&/^CPU Package$/i.test(label)?'cpu.temperature':gpu&&/^GPU Core$/i.test(label)&&kind==='Temperature'?'gpu.0.temperature':'sensor.'+tag(path)
+        const id=cpu&&kind==='Temperature'&&/^CPU Package$/i.test(label)?'cpu.temperature':gpu&&/^GPU Core$/i.test(label)&&kind==='Temperature'?'gpu.0.temperature':'sensor.'+tag(path)
         const reliable=id==='gpu.0.temperature'&&list(this.inventory.adapters).length!==1?'sensor.'+tag(path):id
         const key=items.some(x=>x.id===reliable)?'sensor.'+tag(path):reliable
         add(kind==='Temperature'||kind==='Fan'?'Thermal':cpu?'CPU':gpu?'GPU':'Thermal',key,label,kind==='Temperature'?validTemp(sensor.Value):number(sensor.Value),unit,'measured',reason(raw.sensors),'LibreHardwareMonitor WMI')

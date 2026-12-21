@@ -6,7 +6,7 @@ export const status=['available','estimated','unsupported','denied','unavailable
 export type Group=typeof groups[number]
 export type Section=typeof sections[number]
 const key=z.string().regex(/^[a-zA-Z0-9._-]{1,78}$/)
-const at=z.int().nonnegative()
+const at=z.int().nonnegative().max(8640000000000000)
 const state=z.enum(status)
 const value=z.union([z.number().finite(),z.string().min(1).max(100)])
 export const metric=z.strictObject({
@@ -57,3 +57,39 @@ export function series(points:Point[],limit=96){
   }
   return out
 }
+export const alertRow=z.strictObject({id:z.uuid(),metric:key,at,severity:z.enum(['Info','Warning','Critical']),
+  text:z.string().max(140),status:z.enum(['Active','Recovered','Acknowledged','Dismissed','Snoozed']),until:at})
+export type Incident=z.infer<typeof alertRow>
+export const range=z.strictObject({metric:key,from:at,to:at}).refine(r=>r.to>r.from&&r.to-r.from<=366*86400000)
+export type Range=z.infer<typeof range>
+export function evidence(m:Metric|undefined,data:Point[],r:Range,previous?:Point[]){
+  const stats=summarize(data)
+  if(!m||!stats.count)return 'No retained readings in this interval.'
+  const known=data.filter(p=>p.avg!=null)
+  const delta=known[known.length-1].avg!-known[0].avg!
+  const prior=previous?summarize(previous).avg:null
+  return [m.name+' · '+new Date(r.from).toLocaleString()+' – '+new Date(r.to).toLocaleString(),
+    'Mean '+fmt(stats.avg,m.unit)+', peak '+fmt(stats.max,m.unit)+', low '+fmt(stats.min,m.unit),
+    known.length>1?'Change between first and last bucket '+fmt(delta,m.unit):'',
+    prior==null?'':'Previous interval mean '+fmt(prior,m.unit),
+    stats.total==null?'':'Estimated observed transfer '+fmt(stats.total,'B'),
+    stats.count+' readings · '+Math.min(100,Math.round(stats.covered*100/(r.to-r.from)))+'% time covered. Gaps excluded.'].filter(Boolean).join(' · ')
+}
+export function recordable(m:Metric){
+  return m.unit!==''&&m.category!=='Processes'&&m.category!=='Hardware'&&m.unit!=='count'&&
+    !/\.(received|sent|started|duration|cycles|limit|total|capacity|design|full|speed|size|shared|dedicated)$/.test(m.id)&&!m.id.includes('.engine')
+}
+export const windows=[['1 hour',3600000],['24 hours',86400000],['7 days',604800000],['30 days',2592000000],['90 days',7776000000]] as const
+export const monitorSubscribe=z.strictObject({section:z.enum(sections),offset:z.int().min(0).max(1024),seconds:z.int().min(2).max(60),ids:z.array(key).max(12).optional()})
+export type Subscription=z.infer<typeof monitorSubscribe>
+export const packet=z.strictObject({device:z.uuid(),section:z.enum(sections),at,offset:z.int().nonnegative(),total:z.int().nonnegative(),
+  items:z.array(metric).max(14),tasks:z.array(processRow).max(14),alerts:z.array(alertRow).max(10),denied:z.boolean()})
+export type Packet=z.infer<typeof packet>
+export const historyPage=z.strictObject({device:z.uuid(),range,points:z.array(sample).max(48),denied:z.boolean()})
+export type HistoryPage=z.infer<typeof historyPage>
+export const phoneSchema=z.strictObject({model:z.string().max(90),version:z.string().max(40),app:z.string().max(40),
+  battery:z.number().min(0).max(100).optional(),charging:z.boolean().optional(),memory:at.optional(),storage:at.optional(),
+  network:z.enum(['Offline','Wi-Fi','VPN','Cellular','Other','Ethernet','Unknown']),uptime:z.number().nonnegative(),
+  thermal:z.string().max(36).optional(),temperature:z.number().min(-60).max(180).optional(),
+  received:at.optional(),sent:at.optional(),appMemory:at.optional()})
+export type Phone=z.infer<typeof phoneSchema>

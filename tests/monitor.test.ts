@@ -53,3 +53,37 @@ test('process samples reject titles and argument metadata and cannot confuse a r
   assert.equal(p.rows[0].cpu,null)
   p.clear();assert.equal(p.rows.length,0)
 })
+import {Archive} from '../src/main/monitor/history'
+import {renderReport} from '../src/main/monitor/reports'
+import {summarize} from '../packages/protocol/monitor'
+test('v1 history is opt-in, isolated, de-duplicated and retains gaps and weighted buckets',()=>{
+  const db=new Archive(':memory:'),now=Math.floor(Date.now()/60000)*60000
+  const r={from:now,to:now+60000,metric:row.id}
+  const m={...row,device:db.device,at:now}
+  db.record([m],now)
+  assert.deepEqual(db.range(r),[])
+  db.save({...db.prefs,record:true,days:7})
+  for(const [i,v] of [25,0,null,50].entries()){
+    const at=now+i*10000
+    const input=metric.parse({...m,at,value:v,state:v===null?'unavailable':'available'})
+    db.record([input,input,{...m,device:'other',at:at+1}],at)
+  }
+  assert.equal(db.issue,'')
+  const points=db.range(r)
+  assert.equal(points.length,4)
+  const totals=summarize(points)
+  assert.equal(totals.missing,1);assert.equal(totals.avg,25);assert.equal(totals.min,0)
+  assert.deepEqual(summarize(series(points,2)),totals)
+  db.cleanup(now+2*86400000)
+  assert.deepEqual(summarize(db.range(r,96,now+2*86400000)),totals)
+  db.cleanup(now+9*86400000)
+  assert.equal(db.range(r,96,now+9*86400000).length,0)
+  assert.equal(db.db.prepare('PRAGMA user_version').get()?.user_version,1)
+  assert.throws(()=>db.save({...db.prefs,budget:0}))
+  db.clear();db.close()
+})
+test('report previews omit local names, escape markup and quote spreadsheet formulas',()=>{
+  const r={from:1,to:5000,metric:row.id}
+  const make=(f:'JSON'|'CSV'|'HTML')=>renderReport('Snapshot',f,r,[{...row,name:'=<script>'},{...row,id:'adapter.1.name',value:'Private fixture label'}],[],()=>[])
+  assert(!make('JSON').includes('Private fixture label'));assert(!make('HTML').includes('<script>'));assert(make('CSV').includes("'="))
+})
