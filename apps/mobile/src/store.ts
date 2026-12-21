@@ -1,3 +1,5 @@
+import {interval,history,reading} from './live'
+import type {Telemetry} from '../../../packages/protocol'
 import {create} from 'zustand'
 import {Client} from '../../../packages/sdk/client'
 import type {State} from '../../../packages/sdk'
@@ -8,11 +10,12 @@ import type {Page} from './navigation'
 
 interface View {
   page:Page;ready:boolean;blocked:boolean;profile:Profile;state:State;publicId?:string
+  sample?:Telemetry;history:Telemetry[];stale:boolean
   code?:string;error?:string;target?:string;pairing:boolean
 }
-export const useApp=create<View>(()=>({page:'Home',ready:false,blocked:false,profile:empty(),state:'disconnected',pairing:false}))
+export const useApp=create<View>(()=>({page:'Home',history:[],stale:false,ready:false,blocked:false,profile:empty(),state:'disconnected',pairing:false}))
 export const get=useApp.getState,patch=useApp.setState
-export const go=(page:Page)=>patch({page,error:undefined})
+export function go(page:Page){patch({page,error:undefined});subscribe()}
 export const selected=(state:View)=>state.profile.peers.find(p=>p.endpoint.server===state.profile.preferred)
 let active:Client|undefined,epoch=0
 let saving:Promise<unknown>=Promise.resolve()
@@ -48,6 +51,7 @@ export function disconnect(){
   epoch++
   active?.close()
   active=undefined
+  clearReadings()
   patch({target:undefined,state:'disconnected',code:undefined,pairing:false})
 }
 export async function resetIdentity(){
@@ -93,6 +97,7 @@ export async function connect(endpoint:Endpoint,invitation?:string){
     const client=new Client(keys,dial,()=>native.nonce(),{
       state:state=>{
         if(ticket!==epoch||state==='disconnected'&&!active)return
+        if(state!=='connected')clearReadings()
         patch({state})
         if(state==='revoked'){
           if(old||selected(get())?.endpoint.server===id)updatePeer(id,{revoked:true,permissions:[]})
@@ -103,6 +108,7 @@ export async function connect(endpoint:Endpoint,invitation?:string){
           if(state!=='disconnected')note('Connection '+state)
         }
       },
+      stale:()=>clearReadings(true),
       compare:code=>{if(ticket===epoch)patch({code})},
       failure:reason=>patch({error:{expired:'Invitation expired.',verification:'Certificate or identity verification failed.',declined:'Request declined, expired or already used.',unreachable:'Check the adapter, firewall and network.'}[reason]}),
       message:m=>{
@@ -118,7 +124,9 @@ export async function connect(endpoint:Endpoint,invitation?:string){
         }
         if(m.type==='permission.update')updatePeer(id,{permissions:m.payload,features:[],identity:undefined})
         if(m.type==='session'||m.type==='permission.update'){
+          clearReadings()
           if(selected(get())?.permissions.includes('device.read'))client.identify()
+          subscribe()
         }
         receive(m,endpoint)
       }
@@ -130,6 +138,16 @@ export async function connect(endpoint:Endpoint,invitation?:string){
   }catch{patch({error:'Secure connection could not start.',state:'error',pairing:false,code:undefined})}
 }
 function receive(m:Frame,endpoint:Endpoint){
+  if(m.type==='telemetry.update'||m.type==='telemetry.snapshot'){
+    if(!wantsData())return
+    const sample=reading(m.payload,endpoint.server,Date.now())
+    if(!sample)return clearReadings(true)
+    patch({sample,history:history(get().history,sample),stale:false})
+    clearTimeout(expires)
+    expires=setTimeout(()=>clearReadings(true),Math.max(0,sample.measured+10001-Date.now()))
+    const peer=selected(get())
+    if(peer&&Date.now()-peer.last>=30000)updatePeer(endpoint.server,{last:Date.now()})
+  }
   if(m.type==='device'){
     const info=identity.parse(m.payload.identity)
     if(info.id!==endpoint.server||info.key!==endpoint.key){disconnect();return}
@@ -140,4 +158,18 @@ export function rename(id:string,label:string){
   const value=name.safeParse(label)
   if(value.success)updatePeer(id,{label:value.data})
   else patch({error:'Use 1–48 letters, numbers, spaces or simple punctuation.'})
+}
+let expires:ReturnType<typeof setTimeout>|undefined
+function clearReadings(stale=false){
+  clearTimeout(expires)
+  patch({sample:undefined,history:[],stale})
+}
+function wantsData(){
+  const s=get()
+  return s.state==='connected'&&selected(s)?.permissions.includes('telemetry.read')?interval(s.page,s.profile.prefs.seconds):0
+}
+function subscribe(){
+  const seconds=wantsData()
+  if(!seconds)clearReadings()
+  if(active?.state==='connected')try{active.subscribe(seconds)}catch{clearReadings(true)}
 }

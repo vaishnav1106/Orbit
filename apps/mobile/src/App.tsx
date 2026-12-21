@@ -27,6 +27,14 @@ function Shell(){
   function route(){
     if(!ready)return <Screen title="ORBIT" sub="Your devices. Your universe."><T>Opening secure profile…</T></Screen>
     if(blocked)return <Screen title="Storage unavailable"><T>Unlock your phone and restart ORBIT.</T></Screen>
+    if(page==='Home'){
+      const Home=require('./Home').default
+      return <Home/>
+    }
+    if(['Devices','Details','Access','Diagnostics','History'].includes(page)){
+      const Devices=require('./Devices').default
+      return <Devices/>
+    }
     if(page==='Welcome')return <Welcome/>
     if(page==='Pair')return <Pairing/>
     if(page==='Compare')return <Compare/>

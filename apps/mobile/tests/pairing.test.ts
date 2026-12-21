@@ -20,3 +20,16 @@ test('only paired endpoints persist, never invite or session secrets',()=>{
   assert.equal(forget(p,endpoint.server).peers.length,0)
   assert.throws(()=>restore('broken'))
 })
+import {history,interval,reading} from '../src/live'
+test('desktop samples must be fresh, correctly addressed, and bounded',()=>{
+  const sample={device:endpoint.server,measured:100000,stale:false,storageAt:null,mediaAt:null,cpuPercent:7,ramPercent:null,
+    batteryPercent:null,charging:null,storageBytes:null,freeBytes:null,downBytesPerSecond:null,upBytesPerSecond:null,
+    uptimeSeconds:500,playback:null,available:[]}
+  assert(!reading(sample,randomUUID(),100001))
+  assert(!reading(sample,endpoint.server,111000))
+  const ok=reading(sample,endpoint.server,100001)!
+  assert.equal(ok.cpuPercent,7)
+  assert.equal(history(Array(400).fill(ok),{...ok,measured:100020}).length,30)
+  assert.equal(interval('Settings',2),0)
+  assert.equal(interval('Panel',1),2)
+})
