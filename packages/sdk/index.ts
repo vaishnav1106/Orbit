@@ -10,7 +10,7 @@ export interface Transport {
 export type Dial=(endpoint:Endpoint)=>Promise<Transport>
 export interface Target {
   capabilities():Capability[]
-  snapshot(includeMedia:boolean):Telemetry
+  snapshot(includeMedia:boolean,levels?:{audio:boolean;display:boolean}):Telemetry
   execute(command:Command,signal:AbortSignal):Promise<Output|false>
 }
 export interface IdentityProvider {

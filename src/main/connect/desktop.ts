@@ -34,7 +34,7 @@ export function bindConnect(win:BrowserWindow,url:string,monitor:SystemMonitor,m
     const online=new Set([...engine.links].filter(l=>l.active()).map(l=>l.device?.id))
     return {
       identity:trust.local.identity,addresses:interfaces(),settings:trust.settings,listening:binding,
-      devices:trust.list().map(p=>({...p,online:online.has(p.identity.id)})),audit:trust.history(),
+      devices:trust.list().map(p=>({...p,online:online.has(p.identity.id),requested:[...engine.links].find(l=>l.active()&&l.device?.id===p.identity.id)?.requested})),audit:trust.history(),
       invite:trust.invite,pending:trust.pending,clients:online.size,enabled:!!binding,error:error??warning,
       features:engine.target.capabilities()
     }

@@ -27,6 +27,10 @@ function Shell(){
   function route(){
     if(!ready)return <Screen title="ORBIT" sub="Your devices. Your universe."><T>Opening secure profile…</T></Screen>
     if(blocked)return <Screen title="Storage unavailable"><T>Unlock your phone and restart ORBIT.</T></Screen>
+    if(page==='Media'){
+      const Media=require('./Controls').default
+      return <Media/>
+    }
     if(page==='Home'){
       const Home=require('./Home').default
       return <Home/>

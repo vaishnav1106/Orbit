@@ -33,3 +33,18 @@ test('desktop samples must be fresh, correctly addressed, and bounded',()=>{
   assert.equal(interval('Settings',2),0)
   assert.equal(interval('Panel',1),2)
 })
+import {allowed} from '../src/commands'
+import type {Peer} from '../src/profile'
+test('controls require a current readback and target grant and session support',()=>{
+  const peer:Peer={endpoint,label:'Test',permissions:['audio.control'],features:[{id:'audio',state:'ready',available:true,permissions:['audio.control'],operations:['audio.mute'],limitation:''}],last:0,revoked:false}
+  const cmd={action:'audio.mute',muted:true} as const
+  assert(!allowed(peer,cmd))
+  const sample=reading({device:endpoint.server,measured:100000,stale:false,storageAt:null,mediaAt:null,cpuPercent:7,ramPercent:null,
+    batteryPercent:null,charging:null,storageBytes:null,freeBytes:null,downBytesPerSecond:null,upBytesPerSecond:null,
+    uptimeSeconds:500,playback:null,available:[],audio:{level:22,muted:false}},endpoint.server,100001)
+  assert(allowed(peer,cmd,sample))
+  assert(!allowed({...peer,permissions:[]},cmd,sample))
+  assert(!allowed({...peer,revoked:true},cmd,sample))
+  assert(!allowed(peer,{action:'audio.volume',level:101},sample))
+  assert(!allowed(peer,{action:'media.play',sessionId:'a'.repeat(32)},sample,[]))
+})

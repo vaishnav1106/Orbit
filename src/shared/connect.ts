@@ -1,5 +1,5 @@
 import {z} from 'zod'
-import {id,name,grants,capabilities,identity,type Capability,type Identity,type Invitation} from '../../packages/protocol'
+import {id,name,grants,capabilities,identity,type Permission,type Capability,type Identity,type Invitation} from '../../packages/protocol'
 export const preferences=z.strictObject({
   port:z.int().min(1024).max(65535),seconds:z.int().min(2).max(60),limit:z.int().min(1).max(8),
   lifetime:z.int().min(30).max(300),days:z.int().min(1).max(30),notifications:z.boolean(),
@@ -22,6 +22,6 @@ export type Binding={address:string;kind:'loopback'|'local'|'private'}
 export interface Pending {id:string;identity:Identity;code:string;expires:number}
 export interface Status {
   features?:Capability[];identity?:Identity;addresses:Binding[];settings:Preferences;listening?:Binding
-  devices:(Peer&{online:boolean})[];audit:{at:number;event:string;device:string}[]
+  devices:(Peer&{online:boolean;requested?:Permission[]})[];audit:{at:number;event:string;device:string}[]
   invite?:Invitation;pending?:Pending;clients:number;error?:string;enabled:boolean
 }

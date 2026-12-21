@@ -45,6 +45,32 @@ class OrbitModule(private val ctx: ReactApplicationContext) : ReactContextBaseJa
     @ReactMethod fun store(profile: String,p: Promise) = deliver(p) { vault.storeProfile(profile);true }
     @ReactMethod fun reset(p: Promise) = deliver(p) { active?.stop();vault.reset();true }
 
+    @ReactMethod fun phone(p: Promise) = deliver(p) {
+        val battery = ctx.getSystemService(android.os.BatteryManager::class.java)
+        val level = battery.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        val memory = android.app.ActivityManager.MemoryInfo()
+        ctx.getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(memory)
+        val cm = ctx.getSystemService(android.net.ConnectivityManager::class.java)
+        val link = cm.getNetworkCapabilities(cm.activeNetwork)
+        val network = when {
+            link == null -> "Offline"
+            link.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) -> "VPN"
+            link.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
+            link.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) -> "Cellular"
+            else -> "Other"
+        }
+        Arguments.createMap().apply {
+            putString("model",Build.MODEL)
+            putString("version",Build.VERSION.RELEASE)
+            putString("app",BuildConfig.VERSION_NAME)
+            if (level in 0..100) putInt("battery",level)
+            putBoolean("charging",battery.isCharging)
+            putDouble("memory",memory.availMem.toDouble())
+            putDouble("storage",ctx.filesDir.usableSpace.toDouble())
+            putDouble("uptime",android.os.SystemClock.elapsedRealtime()/1000.0)
+            putString("network",network)
+        }
+    }
     @ReactMethod fun scan(p: Promise) {
         val activity = ctx.currentActivity
         if (activity == null || scanner != null || ctx.checkSelfPermission(android.Manifest.permission.CAMERA) !=

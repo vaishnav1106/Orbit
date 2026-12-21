@@ -1,3 +1,5 @@
+import {allowed} from './commands'
+import type {Command,Sessions} from '../../../packages/protocol'
 import {interval,history,reading} from './live'
 import type {Telemetry} from '../../../packages/protocol'
 import {create} from 'zustand'
@@ -10,12 +12,13 @@ import type {Page} from './navigation'
 
 interface View {
   page:Page;ready:boolean;blocked:boolean;profile:Profile;state:State;publicId?:string
+  pending?:{id:string;action:Command['action'];accepted:boolean};sessions?:Sessions;outcome?:string
   sample?:Telemetry;history:Telemetry[];stale:boolean
   code?:string;error?:string;target?:string;pairing:boolean
 }
 export const useApp=create<View>(()=>({page:'Home',history:[],stale:false,ready:false,blocked:false,profile:empty(),state:'disconnected',pairing:false}))
 export const get=useApp.getState,patch=useApp.setState
-export function go(page:Page){patch({page,error:undefined});subscribe()}
+export function go(page:Page){patch({page,error:undefined});subscribe();refreshMedia()}
 export const selected=(state:View)=>state.profile.peers.find(p=>p.endpoint.server===state.profile.preferred)
 let active:Client|undefined,epoch=0
 let saving:Promise<unknown>=Promise.resolve()
@@ -52,6 +55,7 @@ export function disconnect(){
   active?.close()
   active=undefined
   clearReadings()
+  clearMedia()
   patch({target:undefined,state:'disconnected',code:undefined,pairing:false})
 }
 export async function resetIdentity(){
@@ -97,7 +101,7 @@ export async function connect(endpoint:Endpoint,invitation?:string){
     const client=new Client(keys,dial,()=>native.nonce(),{
       state:state=>{
         if(ticket!==epoch||state==='disconnected'&&!active)return
-        if(state!=='connected')clearReadings()
+        if(state!=='connected'){clearReadings();clearMedia()}
         patch({state})
         if(state==='revoked'){
           if(old||selected(get())?.endpoint.server===id)updatePeer(id,{revoked:true,permissions:[]})
@@ -109,6 +113,7 @@ export async function connect(endpoint:Endpoint,invitation?:string){
         }
       },
       stale:()=>clearReadings(true),
+      timeout:id=>{if(get().pending?.id===id)patch({pending:undefined,outcome:'Timed out · verify the computer before retrying'})},
       compare:code=>{if(ticket===epoch)patch({code})},
       failure:reason=>patch({error:{expired:'Invitation expired.',verification:'Certificate or identity verification failed.',declined:'Request declined, expired or already used.',unreachable:'Check the adapter, firewall and network.'}[reason]}),
       message:m=>{
@@ -125,12 +130,13 @@ export async function connect(endpoint:Endpoint,invitation?:string){
         if(m.type==='permission.update')updatePeer(id,{permissions:m.payload,features:[],identity:undefined})
         if(m.type==='session'||m.type==='permission.update'){
           clearReadings()
+          clearMedia()
           if(selected(get())?.permissions.includes('device.read'))client.identify()
           subscribe()
         }
         receive(m,endpoint)
       }
-    },()=>[],{uuid:()=>native.uuid(),retry:()=>get().profile.prefs.auto})
+    },()=>[{id:'android.battery',available:false,state:'unavailable',operations:[],permissions:[],limitation:'Local display only. No incoming requests.'}],{uuid:()=>native.uuid(),retry:()=>get().profile.prefs.auto})
     if(invitation)client.pair(invitation)
     else client.resume(endpoint)
     invitation=undefined
@@ -148,10 +154,27 @@ function receive(m:Frame,endpoint:Endpoint){
     const peer=selected(get())
     if(peer&&Date.now()-peer.last>=30000)updatePeer(endpoint.server,{last:Date.now()})
   }
+  if(m.type==='capabilities'){
+    updatePeer(endpoint.server,{features:m.payload})
+    loadSessions()
+  }
+  const pending=get().pending
+  if(pending&&pending.id===m.requestId){
+    if(m.type==='command.ack')patch({pending:{...pending,accepted:true}})
+    if(m.type==='command.rejected')patch({pending:undefined,outcome:'Rejected · '+m.payload.reason})
+    if(m.type==='command.result'){
+      if(pending.action==='media.list'&&Array.isArray(m.payload.value))patch({pending:undefined,sessions:m.payload.value})
+      else if(m.payload.value===true){
+        patch({pending:undefined,outcome:'Completed'})
+        refreshMedia(1100)
+      }else patch({pending:undefined,outcome:'Unexpected command result'})
+    }
+  }
   if(m.type==='device'){
     const info=identity.parse(m.payload.identity)
     if(info.id!==endpoint.server||info.key!==endpoint.key){disconnect();return}
     updatePeer(endpoint.server,{identity:info,features:m.payload.capabilities})
+    loadSessions();refreshMedia()
   }
 }
 export function rename(id:string,label:string){
@@ -172,4 +195,34 @@ function subscribe(){
   const seconds=wantsData()
   if(!seconds)clearReadings()
   if(active?.state==='connected')try{active.subscribe(seconds)}catch{clearReadings(true)}
+}
+let nextRefresh:ReturnType<typeof setTimeout>|undefined
+let lastSent=0
+function clearMedia(){
+  clearTimeout(nextRefresh)
+  patch({pending:undefined,outcome:undefined,sessions:undefined})
+}
+function mediaVisible(){return ['Media','Panel'].includes(get().page)}
+function loadSessions(){
+  if(!mediaVisible())return
+  if(allowed(selected(get()),{action:'media.list'}))act({action:'media.list'})
+  else patch({sessions:undefined})
+}
+function refreshMedia(after=5000){
+  clearTimeout(nextRefresh)
+  if(!mediaVisible()||active?.state!=='connected'||!selected(get())?.permissions.includes('device.read'))return
+  nextRefresh=setTimeout(()=>{
+    try{active?.discoverCapabilities()}catch{patch({sessions:undefined})}
+    refreshMedia()
+  },after)
+}
+export function act(cmd:Command){
+  const s=get(),peer=selected(s),now=Date.now()
+  if(!active||active.state!=='connected'||s.pending||s.target!==peer?.endpoint.server||!allowed(peer,cmd,active.latest,s.sessions))return
+  if(now-lastSent<450){if(cmd.action!=='media.list')patch({outcome:'Wait a moment before another change.'});return}
+  try{
+    const id=active.command(cmd)
+    lastSent=now
+    patch({pending:{id,action:cmd.action,accepted:false},...(cmd.action==='media.list'?{}:{outcome:undefined})})
+  }catch{patch({outcome:'Could not send command'})}
 }

@@ -4,6 +4,7 @@ import {Battery,ChevronDown,Cpu,HardDrive,MemoryStick,Monitor,Network,Music2,typ
 import {Button,Card,Heading,Item,Screen,T,grow,row,useColors} from './ui'
 import {connect,go,selected,useApp} from './store'
 import {bytes,percent} from './live'
+import {Feedback,Levels} from './Controls'
 import {Events} from './Devices'
 
 export function Selector(){
@@ -47,6 +48,8 @@ export default function Home(){
       <Item title="Network" icon={Network} detail={'↓ '+bytes(s?.downBytesPerSecond)+'/s     ↑ '+bytes(s?.upBytesPerSecond)+'/s'}/>
       <Item title="Playback" icon={Music2} detail={s?.playback??'Unavailable'} onPress={()=>go('Media')}/>
     </Card>
+    <Heading>Quick controls</Heading>
+    <Card><Levels/><Feedback/></Card>
     <Heading>Recent connections</Heading><Events/>
   </Screen>
 }

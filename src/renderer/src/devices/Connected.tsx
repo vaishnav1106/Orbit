@@ -41,7 +41,7 @@ function Pair({state,send}:{state:Status;send:Send}){
         <Scopes initial={[]} text="Approve device" save={permissions=>send({type:'approve',id:pending.id,permissions})}/>
       </>:<>
         {qr&&<img src={qr} alt="Temporary ORBIT Connect pairing QR code"/>}
-        <p>Use a Connect development client. The web workspace uses Quick share.</p>
+        <p>Scan with ORBIT Mobile or enter the code manually. The web workspace uses Quick share.</p>
         <details open={!qr}><summary>Manual pairing code</summary>
           <textarea className="field" aria-label="Temporary invitation" readOnly value={code} onFocus={e=>e.target.select()}/>
         </details>
@@ -67,6 +67,7 @@ function Device({peer,send}:{peer:Status['devices'][number];send:Send}){
       <label>Local name<input className="field" maxLength={48} value={name} onChange={e=>set(e.target.value)}/></label>
       <button className="secondary-button" disabled={!name.trim()||alias===name} onClick={()=>send({type:'rename',id,name})}>Rename</button>
     </div></details>
+    {peer.requested&&<p>Requested access · {peer.requested.map(p=>labels[p]).join(', ')||'None'}. Review permissions below.</p>}
     {!revoked&&<details><summary>Permissions · {peer.permissions.length} of {permissions.length}</summary>
       <Scopes key={peer.permissions.join()} initial={peer.permissions} text="Save permissions" save={permissions=>send({type:'permissions',id,permissions})}/>
     </details>}
@@ -154,7 +155,7 @@ export default function Connected(){
       </div>
       <h3><SlidersHorizontal size={17}/>Paired devices</h3>
       {state.devices.length?<div className="device-grid">{state.devices.map(peer=><Device key={peer.identity.id} peer={peer} send={send}/>)}</div>:
-        <p className="suite-card">No paired devices yet. Enable access and select Pair new device to connect a test client. For the web app, choose Quick share.</p>}
+        <p className="suite-card">No paired devices yet. Enable access and select Pair new device to connect ORBIT Mobile. For the web app, choose Quick share.</p>}
       <details className="suite-card"><summary><History size={17}/>Connection history</summary>
         <div className="suite">
           <p>Up to 60 recent events · Stored locally for {state.settings.days} days</p>

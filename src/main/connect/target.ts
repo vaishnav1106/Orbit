@@ -29,12 +29,14 @@ export function desktopTarget(device:string,monitor:Pick<SystemMonitor,'snapshot
       feature('gpu',false,[],[],'No verified GPU utilization provider')
     ])
   }
-  function snapshot(includeMedia:boolean):Telemetry{
+  function snapshot(includeMedia:boolean,levels?:{audio:boolean;display:boolean}):Telemetry{
     const s=monitor.snapshot, current=fresh(s.at)
     const volumes=fresh(s.drivesAt,90000)?s.drives?.flatMap(v=>v.capacity?[v.capacity]:[]):null
     const players=includeMedia?sessions():null
     const link=current&&s.network?.connected?s.network:null
     return telemetry.parse({
+      ...(levels?.audio&&current&&s.audio?{audio:{level:s.audio.volume,muted:s.audio.muted}}:{}),
+      ...(levels?.display&&current&&s.displays?{brightness:s.displays.slice(0,64).map(d=>d.brightness)}:{}),
       device,measured:s.at,stale:!current,storageAt:volumes?.length?s.drivesAt:null,mediaAt:players?media.measured:null,
       cpuPercent:current?s.cpu:null,ramPercent:current?s.memory?.percent??null:null,uptimeSeconds:current?s.uptime:null,
       batteryPercent:current?s.battery?.percent??null:null,charging:current?s.battery?.charging??null:null,

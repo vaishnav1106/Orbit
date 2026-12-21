@@ -81,6 +81,7 @@ export class Link {
   private apiSequence=0
   device?:Identity
   waiting?:string
+  requested?:Permission[]
   interval=0
   closed=false
   credential=''
@@ -130,6 +131,7 @@ export class Link {
     }
   }
   permissionsChanged(){
+    this.requested=undefined
     this.abort?.abort()
     this.jobs.clear()
     this.interval=0
@@ -200,6 +202,7 @@ export class Link {
         if(!this.allowed('device.read'))return reject()
         this.send('capabilities',this.capabilities(),m);break
       case 'permission.request':
+        this.requested=m.payload
         this.trust.record('permission request',m.source)
         this.send('permission.update',this.trust.get(m.source)!.permissions,m);break
       case 'telemetry.subscribe':
@@ -213,7 +216,12 @@ export class Link {
     }
   }
   capabilities(){return capabilities.parse(this.engine.target.capabilities())}
-  snapshot(){return telemetry.parse(this.engine.target.snapshot(this.allowed('media.read')))}
+  snapshot(){
+    // Keep strict Phase 9 decoders compatible. Only the Android alpha understands scoped readbacks.
+    const android=this.device?.platform==='android'&&this.device.appVersion==='2.0.0-alpha.2'
+    const levels=android?{audio:this.allowed('audio.control'),display:this.allowed('display.control')}:undefined
+    return telemetry.parse(this.engine.target.snapshot(this.allowed('media.read'),levels))
+  }
   lookup(id:string){return this.jobs.get(id)}
   async dispatch(m:Extract<Frame,{type:'command.request'}>,ws:boolean):Promise<Reply>{
     const finish=(r:Reply)=>{

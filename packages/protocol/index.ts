@@ -57,6 +57,7 @@ export const telemetry=z.strictObject({
   device:id,measured:time,stale:z.boolean(),storageAt:time.nullable(),mediaAt:time.nullable(),
   cpuPercent:percent,ramPercent:percent,batteryPercent:percent,charging:z.boolean().nullable(),
   storageBytes:quantity,freeBytes:quantity,downBytesPerSecond:quantity,upBytesPerSecond:quantity,
+  audio:z.strictObject({level,muted:z.boolean()}).optional(),brightness:z.array(level).max(64).optional(),
   uptimeSeconds:quantity,playback:playback.nullable(),available:z.array(z.enum(capabilityIds)).max(12)
 })
 export type Telemetry=z.infer<typeof telemetry>
