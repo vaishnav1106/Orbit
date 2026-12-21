@@ -88,6 +88,7 @@ export function DisplaySettings(){
 export default function Panel(){
   const p=useApp(s=>s.profile.prefs.panel),accent=useApp(s=>s.profile.prefs.accent),c=useColors()
   const state=useApp(s=>s.state)
+  const reduced=useApp(s=>s.profile.prefs.reducedMotion)
   const [ticks,step]=useState(0),[idle,rest]=useState(false),[tap,reset]=useState(0)
   const {width}=useWindowDimensions()
   const offline=['offline','revoked','disconnected','unauthorized','error'].includes(state)
@@ -107,8 +108,8 @@ export default function Panel(){
   },[tap,p.idle])
   const colors=p.night?palette('AMOLED',accent):c
   return <ThemeContext.Provider value={colors}>
-    <StatusBar hidden/>
-    <View style={{flex:1,backgroundColor:colors.bg,paddingHorizontal:14,paddingVertical:4,transform:[{translateX:(ticks%4)-2},{translateY:Math.floor(ticks/2)-2}]}}
+    <StatusBar hidden animated={false}/>
+    <View style={{flex:1,backgroundColor:colors.bg,paddingHorizontal:14,paddingVertical:4,transform:reduced?undefined:[{translateX:(ticks%4)-2},{translateY:Math.floor(ticks/2)-2}]}}
       onTouchStart={()=>{rest(false);reset(x=>x+1)}}>
       {!idle&&<View style={row}><View style={grow}><Selector/></View><Updated/>
         <Button title="Panel settings" icon={Settings2} compact onPress={()=>go('Settings')}/>

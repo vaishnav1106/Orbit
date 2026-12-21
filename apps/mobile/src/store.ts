@@ -1,6 +1,7 @@
+import {AppState,DeviceEventEmitter} from 'react-native'
 import {allowed} from './commands'
 import type {Command,Sessions} from '../../../packages/protocol'
-import {interval,history,reading} from './live'
+import {interval,history,reading,resumeAfterBackground,canRetry} from './live'
 import type {Telemetry} from '../../../packages/protocol'
 import {create} from 'zustand'
 import {Client} from '../../../packages/sdk/client'
@@ -32,8 +33,10 @@ export function persist(next:Profile){
 export function settings(update:Partial<Profile['prefs']>){
   const p=get().profile
   persist({...p,prefs:{...p.prefs,...update}})
+  if(update.seconds||update.lowPower!==undefined)subscribe()
 }
 export function note(event:string){
+  if(get().profile.prefs.notices)native.notify(event)
   const p=get().profile
   persist({...p,events:[{event,at:Date.now()},...p.events].slice(0,50)})
 }
@@ -103,13 +106,15 @@ export async function connect(endpoint:Endpoint,invitation?:string){
         if(ticket!==epoch||state==='disconnected'&&!active)return
         if(state!=='connected'){clearReadings();clearMedia()}
         patch({state})
+        if(state==='reconnecting')note('Connection lost')
         if(state==='revoked'){
           if(old||selected(get())?.endpoint.server===id)updatePeer(id,{revoked:true,permissions:[]})
           note('Access revoked')
         }
         if(['offline','revoked','unauthorized','error','disconnected'].includes(state)){
           patch({pairing:false,code:undefined,...(get().page==='Compare'?{page:'Pair' as const}:{})})
-          if(state!=='disconnected')note('Connection '+state)
+          if(state==='unauthorized')note(newPair?'Pairing rejected':'Connection failed')
+          if(state==='offline'||state==='error')note('Connection failed')
         }
       },
       stale:()=>clearReadings(true),
@@ -189,7 +194,7 @@ function clearReadings(stale=false){
 }
 function wantsData(){
   const s=get()
-  return s.state==='connected'&&selected(s)?.permissions.includes('telemetry.read')?interval(s.page,s.profile.prefs.seconds):0
+  return s.state==='connected'&&selected(s)?.permissions.includes('telemetry.read')?interval(s.page,s.profile.prefs.lowPower?8:s.profile.prefs.seconds):0
 }
 function subscribe(){
   const seconds=wantsData()
@@ -225,4 +230,33 @@ export function act(cmd:Command){
     lastSent=now
     patch({pending:{id,action:cmd.action,accepted:false},...(cmd.action==='media.list'?{}:{outcome:undefined})})
   }catch{patch({outcome:'Could not send command'})}
+}
+export function lifecycle(){
+  let resume=false
+  const state=AppState.addEventListener('change',next=>{
+    if(next==='background'){
+      resume=!!active&&resumeAfterBackground(get().state,get().pairing)
+      if(get().page==='Compare')go('Devices')
+      disconnect()
+    }else if(next==='active'&&resume){
+      resume=false
+      const peer=selected(get())
+      if(peer&&!peer.revoked&&get().profile.prefs.auto)void connect(peer.endpoint)
+    }
+  })
+  let returned:ReturnType<typeof setTimeout>|undefined
+  const network=DeviceEventEmitter.addListener('orbitNetwork',available=>{
+    clearTimeout(returned)
+    if(!available){
+      if(active?.state==='connected')active.networkChanged()
+      return
+    }
+    returned=setTimeout(()=>{
+      const peer=selected(get())
+      if(!peer||!canRetry(AppState.currentState==='active',get().profile.prefs.auto,peer.revoked,get().pairing))return
+      if(get().state==='offline')void connect(peer.endpoint)
+      else if(active?.state==='connected')active.networkChanged()
+    },900)
+  })
+  return ()=>{clearTimeout(returned);state.remove();network.remove();disconnect()}
 }

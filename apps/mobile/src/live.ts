@@ -20,3 +20,9 @@ export function uptime(seconds?:number|null){
   if(seconds==null)return '—'
   return Math.floor(seconds/3600)+' h '+Math.floor(seconds/60%60)+' min'
 }
+export function resumeAfterBackground(state:string,pairing:boolean){
+  return !pairing&&['connected','connecting','reconnecting','authenticating'].includes(state)
+}
+export function canRetry(foreground:boolean,auto:boolean,revoked:boolean,pairing:boolean){
+  return foreground&&auto&&!revoked&&!pairing
+}

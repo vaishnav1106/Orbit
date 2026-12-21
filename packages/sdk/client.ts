@@ -193,6 +193,9 @@ export class Client {
     this.port=undefined
     this.exchange=undefined
   }
+  networkChanged(){
+    if(this.state==='connected')this.lost()
+  }
   private lost(){
     this.release()
     if(!this.approved||this.attempts>=6||this.options.retry?.()===false)return this.transition('offline')

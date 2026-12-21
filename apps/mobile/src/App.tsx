@@ -1,17 +1,18 @@
 import React,{useEffect} from 'react'
-import {BackHandler,Pressable,View,StatusBar} from 'react-native'
+import {BackHandler,Pressable,View,StatusBar,useColorScheme,Alert} from 'react-native'
 import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context'
 import {House,PanelsTopLeft,Settings2,Music2,MonitorSmartphone} from 'lucide-react-native'
 import {tabs,back} from './navigation'
 import {Screen,T,styles,useColors,Button,ThemeContext} from './ui'
 import {Welcome,Pairing,Compare} from './Pairing'
-import {boot,disconnect,go,useApp} from './store'
+import {boot,disconnect,go,lifecycle,resetIdentity,useApp} from './store'
 import {palette} from './theme'
 const icons={Home:House,Devices:MonitorSmartphone,Media:Music2,Panel:PanelsTopLeft,Settings:Settings2}
 export default function App(){
   const prefs=useApp(s=>s.profile.prefs)
-  useEffect(()=>{void boot()},[])
-  return <SafeAreaProvider><ThemeContext.Provider value={palette(prefs.theme,prefs.accent)}><Shell/></ThemeContext.Provider></SafeAreaProvider>
+  const light=useColorScheme()==='light'
+  useEffect(()=>{void boot();return lifecycle()},[])
+  return <SafeAreaProvider><ThemeContext.Provider value={palette(prefs.theme,prefs.accent,light)}><Shell/></ThemeContext.Provider></SafeAreaProvider>
 }
 function Shell(){
   const page=useApp(s=>s.page),ready=useApp(s=>s.ready),blocked=useApp(s=>s.blocked),error=useApp(s=>s.error)
@@ -26,7 +27,12 @@ function Shell(){
   },[page])
   function route(){
     if(!ready)return <Screen title="ORBIT" sub="Your devices. Your universe."><T>Opening secure profile…</T></Screen>
-    if(blocked)return <Screen title="Storage unavailable"><T>Unlock your phone and restart ORBIT.</T></Screen>
+    if(blocked)return <Screen title="Storage unavailable"><T>Unlock your phone and restart ORBIT. Only reset if you cannot recover the encrypted profile.</T>
+      <Button danger title="Reset this phone" onPress={()=>Alert.alert('Erase this phone’s ORBIT data?','This permanently removes keys, connections, settings and history.',[{text:'Cancel'},{text:'Erase',style:'destructive',onPress:()=>void resetIdentity()}])}/></Screen>
+    if(['Settings','About','Security'].includes(page)){
+      const Settings=require('./Settings').default
+      return <Settings/>
+    }
     if(page==='Panel'||page==='Editor'){
       const module=require('./Panel')
       const PageView=page==='Panel'?module.default:module.Editor
@@ -50,7 +56,7 @@ function Shell(){
     return <Screen title={page}><Button title="Pair new device" primary onPress={()=>go('Pair')}/></Screen>
   }
   return <SafeAreaView style={{flex:1,backgroundColor:c.bg}}>
-    <StatusBar barStyle="light-content"/>
+    <StatusBar barStyle={c.light?'dark-content':'light-content'}/>
     {error&&<View accessibilityRole="alert" style={{padding:12}}><T color={c.warn}>{error}</T></View>}
     <View style={{flex:1}}>{route()}</View>
     {ready&&!blocked&&page!=='Panel'&&page!=='Welcome'&&page!=='Compare'&&<View style={[styles.bar,{borderTopColor:c.border}]}>{tabs.map(tab=>{

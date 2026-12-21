@@ -15,17 +15,19 @@ export type Peer=z.infer<typeof peer>
 export const preferences=z.strictObject({
   name,panel:panelSchema,mode:z.enum(['Remote','Panel']),theme:z.enum(['Dark','Light','AMOLED','System']),
   accent:z.enum(['Iris','Lagoon','Apricot','Lilac']),seconds:z.int().min(2).max(10),
-  auto:z.boolean(),completed:z.boolean()
+  auto:z.boolean(),completed:z.boolean(),reducedMotion:z.boolean(),notices:z.boolean(),lowPower:z.boolean()
 })
-export const defaults:z.infer<typeof preferences>={panel,name:'My phone',mode:'Remote',theme:'Dark',accent:'Iris',seconds:2,auto:true,completed:false}
+export const defaults:z.infer<typeof preferences>={panel,name:'My phone',mode:'Remote',theme:'Dark',accent:'Iris',seconds:2,auto:true,completed:false,reducedMotion:false,notices:false,lowPower:false}
 export const record=z.strictObject({at:z.int().nonnegative(),event:z.string().max(100)})
-export const profile=z.strictObject({schema:z.literal(1),prefs:preferences,peers:z.array(peer).max(16),
+export const profile=z.strictObject({schema:z.literal(2),prefs:preferences,peers:z.array(peer).max(16),
   preferred:id.optional(),events:z.array(record).max(50)})
 export type Profile=z.infer<typeof profile>
-export function empty():Profile{return {schema:1,prefs:{...defaults},peers:[],events:[]}}
+export function empty():Profile{return {schema:2,prefs:{...defaults},peers:[],events:[]}}
 export function restore(text:string|null){
   if(text===null)return empty()
-  const value=profile.parse(JSON.parse(text))
+  const raw=JSON.parse(text)
+  if(raw.schema===1){raw.schema=2;raw.prefs={...defaults,...raw.prefs}}
+  const value=profile.parse(raw)
   const ids=new Set(value.peers.map(p=>p.endpoint.server))
   if(ids.size!==value.peers.length||value.preferred&&!ids.has(value.preferred))throw Error('Invalid registry')
   return value

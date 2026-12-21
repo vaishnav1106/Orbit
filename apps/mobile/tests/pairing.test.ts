@@ -56,3 +56,24 @@ test('Panel keeps custom layout across restart and refuses duplicate widgets',()
   assert.equal(r.prefs.panel.custom[0].id,'RAM')
   assert(!panelSchema.safeParse({...r.prefs.panel,custom:Array(2).fill(r.prefs.panel.custom[0])}).success)
 })
+import {resumeAfterBackground,canRetry} from '../src/live'
+test('background transitions, disconnected users and revoked devices cannot silently reopen',()=>{
+  assert(!resumeAfterBackground('disconnected',false))
+  assert(!resumeAfterBackground('authenticating',true))
+  assert(resumeAfterBackground('connected',false))
+  assert(!canRetry(false,true,false,false))
+  assert(!canRetry(true,true,true,false))
+  assert(!canRetry(true,false,false,false))
+  assert(canRetry(true,true,false,false))
+})
+test('version 1 preferences migrate and future data is left untouched',()=>{
+  const v1=JSON.parse(JSON.stringify(empty()))
+  v1.schema=1
+  v1.prefs.name='Personal phone'
+  delete v1.prefs.notices
+  const profile=restore(JSON.stringify(v1))
+  assert.equal(profile.prefs.name,'Personal phone')
+  assert.equal(profile.prefs.notices,false)
+  assert.equal(profile.schema,2)
+  assert.throws(()=>restore(JSON.stringify({...profile,schema:3})))
+})

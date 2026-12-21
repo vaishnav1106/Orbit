@@ -32,7 +32,38 @@ class OrbitModule(private val ctx: ReactApplicationContext) : ReactContextBaseJa
             scanner = null
         }
     }
-    init { ctx.addActivityEventListener(results) }
+    private val connectivity = ctx.getSystemService(android.net.ConnectivityManager::class.java)
+    private val changes = object: android.net.ConnectivityManager.NetworkCallback() {
+        private var previous: android.net.Network? = null
+        override fun onAvailable(network: android.net.Network) {
+            if (previous!=null && previous!=network && ctx.hasActiveReactInstance()) ctx.emitDeviceEvent("orbitNetwork",true)
+            previous = network
+        }
+        override fun onLost(network: android.net.Network) {
+            if (previous==network && ctx.hasActiveReactInstance()) ctx.emitDeviceEvent("orbitNetwork",false)
+        }
+    }
+    init {
+        ctx.addActivityEventListener(results)
+        connectivity.registerDefaultNetworkCallback(changes)
+    }
+    private var lastNotice = 0L
+    @ReactMethod fun notify(event: String) {
+        if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        if (event !in listOf("Pairing approved","Pairing rejected","Access revoked","Connection lost","Connection failed")) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (event.startsWith("Connection") && now - lastNotice < 30000) return
+        lastNotice = now
+        val manager = ctx.getSystemService(android.app.NotificationManager::class.java)
+        val channel = "orbit-connections"
+        manager.createNotificationChannel(android.app.NotificationChannel(channel,"Device connections",android.app.NotificationManager.IMPORTANCE_DEFAULT))
+        val intent = android.app.PendingIntent.getActivity(ctx,0,Intent(ctx,MainActivity::class.java),android.app.PendingIntent.FLAG_IMMUTABLE)
+        val notice = android.app.Notification.Builder(ctx,channel).setSmallIcon(R.drawable.notification)
+            .setContentTitle("ORBIT Mobile").setContentText(event).setVisibility(android.app.Notification.VISIBILITY_PRIVATE)
+            .setContentIntent(intent).setAutoCancel(true).build()
+        try { manager.notify(610,notice) } catch (_: SecurityException) { /* permission changed */ }
+    }
     private fun deliver(p: Promise, action: () -> Any?) {
         try { p.resolve(action()) } catch (_: Exception) { p.reject("unavailable","Operation unavailable") }
     }
@@ -155,6 +186,7 @@ class OrbitModule(private val ctx: ReactApplicationContext) : ReactContextBaseJa
     @ReactMethod fun close(id: String) { active?.takeIf { it.id==id }?.stop() }
     override fun invalidate() {
         active?.stop()
+        connectivity.unregisterNetworkCallback(changes)
         ctx.removeActivityEventListener(results)
         scanner?.resolve(null)
         scanner = null
