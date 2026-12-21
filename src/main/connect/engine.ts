@@ -96,7 +96,10 @@ export class Link {
     const api=this.engine.target.monitor
     if(!this.filter||!api)return
     this.updateAt=this.now+Math.max(this.trust.settings.seconds,this.filter.seconds)*1000
-    const data=api.page(this.trust.local.identity.id,this.filter,p=>this.allowed(p))
+    // One synchronous response, one validated grant set. Never retain it across ticks.
+    if(!this.active())return this.end('unauthorized')
+    const grants=new Set(this.trust.get(this.device!.id)!.permissions)
+    const data=api.page(this.trust.local.identity.id,this.filter,p=>grants.has(p))
     this.send(request?'monitor.snapshot':'monitor.update',request?data:incremental(this.previous,data),request)
     this.previous=data.denied?undefined:data
     if(data.denied)this.filter=undefined

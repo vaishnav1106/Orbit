@@ -29,8 +29,8 @@ export function feed(p:Pipeline,db:Archive,phones:Map<string,PhoneReading>,incid
       const news=q.alerts&&allow('alerts.read')
       p.observe(!!(processes||top))
       const all=p.values()
-      const rows=all.filter(m=>can(m,allow)&&(section==='Overview'?(q.ids??summaryIds).includes(m.id):
-        section==='History'?recordable(m):section===m.category&&(!q.ids||q.ids.includes(m.id))))
+      const rows=all.filter(m=>(section==='Overview'?(q.ids??summaryIds).includes(m.id):
+        section==='History'?recordable(m):section===m.category&&(!q.ids||q.ids.includes(m.id)))&&can(m,allow))
       const tasks=processes||top?p.tasks().slice().sort((a,b)=>(b.cpu??-1)-(a.cpu??-1)||(b.bytes??0)-(a.bytes??0)):[]
       const events=alerts||news?incidents().filter(a=>all.some(m=>m.id===a.metric&&can(m,allow))):[]
       return {device,section,offset,at,total:processes?tasks.length:alerts?events.length:rows.length,denied,
