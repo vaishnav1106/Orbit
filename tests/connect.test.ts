@@ -384,3 +384,35 @@ test('authenticated monitoring cancels on permission change and drops shared pho
     await until(()=>client.state==='revoked')
   }finally{client.close();service.stop();trust.close()}
 })
+import {gzipSync} from 'node:zlib'
+import {Peer,idle} from '../src/renderer/src/devices/peer'
+test('Quick Share waits for the committed answer when a channel opens during signaling',async t=>{
+  const candidate='a=candidate:1 1 udp 10 lab.local 1234 typ host'
+  const sdp=['v=0','m=application 9 UDP/DTLS/SCTP webrtc-datachannel','a=fingerprint:sha-256 '+Array(32).fill('AB').join(':'),candidate,''].join('\r\n')
+  const code='ORBIT1.'+gzipSync(sdp).toString('base64')
+  const channel={readyState:'open',onopen:()=>{},close:()=>{}}
+  class MockConnection{
+    localDescription={sdp}
+    remoteDescription?:{sdp:string}
+    createDataChannel(){return channel}
+    async setRemoteDescription(answer:{sdp:string}){
+      channel.onopen()
+      await wait(10)
+      this.remoteDescription=answer
+    }
+    close(){}
+  }
+  const globals=globalThis as unknown as Record<string,unknown>
+  const before=[globals.window,globals.RTCPeerConnection]
+  globals.window=globalThis
+  globals.RTCPeerConnection=MockConnection
+  t.after(()=>{[globals.window,globals.RTCPeerConnection]=before})
+  let view=idle
+  const peer=new Peer(true,s=>{view=s},()=>{throw Error()},async()=>false)
+  try{
+    await peer.finish(code)
+    await until(()=>view.check)
+    assert.equal(view.phase,'Compare codes')
+    assert(!view.active)
+  }finally{peer.close()}
+})

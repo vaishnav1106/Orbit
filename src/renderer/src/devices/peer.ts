@@ -33,6 +33,8 @@ export class Peer {
   private timeout:number
   private polling?:number
   private approved=false
+  private signaled=false
+  private comparing=false
   private finished=false
   private sending=false
   private outgoing?:File
@@ -47,7 +49,7 @@ export class Peer {
     this.update(this.state)
     this.timeout=window.setTimeout(()=>this.close('Pairing expired. Start again.'),180000)
     this.channel.binaryType='arraybuffer'
-    this.channel.onopen=()=>void this.connected().catch(()=>this.close('Could not verify the connection.'))
+    this.channel.onopen=()=>this.compareWhenReady()
     this.channel.onmessage=e=>{try{this.receive(e.data)}catch{this.close('Invalid device message.')}}
     this.channel.onclose=()=>this.close('Device disconnected.')
     this.channel.onerror=()=>this.close('Device connection failed.')
@@ -83,17 +85,30 @@ export class Peer {
         (line.split(' ')[2]?.toLowerCase()==='udp'&&line.includes(' typ host '))).join('\r\n')
       if(!validSession(sdp))throw Error()
       this.patch({phase:this.state.host?'Waiting for reply':'Return the reply',code:await encode(sdp)})
+      if(!this.state.host){this.signaled=true;this.compareWhenReady()}
     }catch{this.close('Could not prepare a local connection. Check the code, network permissions and browser support.')}
   }
   async finish(reply:string){
     try{
       this.patch({phase:'Connecting',code:''})
       await this.connection.setRemoteDescription({type:'answer',sdp:await decode(reply)})
+      this.signaled=true
+      this.compareWhenReady()
     }catch{this.close('Invalid or expired reply. Create a new invitation.')}
+  }
+  // A data channel can open before the answer has been applied to the JS peer.
+  private compareWhenReady(){
+    if(!this.signaled||this.channel.readyState!=='open'||this.finished||this.comparing)return
+    this.comparing=true
+    void this.connected().catch(()=>this.close('Could not verify the connection.'))
   }
   private async connected(){
     const pc=this.connection
-    const fingerprints=[pc.localDescription!,pc.remoteDescription!].map(d=>d.sdp.match(/a=fingerprint:sha-256 ([\da-f:]+)/i)![1].toUpperCase()).sort()
+    const fingerprints=[pc.localDescription,pc.remoteDescription].map(d=>{
+      const value=d?.sdp.match(/^a=fingerprint:sha-256 ((?:[\da-f]{2}:){31}[\da-f]{2})\s*$/im)?.[1]
+      if(!value)throw Error('Missing session fingerprint')
+      return value.toUpperCase()
+    }).sort()
     const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(fingerprints.join('|')))
     const check=Array.from(new Uint8Array(digest).slice(0,4),n=>n.toString(16).padStart(2,'0')).join('').toUpperCase()
     this.patch({phase:'Compare codes',check,code:''})
