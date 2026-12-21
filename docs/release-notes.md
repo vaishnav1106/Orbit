@@ -1,4 +1,6 @@
-# ORBIT Connect 2.0.0-alpha.2
+# ORBIT Connect 2.0.0-alpha.3
+
+Use **System** for live component charts, optional local history, alert rules and redacted exports. See [the monitoring guide](monitoring.md) and [the verification matrix](monitoring-verification.md). The iOS project requires native validation on a Mac. This build has no IPA.
 
 Private evaluation of ORBIT Mobile with a Windows x64 desktop. The same arm64 Android APK supports a handheld remote and a landscape Desk Panel. Connection is optional and requires a trusted local or private route, a temporary invitation, code comparison and individual grants. Camera and local notification access are optional. [Install and test both phones](mobile/testing.md). For developers see [build and signing](mobile/setup.md).
 

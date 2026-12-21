@@ -3,20 +3,26 @@
 ORBIT is a Windows desktop productivity dashboard built with Electron, React,
 TypeScript, Vite, Tailwind CSS, Zustand and Lucide React.
 
-**2.0.0-alpha.2 · private Android and Windows alpha**. Public distribution requires owner authorization and a project license. The Windows x64 installer and portable build are unsigned. The personal Android APK targets 64-bit ARM phones on Android 10 or newer. Keep these files private.
+**2.0.0-alpha.3 · private Android and Windows alpha**. Public distribution requires owner authorization and a project license. The Windows x64 installer and portable build are unsigned. The personal Android APK targets 64-bit ARM phones on Android 10 or newer. Keep these files private.
 
 ![Home clock at sunrise in a test profile](docs/images/clock.png)
 
+## Monitoring in 2.0.0-alpha.3
+
+Go to **System** to inspect the Windows host. Open **Settings → System** to choose a sampling mode, enable recording and adjust privacy. Use **Home → System monitor** on an authorized phone. The Windows agent, history recording, phone sharing and process visibility all require opt-in. The iOS project is present for Mac validation.
+
+See [monitoring, privacy and exports](docs/monitoring.md), [mobile setup](docs/mobile/monitoring.md) and the [hardware verification matrix](docs/monitoring-verification.md).
+
 ## Install and connect
 
-1. Back up existing data. Compare the file hash with a trusted copy of `release/SHA256SUMS.txt` using `Get-FileHash -Algorithm SHA256 .\release\ORBIT-Setup-2.0.0-alpha.2-x64.exe`. An adjacent checksum alone cannot establish who built the download.
-2. Run `release\ORBIT-Setup-2.0.0-alpha.2-x64.exe` for per-user setup. Choose your folder, complete setup and open **ORBIT Control Center** from Start. Alternatively, launch `release\ORBIT-Portable-2.0.0-alpha.2-x64.exe` directly. Both include Electron and SQLite. Neither requires a separate Node installation. If Windows blocks an unsigned file, keep protections enabled.
+1. Back up existing data. Compare the file hash with a trusted copy of `release/SHA256SUMS.txt` using `Get-FileHash -Algorithm SHA256 .\release\ORBIT-Setup-2.0.0-alpha.3-x64.exe`. An adjacent checksum alone cannot establish who built the download.
+2. Run `release\ORBIT-Setup-2.0.0-alpha.3-x64.exe` for per-user setup. Choose your folder, complete setup and open **ORBIT Control Center** from Start. Alternatively, launch `release\ORBIT-Portable-2.0.0-alpha.3-x64.exe` directly. Both include Electron and SQLite. Neither requires a separate Node installation. If Windows blocks an unsigned file, keep protections enabled.
 3. Use **Settings → Backup and restore** for private snapshots and **Settings → About** for manual release checks. Windows user data lives under `%APPDATA%\ORBIT Control Center`. Portable stores a separate profile in the `Portable` subdirectory on that computer. Startup at sign-in is opt-in for installed copies.
 4. For ORBIT Mobile, install the personal APK and follow [the Android installation and pairing guide](docs/mobile/testing.md). Use the same APK on both phones, pairing each one separately.
 
 ### Optional web workspace
 
-1. Host the contents of `release/ORBIT-Web-2.0.0-alpha.2.zip` on a trusted, dedicated HTTPS origin. Open that site on Android, iOS, Windows, Linux or macOS with a compatible current browser. Follow [install and pairing instructions](docs/user-guide.md). No site or app store listing has been published.
+1. Host the contents of `release/ORBIT-Web-2.0.0-alpha.3.zip` on a trusted, dedicated HTTPS origin. Open that site on Android, iOS, Windows, Linux or macOS with a compatible current browser. Follow [install and pairing instructions](docs/user-guide.md). No site or app store listing has been published.
 2. Open **Devices → Quick share** on desktop and **Devices** on the web workspace, exchange an invitation and reply, then compare codes. Status, approved task and focus changes, media controls and small files are supported. Each workspace keeps its own records.
 
 <img src="docs/images/mobile.png" alt="ORBIT web Home in a phone-sized browser test" width="270">

@@ -19,3 +19,10 @@ Use the repository’s private vulnerability reporting option if enabled. Otherw
 The desktop production npm audit returned zero findings during Phase 10. The mobile audit reported four moderate entries from the SVG dependency chain. See [Android dependency review](docs/mobile/architecture.md) and [phone permissions and security](docs/mobile/security.md).
 
 The earlier Windows candidate full audit returned 11 moderate findings including transitive dependents. The underlying advisories concern [glob ignore handling](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g), [minimatch pattern expansion](https://github.com/advisories/GHSA-g3hv-75wg-m249) and [escaping behavior](https://github.com/advisories/GHSA-c859-jr93-m5j4) in build dependencies. Build only reviewed inputs in a clean path without braces. No renderer or user file patterns enter the packaging workflow. Recheck upstream builder dependencies before release. Avoid forced dependency rewrites. The [privacy statement](docs/privacy.md) covers local and network data.
+## Monitoring privacy
+
+History and process inspection are off by default. The optional monitoring database is a local SQLite file under the application profile, protected by OS file access controls. It is separate from the productivity backup. Protect the Windows account and its backups accordingly. A report can disclose hardware and measurements even after redaction. Preview it before sending it to anyone.
+
+The desktop validates the sender and operation schema. It owns sampling, permission changes, report dialogs and deletion confirmations. Devices never receive an open query or filesystem interface. The telemetry, network, hardware, process, history, alert and phone grants are independent. A paired client can retain information it previously received. Revoke access immediately if a device is lost.
+
+See [monitoring permissions and retention](docs/monitoring.md) and [mobile security boundaries](docs/mobile/monitoring.md).

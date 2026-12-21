@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.0-alpha.3 · monitoring development build
+
+- Added the System monitoring center with a shared Windows collector, component charts, process inspection and event timeline.
+- Added opt-in SQLite history, comparisons, rules with cooldown and recovery, and local JSON, CSV, HTML and PDF reports.
+- Extended Connect v1 with additional grants, incremental updates, source-side range queries and optional phone readings. Network throughput now requires network.read even for legacy clients.
+- Added mobile monitoring, shared device cards and Performance panel tiles. Included an iOS project and Swift bridge for validation on macOS. Android remains the only locally packaged native mobile target.
+
 ## 2.0.0-alpha.2 · private Android and Windows test
 
 - Introduced ORBIT Mobile for Android 10+ arm64 with Remote and Desk Panel modes, multi-computer profiles, dashboard layouts, telemetry, controls and local connection notices.

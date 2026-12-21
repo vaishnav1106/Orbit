@@ -1,5 +1,7 @@
 # ORBIT Mobile architecture
 
+For the alpha.3 monitoring extensions, shared UI, device-specific preferences, secondary read-only streams and native Apple target, see [mobile monitoring](monitoring.md). The original Phase 9 audit and Phase 10 design follow.
+
 ## Phase 9 audit
 
 At 46f4049 the checkout was clean. No AGENTS.md, 2.0 branch, existing Android project or release tag was present locally. The remote had main and phase-9/connect. Work branches from the latter to preserve the Windows 1.0 history. Baseline TypeScript, desktop and web builds, 73 tests, encrypted desktop pairing and the legacy WebRTC smoke passed. The existing root app uses npm, Electron, a private SQLite trust database with Windows protected keys and a small TLS 1.3 WebSocket server. Authentication and authorization live under src/main/connect. There is no independent security package. Desktop CI and the release workflow build Windows and the PWA.

@@ -24,3 +24,6 @@ Desktop and web database files, snapshots and exported notes are **unencrypted**
 - The web host sees requests for static app files and updates. Site operators control the code that can access that origin’s storage. Use a dedicated trusted HTTPS origin.
 - Windows Connect listens only after explicit activation. QR and manual invitations include an address and temporary secret. Approved devices can receive scoped system metrics and playback state or invoke approved audio, display and playback actions. See [permissions and retention](connect/protocol.md).
 - Quick share pairing is opt-in. The invitation and reply contain connection details, potentially including local addresses. The two peers exchange status and selected titles after both approvals. A paired device can retain anything shared with it. File transfers and changes require additional approval. [WebRTC data channels use DTLS](https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Using_data_channels). No ORBIT relay, cloud database or public discovery service is configured. Compare codes in person and disconnect after use.
+## Alpha.3 monitoring
+
+See [local retention](monitoring.md) and [optional phone sharing](mobile/monitoring.md). Monitoring history is separate from productivity backups. Deleting the monitoring data leaves application settings, accounts and saved report files untouched.

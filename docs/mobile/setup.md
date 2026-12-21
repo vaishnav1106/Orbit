@@ -1,6 +1,6 @@
 # Android build and signing
 
-ORBIT Mobile is the separate React Native project in apps/mobile. Root npm run build:mobile still creates the earlier browser app. The Android app targets Android 16 (API 36) with a minimum of Android 10 (API 29), 64-bit ARM only. It has versionName 2.0.0-alpha.2 and versionCode 2000002. Increase the integer for every new installable build. The private package is com.orbit.controlcenter.mobile.alpha. Reserve a different owner-approved identity for any future public app.
+ORBIT Mobile is the separate React Native project in apps/mobile. Root npm run build:mobile still creates the earlier browser app. The Android app targets Android 16 (API 36) with a minimum of Android 10 (API 29), 64-bit ARM only. It has versionName 2.0.0-alpha.3 and versionCode 2000003. Increase the integer for every new installable build. The private package is com.orbit.controlcenter.mobile.alpha. Reserve a different owner-approved identity for any future public app.
 
 ## Windows development environment
 
@@ -47,7 +47,7 @@ From a Windows PowerShell session with the tool paths loaded, run these commands
 ./apps/mobile/scripts/sign-personal.ps1
 ```
 
-PrepareOnly creates a private PKCS12 key once. The key is encrypted with a random password protected by Windows DPAPI for the current user under .orbit-signing. The second command signs the APK separately from Gradle and checks it with apksigner. The output is release/ORBIT-Mobile-2.0.0-alpha.2.apk. Do not send either signing file to anyone. Losing the key or the ability to recover its password prevents updating the installed app in place.
+PrepareOnly creates a private PKCS12 key once. The key is encrypted with a random password protected by Windows DPAPI for the current user under .orbit-signing. The second command signs the APK separately from Gradle and checks it with apksigner. The output is release/ORBIT-Mobile-2.0.0-alpha.3.apk. Do not send either signing file to anyone. Losing the key or the ability to recover its password prevents updating the installed app in place.
 
 For an offline backup, use the original Windows account, a trusted local session and encrypted removable storage. Keep both ignored signing files and a recoverable backup of the DPAPI user profile. The DPAPI file alone will not work on a different Windows account. Before changing computers, use keytool with an owner-controlled secure password prompt and an encrypted backup destination to export a separately protected copy of the same signing key. Never put passwords in Git, terminal arguments, artifacts or build logs. Compare certificate fingerprints and test a restore before retiring the original machine.
 
