@@ -40,3 +40,17 @@ dependencies {
     implementation('org.bouncycastle:bcprov-jdk18on:1.84')
     testImplementation('junit:junit:4.13.2')
 }
+
+// JVM-only integration fixture. Requires the root tests TypeScript build before invocation.
+tasks.register('checkDesktopInterop', Exec) {
+    dependsOn 'testReleaseUnitTest'
+    workingDir rootProject.file('../../..')
+    doFirst {
+        def runtime = tasks.named('testReleaseUnitTest').get().classpath.filter { file ->
+            file.isDirectory() || file.toPath().startsWith(layout.buildDirectory.get().asFile.toPath()) ||
+                file.name.matches('.*(kotlin-stdlib|bcprov|okhttp|okio).*jar')
+        }
+        environment 'ORBIT_INTEROP_CLASSES', runtime.asPath
+    }
+    commandLine 'node', 'tests/android-interop.cjs'
+}

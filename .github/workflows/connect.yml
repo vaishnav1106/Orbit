@@ -1,0 +1,22 @@
+name: Shared Connect contracts
+on:
+  pull_request:
+    paths: ['packages/**', 'src/main/connect/**', 'src/shared/connect.ts', 'tests/connect.test.ts', 'apps/mobile/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.12.0
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx --no-install tsc -p tests/tsconfig.json
+      - run: node --test .cache/tests/tests/connect.test.js

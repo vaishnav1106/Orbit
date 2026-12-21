@@ -12,25 +12,27 @@
     "bundle": "react-native bundle --platform android --entry-file index.js --dev false --bundle-output android/app/build/test.bundle --assets-dest android/app/build/check --max-workers 2"
   },
   "dependencies": {
+    "@react-native-community/slider": "5.2.2",
+    "lucide-react-native": "1.94.0",
     "react": "19.2.3",
     "react-native": "0.86.3",
     "react-native-safe-area-context": "5.11.1",
     "react-native-svg": "15.16.2",
-    "lucide-react-native": "1.94.0",
-    "@react-native-community/slider": "5.2.2",
-    "zustand": "5.1.0",
-    "zod": "4.6.7"
+    "zod": "4.6.7",
+    "zustand": "5.1.0"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",
+    "@babel/plugin-transform-export-namespace-from": "7.29.17",
     "@babel/runtime": "^7.25.0",
-    "@react-native-community/cli": "20.1.0",
-    "@react-native-community/cli-platform-android": "20.1.0",
+    "@react-native-community/cli": "20.2.0",
+    "@react-native-community/cli-platform-android": "20.2.0",
     "@react-native/babel-preset": "0.86.3",
+    "@react-native/gradle-plugin": "0.86.3",
     "@react-native/metro-config": "0.86.3",
-    "@types/react": "^19.2.0",
     "@types/node": "^24.9.0",
-    "typescript": "5.9.3",
-    "tsx": "^4.21.0"
+    "@types/react": "^19.2.0",
+    "tsx": "^4.21.0",
+    "typescript": "5.9.3"
   }
 }

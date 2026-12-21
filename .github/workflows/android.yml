@@ -1,0 +1,58 @@
+name: Android checks
+on:
+  pull_request:
+    paths: ['apps/mobile/**', 'packages/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+    inputs:
+      artifacts:
+        description: 'Owner-approved unsigned alpha artifacts'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.12.0
+          cache: npm
+          cache-dependency-path: |
+            apps/mobile/package-lock.json
+            package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: .
+      - run: npx --no-install tsc -p tests/tsconfig.json
+        working-directory: .
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm test
+      - run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'cmake;3.22.1' 'ndk;27.1.12297006'
+      - run: bash android/gradlew -p android :app:checkDesktopInterop :app:assembleRelease --no-daemon --max-workers=2
+      - run: node scripts/check-release.cjs
+      - if: github.event_name == 'workflow_dispatch' && inputs.artifacts
+        run: bash android/gradlew -p android :app:bundleRelease --no-daemon --max-workers=2
+      - if: github.event_name == 'workflow_dispatch' && inputs.artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: orbit-android-unsigned-${{ github.sha }}
+          retention-days: 3
+          if-no-files-found: error
+          path: |
+            apps/mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk
+            apps/mobile/android/app/build/outputs/bundle/release/app-release.aab
