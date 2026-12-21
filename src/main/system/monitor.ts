@@ -33,6 +33,15 @@ export class SystemMonitor {
     private readonly background: () => boolean
   ) {}
 
+  onSample?:(snapshot:SystemSnapshot,raw:Record<string,unknown>,background:boolean)=>void
+  onStop?:()=>void
+  intervalOverride=0
+  resume(){
+    this.previousCpu=[]
+    this.previousNetwork=null
+    this.nextHardware=this.nextDrives=0
+    this.refresh()
+  }
   get snapshot() { return this.last }
 
   start() {
@@ -51,6 +60,7 @@ export class SystemMonitor {
   stop() {
     this.stopped = true
     clearTimeout(this.timer)
+    this.onStop?.()
     this.host.close()
   }
 
@@ -90,6 +100,7 @@ export class SystemMonitor {
         ...(!this.writingAudio && { audio: audio(raw.audio) })
       })
 
+      this.onSample?.(this.last,raw,this.background())
       if (at >= this.displayRetry && !this.writingDisplay) {
         const screens = displays(await this.read('displays'))
         if (!this.writingDisplay && !isDeepStrictEqual(this.last.displays, screens)) {
@@ -115,7 +126,7 @@ export class SystemMonitor {
     } finally {
       this.polling = false
       if (!this.stopped) {
-        const interval = this.background() ? this.performance()==='Lightweight'?30000:15000 : intervals[this.performance()]
+        const interval = this.background() ? this.performance()==='Lightweight'?30000:15000 : this.intervalOverride || intervals[this.performance()]
         this.timer = setTimeout(() => this.refresh(), Math.max(250, interval - (Date.now() - start)))
       }
     }

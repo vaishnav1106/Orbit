@@ -76,6 +76,25 @@ internal static class Monitoring
             pages=Read(Cim,"Win32_PageFileUsage","AllocatedBaseSize,CurrentUsage,PeakUsage")
         };
     }
+    public static object Processes()
+    {
+        var data = new List<object>();
+        foreach(var p in Process.GetProcesses()) using(p) {
+            if(data.Count>=1024)continue;
+            try {
+                var pid=p.Id;
+                if(pid==0)continue;
+                var name=p.ProcessName;
+                var cpu=Host.Try(()=>(double?)p.TotalProcessorTime.TotalMilliseconds);
+                var started=Host.Try(()=>(long?)new DateTimeOffset(p.StartTime).ToUnixTimeMilliseconds());
+                var bytes=Host.Try(()=>(long?)p.WorkingSet64);
+                var threads=Host.Try(()=>(int?)p.Threads.Count);
+                data.Add(new {pid,name,cpu,started,bytes,threads});
+            }catch(InvalidOperationException){}
+             catch(System.ComponentModel.Win32Exception){}
+        }
+        return new {ticks=Stopwatch.GetTimestamp()*1000.0/Stopwatch.Frequency,rows=data};
+    }
     public static object Interfaces()
     {
         var data=new List<object>();

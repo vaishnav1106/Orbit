@@ -106,7 +106,7 @@ export function network(previous: unknown, current: unknown): Network | null {
   const elapsed = nonnegative(row.ticks) && nonnegative(before.ticks) && before.id === row.id
     ? (row.ticks - before.ticks) / 1000 : 0
   function rate(now: unknown, then: unknown) {
-    return elapsed > 0 && nonnegative(now) && nonnegative(then) && now >= then ? (now - then) / elapsed : null
+    return elapsed > 0 && elapsed <= 60 && nonnegative(now) && nonnegative(then) && now >= then ? (now - then) / elapsed : null
   }
   return {
     connected: true, name, kind, ip,

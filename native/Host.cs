@@ -29,6 +29,7 @@ internal static class Host
             switch (parts[0])
             {
                 case "standardUser": return Trust.StandardUser();
+                case "processes": return Monitoring.Processes();
                 case "inventory": return Monitoring.Inventory();
                 case "activity": return Monitoring.Activity();
                 case "sensors": return Monitoring.Sensors();
