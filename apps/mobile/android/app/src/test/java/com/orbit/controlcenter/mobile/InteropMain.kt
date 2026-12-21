@@ -22,6 +22,27 @@ fun main() {
         .header("Host","127.0.0.1:$port").build()
     client.newCall(read).execute().use { check(it.code==200) }
     println("verified")
+    // The harness supplies the production SDK. All challenge operations stay in this JVM.
+    val request = origin.request.newBuilder().header("Host","127.0.0.1:$port").build()
+    val socket = client.newWebSocket(request, object : okhttp3.WebSocketListener() {
+        override fun onOpen(webSocket: okhttp3.WebSocket, response: okhttp3.Response) = println("open")
+        override fun onMessage(webSocket: okhttp3.WebSocket, text: String) = println("message $text")
+        override fun onClosing(webSocket: okhttp3.WebSocket, code: Int, reason: String) = println("closed")
+        override fun onFailure(webSocket: okhttp3.WebSocket, t: Throwable, response: okhttp3.Response?) = println("closed")
+    })
+    for (line in lines.lineSequence()) {
+        when {
+            line.startsWith("verify ") -> {
+                val sig = line.substringAfter(' ').substringBefore(' ')
+                check(Proof.verify(identity,line.substringAfter("verify $sig "),sig))
+                println("valid")
+            }
+            line.startsWith("sign ") -> println("proof " + Proof.sign(key,line.substringAfter(' ')))
+            line.startsWith("send ") -> check(socket.send(line.substringAfter(' ')))
+            else -> error("Unexpected test command")
+        }
+    }
+    socket.cancel()
     client.connectionPool.evictAll()
     client.dispatcher.executorService.shutdown()
 }

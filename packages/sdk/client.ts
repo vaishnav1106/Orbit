@@ -130,7 +130,7 @@ export class Client {
       const prior=this.subscription
       this.subscription=0
       this.transition('connected')
-      if(prior&&!this.subscription&&this.state==='connected' as State)this.subscribe(prior)
+      if(prior&&!this.subscription&&(this.state as State)==='connected')this.subscribe(prior)
     }else if(m.type!=='pair.approved'&&this.state!=='connected')throw Error()
     if(m.type==='error'&&m.payload.reason==='expired')return this.lost()
     if(m.type==='telemetry.snapshot'||m.type==='telemetry.update'){
