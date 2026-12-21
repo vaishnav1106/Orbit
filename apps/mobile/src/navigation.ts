@@ -1,6 +1,6 @@
 export const tabs=['Home','Devices','Media','Panel','Settings'] as const
 export type Tab=typeof tabs[number]
-export type Page=Tab|'Welcome'|'Pair'|'Compare'|'Details'|'Access'|'Diagnostics'|'Editor'|'History'|'Security'|'About'
+export type Page=Tab|'Monitor'|'Welcome'|'Pair'|'Compare'|'Details'|'Access'|'Diagnostics'|'Editor'|'History'|'Security'|'About'
 export function back(page:Page):Page|null{
   switch(page){
     case 'Home':case 'Welcome':return null

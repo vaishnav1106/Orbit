@@ -22,21 +22,23 @@ function About(){
     <Card>
       <Item title="ORBIT Connect" detail={version+' · protocol v1 · personal alpha'}/>
       <Item title="This phone" detail={id}/>
-      <Item title={phone?.model??'Device'} detail={phone?'Android '+phone.version+' · '+phone.network:'Unavailable'}/>
+      <Item title={phone?.model??'Device'} detail={phone?(Platform.OS==='ios'?'iOS ':'Android ')+phone.version+' · '+phone.network:'Unavailable'}/>
       <Item title="Battery" detail={percent(phone?.battery)+(phone?.charging?' · Charging':'')}/>
       <Item title="Available memory" detail={bytes(phone?.memory)}/>
       <Item title="Usable storage" detail={bytes(phone?.storage)}/>
       <Item title="Uptime" detail={uptime(phone?.uptime)}/>
+      <Item title="Thermal state" detail={phone?.thermal??'Unavailable'}/><Item title="Battery temperature" detail={phone?.temperature!=null?phone.temperature+' °C':'Unavailable'}/>
+      <Item title="Received / sent since boot" detail={bytes(phone?.received)+' / '+bytes(phone?.sent)}/>
     </Card>
-    <T>Phone readings stay here. ORBIT Mobile makes outgoing connections to approved computers. This version cannot receive remote phone commands.</T>
+    <T>Readings stay here unless you enable sharing for a paired computer. ORBIT Mobile makes outgoing connections to approved computers. This version cannot receive remote phone commands.</T>
   </Screen>
 }
 function Security(){
   const p=useApp(s=>s.profile)
   return <Screen title="Security" sub="Manage trust on this phone.">
-    <Card><Item title="Protected identity" icon={ShieldCheck} detail="Your Android Keystore protects the device key. A reset requires fresh desktop approval."/>
+    <Card><Item title="Protected identity" icon={ShieldCheck} detail="Device-protected storage secures your key. A reset requires fresh desktop approval."/>
       <Item title="Permissions" detail="Camera scans pairing codes. Optional notifications report connection changes. No microphone, contacts, location or notification-listener access."/>
-      <Button title="Android app settings" onPress={()=>void Linking.openSettings()}/>
+      <Button title="App settings" onPress={()=>void Linking.openSettings()}/>
     </Card>
     <Heading>Privacy & local data</Heading>
     <Card><T>Encrypted device profiles and up to 50 recent events stay on this phone. Telemetry history is held only in memory.</T>
@@ -51,7 +53,7 @@ function Security(){
 }
 let requested=false
 async function notifications(on:boolean){
-  if(on&&Number(Platform.Version)>=33){
+  if(on&&Platform.OS==='android'&&Number(Platform.Version)>=33){
     const code=PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS
     if(!await PermissionsAndroid.check(code)){
       if(requested){patch({error:'Enable notifications in Android app settings first.'});return}

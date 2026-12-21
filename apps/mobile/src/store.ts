@@ -1,4 +1,4 @@
-import {AppState,DeviceEventEmitter} from 'react-native'
+import {AppState,Platform} from 'react-native'
 import {allowed} from './commands'
 import type {Command,Sessions} from '../../../packages/protocol'
 import {interval,history,reading,resumeAfterBackground,canRetry} from './live'
@@ -8,10 +8,12 @@ import {Client} from '../../../packages/sdk/client'
 import type {State} from '../../../packages/sdk'
 import {discover,identity,name,type Permission,type Endpoint,type Frame} from '../../../packages/protocol'
 import {empty,forget,profile,remember,restore,validTarget,type Profile,type Peer} from './profile'
-import {dial,native,provider} from './adapter'
+import {dial,native,provider,events} from './adapter'
 import type {Page} from './navigation'
 
+import {phoneSchema,type Subscription,type Packet,type Range,type HistoryPage} from '../../../packages/protocol/monitor'
 interface View {
+  packet?:Packet;series?:HistoryPage;revision?:number
   page:Page;ready:boolean;blocked:boolean;profile:Profile;state:State;publicId?:string
   pending?:{id:string;action:Command['action'];accepted:boolean};sessions?:Sessions;outcome?:string
   sample?:Telemetry;history:Telemetry[];stale:boolean
@@ -58,6 +60,7 @@ export function disconnect(){
   epoch++
   active?.close()
   active=undefined
+  resetMonitor()
   clearReadings()
   clearMedia()
   patch({target:undefined,state:'disconnected',code:undefined,pairing:false})
@@ -106,7 +109,7 @@ export async function connect(endpoint:Endpoint,invitation?:string){
     const client=new Client(keys,dial,()=>native.nonce(),{
       state:state=>{
         if(ticket!==epoch||state==='disconnected'&&!active)return
-        if(state!=='connected'){clearReadings();clearMedia()}
+        if(state!=='connected'){resetMonitor();clearReadings();clearMedia()}
         patch({state})
         if(state==='reconnecting')note('Connection lost')
         if(state==='revoked'){
@@ -128,7 +131,8 @@ export async function connect(endpoint:Endpoint,invitation?:string){
         if(m.type==='session'){
           const trusted=old?.identity?.key===endpoint.key?old.identity:undefined
           const peer:Peer={endpoint,label:old?.label??'ORBIT Desktop',last:Date.now(),revoked:false,features:[],
-            permissions:m.payload.permissions,identity:trusted}
+            permissions:m.payload.permissions,identity:trusted,
+            ...(!newPair&&old?.endpoint.key===endpoint.key?{sharing:old.sharing,watch:old.watch,refresh:old.refresh}:{})}
           persist(remember(get().profile,peer))
           patch({pairing:false,code:undefined,error:undefined,...(get().page==='Compare'?{page:get().profile.prefs.mode==='Panel'?'Panel':'Home'}:{})})
           note(newPair?'Pairing approved':'Connected')
@@ -140,10 +144,12 @@ export async function connect(endpoint:Endpoint,invitation?:string){
           clearMedia()
           if(selected(get())?.permissions.includes('device.read'))client.identify()
           subscribe()
+          resetMonitor()
+          publishPhone()
         }
         receive(m,endpoint)
       }
-    },()=>[{id:'android.battery',available:false,state:'unavailable',operations:[],permissions:[],limitation:'Local display only. No incoming requests.'}],{uuid:()=>native.uuid(),retry:()=>get().profile.prefs.auto})
+    },()=>[],{uuid:()=>native.uuid(),retry:()=>get().profile.prefs.auto})
     if(invitation)client.pair(invitation)
     else client.resume(endpoint)
     invitation=undefined
@@ -155,6 +161,20 @@ export async function connect(endpoint:Endpoint,invitation?:string){
   }
 }
 function receive(m:Frame,endpoint:Endpoint){
+  if(m.type==='monitor.snapshot'||m.type==='monitor.update'){
+    if(filter?.section===m.payload.section&&filter?.offset===m.payload.offset){
+      patch({packet:m.payload})
+      for(const a of m.payload.alerts){
+        const key=endpoint.server+a.id+a.status+a.updated
+        if(a.notify&&!announced.has(key)&&Date.now()-(a.updated??a.at)<30000&&['Active','Recovered'].includes(a.status)){
+          announced.add(key)
+          if(announced.size>100)announced.delete(announced.values().next().value!)
+          if(new Date().getHours()>=8&&new Date().getHours()<22)note(a.status==='Active'?'Monitoring alert':'Monitoring recovered')
+        }
+      }
+    }
+  }
+  if(m.type==='monitor.history'&&m.payload.range.from===query?.from&&m.payload.range.metric===query.metric)patch({series:m.payload})
   if(m.type==='telemetry.update'||m.type==='telemetry.snapshot'){
     if(!wantsData())return
     const sample=reading(m.payload,endpoint.server,Date.now())
@@ -254,7 +274,7 @@ export function lifecycle(){
     }
   })
   let returned:ReturnType<typeof setTimeout>|undefined
-  const network=DeviceEventEmitter.addListener('orbitNetwork',available=>{
+  const network=events.addListener('orbitNetwork',available=>{
     clearTimeout(returned)
     if(!available){
       if(active?.state==='connected')active.networkChanged()
@@ -268,4 +288,41 @@ export function lifecycle(){
     },900)
   })
   return ()=>{clearTimeout(returned);state.remove();network.remove();disconnect()}
+}
+let filter:Subscription|undefined,query:Range|undefined,shareTimer:ReturnType<typeof setTimeout>|undefined,shareId=0
+const announced=new Set<string>()
+function resetMonitor(){
+  filter=undefined;query=undefined
+  clearTimeout(shareTimer);shareId++
+  patch({packet:undefined,series:undefined,revision:(get().revision??0)+1})
+}
+export function stream(q?:Subscription){
+  filter=q;query=undefined;patch({packet:undefined,series:undefined})
+  try{if(active?.state==='connected')active.monitor(q)}catch{patch({error:'Monitoring unavailable'})}
+}
+export function askRange(r:Range){
+  query=r;patch({series:undefined})
+  try{if(active?.state==='connected')active.history(r)}catch{patch({error:'History unavailable'})}
+}
+export function sharing(on:boolean){
+  const peer=selected(get())
+  if(!peer)return
+  updatePeer(peer.endpoint.server,{sharing:on})
+  if(!on&&active?.state==='connected')active.share()
+  publishPhone()
+}
+function publishPhone(){
+  clearTimeout(shareTimer)
+  const token=++shareId,peer=selected(get())
+  if(!peer?.sharing||!peer.permissions.includes('phone.share')||get().target!==peer.endpoint.server)return
+  async function tick(){
+    if(token!==shareId||inBackground||active?.state!=='connected')return
+    try{
+      const sample=phoneSchema.parse(await native.phone())
+      if(Platform.OS==='ios'){delete sample.storage;delete sample.uptime}
+      if(token===shareId&&!inBackground)active?.share(sample)
+    }catch{if(token===shareId)patch({error:'Phone readings unavailable.'})}
+    if(token===shareId)shareTimer=setTimeout(tick,15000)
+  }
+  void tick()
 }

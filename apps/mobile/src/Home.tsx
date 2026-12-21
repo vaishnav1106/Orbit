@@ -32,6 +32,7 @@ export default function Home(){
   const c=useColors(),peer=useApp(selected),s=useApp(v=>v.sample),history=useApp(v=>v.history),state=useApp(v=>v.state)
   const hour=new Date().getHours()
   return <Screen title={'Good '+(hour<12?'morning':hour<17?'afternoon':'evening')} sub="Your desktop at a glance">
+    <Button title="System monitor" icon={Cpu} onPress={()=>go('Monitor')}/>
     <Card style={{borderColor:c.accent}}>
       <Selector/><Updated/>
       {!peer?<Button primary title="Pair your first computer" onPress={()=>go('Pair')}/>:state==='connected'?

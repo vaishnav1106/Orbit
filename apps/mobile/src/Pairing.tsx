@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react'
-import {AppState,Linking,PermissionsAndroid,View} from 'react-native'
+import {AppState,Linking,PermissionsAndroid,Platform,View} from 'react-native'
 import {Camera,KeyRound,Monitor,ShieldCheck,Smartphone} from 'lucide-react-native'
 import {name} from '../../../packages/protocol'
 import {Button,Card,Choices,Field,Heading,Item,Screen,T,useColors} from './ui'
@@ -52,7 +52,7 @@ export function Pairing(){
     lock.current=true;setScanning(true)
     try{
       const permission=PermissionsAndroid.PERMISSIONS.CAMERA
-      if(!await PermissionsAndroid.check(permission)){
+      if(Platform.OS==='android'&&!await PermissionsAndroid.check(permission)){
         if(cameraAsked){setDenied(true);return}
         cameraAsked=true
         if(await PermissionsAndroid.request(permission)!=='granted'){setDenied(true);return}
@@ -71,7 +71,7 @@ export function Pairing(){
       <Item icon={KeyRound} title="2   Open Devices on your computer" detail="Select your network adapter, allow it and enable access. Choose Pair new device. This computer is for loopback only."/>
       <Item icon={Camera} title="3   Scan the invitation" detail="Camera access is used only to read the QR code. No images are saved."/>
       <Button icon={Camera} title="Scan QR code" primary disabled={scanning} onPress={scan}/>
-      {denied&&<Button title="Open Android app settings" onPress={()=>void Linking.openSettings()}/>}
+      {denied&&<Button title="Open app settings" onPress={()=>void Linking.openSettings()}/>}
     </Card>
     <Heading>Manual pairing</Heading>
     <Card>

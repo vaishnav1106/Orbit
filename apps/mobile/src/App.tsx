@@ -38,6 +38,10 @@ function Shell(){
       const PageView=page==='Panel'?module.default:module.Editor
       return <PageView/>
     }
+    if(page==='Monitor'){
+      const Monitor=require('./Monitor').default
+      return <Monitor/>
+    }
     if(page==='Media'){
       const Media=require('./Controls').default
       return <Media/>

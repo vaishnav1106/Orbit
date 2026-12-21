@@ -1,6 +1,7 @@
 import React,{memo,useEffect,useState} from 'react'
 import {Pressable,ScrollView,StatusBar,useWindowDimensions,View} from 'react-native'
 import {ArrowDown,ArrowUp,Battery,Cpu,HardDrive,LogOut,MemoryStick,Network,Settings2,X} from 'lucide-react-native'
+import {AdvancedTile,usePanelStream} from './Monitor'
 import {ids,layout,move,options,type PanelOptions,type Placement,type Widget} from './widgets'
 import {native} from './adapter'
 import {Button,Card,Choices,Heading,Screen,T,ThemeContext,Toggle,grow,row,useColors,wrap} from './ui'
@@ -36,6 +37,23 @@ function feature(id:Widget,description:string,category:'System'|'Controls'|'Time
   return {id,name:id,description,category,capability,defaultSize:[minimum+58,152],minimum:[minimum,110],schema:options,render}
 }
 export const registry={
+  'Logical CPUs':feature('Logical CPUs','Logical CPUs · authorized monitor feed','System','system',AdvancedTile),
+  'Frequency':feature('Frequency','Frequency · authorized monitor feed','System','system',AdvancedTile),
+  'CPU temperature':feature('CPU temperature','CPU temperature · authorized monitor feed','System','system',AdvancedTile),
+  'GPU':feature('GPU','GPU · authorized monitor feed','System','system',AdvancedTile),
+  'GPU temperature':feature('GPU temperature','GPU temperature · authorized monitor feed','System','system',AdvancedTile),
+  'VRAM':feature('VRAM','VRAM · authorized monitor feed','System','system',AdvancedTile),
+  'Disk activity':feature('Disk activity','Disk activity · authorized monitor feed','System','system',AdvancedTile),
+  'Upload':feature('Upload','Upload · authorized monitor feed','System','system',AdvancedTile),
+  'Download':feature('Download','Download · authorized monitor feed','System','system',AdvancedTile),
+  'Charging':feature('Charging','Charging · authorized monitor feed','System','system',AdvancedTile),
+  'Discharge':feature('Discharge','Discharge · authorized monitor feed','System','system',AdvancedTile),
+  'Thermals':feature('Thermals','Thermals · authorized monitor feed','System','system',AdvancedTile),
+  'Uptime':feature('Uptime','Uptime · authorized monitor feed','System','system',AdvancedTile),
+  'Top processes':feature('Top processes','Top processes · authorized monitor feed','System','system',AdvancedTile),
+  'Alerts':feature('Alerts','Alerts · authorized monitor feed','System','system',AdvancedTile),
+  'CPU history':feature('CPU history','CPU history · authorized monitor feed','System','system',AdvancedTile),
+  'Computers':feature('Computers','Computers · authorized monitor feed','System','system',AdvancedTile),
   CPU:feature('CPU','Processor activity','System','system',MetricTile),
   RAM:feature('RAM','Memory utilization','System','system',MetricTile),
   Battery:feature('Battery','Laptop charge','System','system',MetricTile),
@@ -75,7 +93,7 @@ export function DisplaySettings(){
   const p=useApp(s=>s.profile.prefs.panel)
   const change=(next:Partial<PanelOptions>)=>settings({panel:{...p,...next}})
   return <Card>
-    <Choices items={['System Monitor','Entertainment','Minimal','Custom'] as const} value={p.preset} set={preset=>change({preset})}/>
+    <Choices items={['System Monitor','Entertainment','Minimal','Performance','Custom'] as const} value={p.preset} set={preset=>change({preset})}/>
     <Button title="Edit custom layout" onPress={()=>go('Editor')}/>
     <Toggle title="Keep awake in Panel" on={p.awake} change={awake=>change({awake})}/>
     <Toggle title="AMOLED night palette" on={p.night} change={night=>change({night})}/>
@@ -93,6 +111,7 @@ export default function Panel(){
   const {width}=useWindowDimensions()
   const offline=['offline','revoked','disconnected','unauthorized','error'].includes(state)
   const tiles=React.useMemo(()=>p.preset==='Custom'?p.custom:layout(p.preset),[p.preset,p.custom])
+  usePanelStream(tiles,!idle&&!offline)
   useEffect(()=>{
     native.panel(true,p.awake,p.dim)
     return ()=>native.panel(false,false,false)
@@ -111,7 +130,8 @@ export default function Panel(){
     <StatusBar hidden animated={false}/>
     <View style={{flex:1,backgroundColor:colors.bg,paddingHorizontal:14,paddingVertical:4,transform:reduced?undefined:[{translateX:(ticks%4)-2},{translateY:Math.floor(ticks/2)-2}]}}
       onTouchStart={()=>{rest(false);reset(x=>x+1)}}>
-      {!idle&&<View style={row}><View style={grow}><Selector/></View><Updated/>
+      {!idle&&<View style={{...row,flexWrap:'wrap'}}><View style={grow}><Selector/></View><Updated/>
+        <Button title="Monitor" icon={Cpu} compact onPress={()=>go('Monitor')}/>
         <Button title="Panel settings" icon={Settings2} compact onPress={()=>go('Settings')}/>
         <Button title="Exit Panel" icon={LogOut} compact onPress={()=>go('Home')}/>
       </View>}

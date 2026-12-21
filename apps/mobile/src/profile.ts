@@ -10,7 +10,7 @@ export function transport(host:string){
 }
 export const target=endpoint.refine(e=>{try{transport(e.host);return true}catch{return false}})
 const peer=z.strictObject({endpoint:target,label:name,last:z.int().nonnegative(),revoked:z.boolean(),
-  permissions:grants,features:capabilities,identity:identity.optional()})
+  sharing:z.boolean().optional(),watch:z.boolean().optional(),refresh:z.int().min(2).max(60).optional(),permissions:grants,features:capabilities,identity:identity.optional()})
 export type Peer=z.infer<typeof peer>
 export const preferences=z.strictObject({
   name,panel:panelSchema,mode:z.enum(['Remote','Panel']),theme:z.enum(['Dark','Light','AMOLED','System']),

@@ -33,7 +33,7 @@ class OrbitModule(private val ctx: ReactApplicationContext) : ReactContextBaseJa
     override fun getName() = MODULE_NAME
     private val vault = Vault(ctx)
     private var scanner: Promise? = null
-    private var active: Socket? = null
+    private val links = java.util.concurrent.ConcurrentHashMap<String,Socket>()
     private val results = object: BaseActivityEventListener() {
         override fun onActivityResult(activity: Activity, requestCode: Int, resultCode: Int, data: Intent?) {
             if (requestCode != 5140) return
@@ -61,7 +61,7 @@ class OrbitModule(private val ctx: ReactApplicationContext) : ReactContextBaseJa
     @ReactMethod fun notify(event: String) {
         if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
             android.content.pm.PackageManager.PERMISSION_GRANTED) return
-        if (event !in listOf("Pairing approved","Pairing rejected","Access revoked","Connection lost","Connection failed")) return
+        if (event !in listOf("Pairing approved","Pairing rejected","Access revoked","Connection lost","Connection failed","Monitoring alert","Monitoring recovered")) return
         val now = android.os.SystemClock.elapsedRealtime()
         if (event.startsWith("Connection") && now - lastNotice < 30000) return
         lastNotice = now
@@ -84,7 +84,7 @@ class OrbitModule(private val ctx: ReactApplicationContext) : ReactContextBaseJa
     @ReactMethod fun verify(key: String,value: String,sig: String,p: Promise) = deliver(p) { Proof.verify(key,value,sig) }
     @ReactMethod fun load(p: Promise) = deliver(p) { vault.loadProfile() }
     @ReactMethod fun store(profile: String,p: Promise) = deliver(p) { vault.storeProfile(profile);true }
-    @ReactMethod fun reset(p: Promise) = deliver(p) { active?.stop();vault.reset();true }
+    @ReactMethod fun reset(p: Promise) = deliver(p) { links.values.toList().forEach { it.stop() };vault.reset();true }
 
     @ReactMethod fun panel(on: Boolean, awake: Boolean, dim: Boolean) {
         val activity = ctx.currentActivity ?: return
@@ -127,6 +127,16 @@ class OrbitModule(private val ctx: ReactApplicationContext) : ReactContextBaseJa
             putDouble("storage",ctx.filesDir.usableSpace.toDouble())
             putDouble("uptime",android.os.SystemClock.elapsedRealtime()/1000.0)
             putString("network",network)
+            val intent = ctx.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
+            val temp = intent?.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE,Int.MIN_VALUE)
+            if (temp != null && temp in -600..1800) putDouble("temperature",temp/10.0)
+            if (Build.VERSION.SDK_INT >= 29) {
+                val state = ctx.getSystemService(android.os.PowerManager::class.java)?.currentThermalStatus
+                val levels = listOf("None","Light","Moderate","Severe","Critical","Emergency","Shutdown")
+                if (state != null && state in levels.indices) putString("thermal",levels[state])
+            }
+            android.net.TrafficStats.getTotalRxBytes().takeIf { it >= 0 }?.let { putDouble("received",it.toDouble()) }
+            android.net.TrafficStats.getTotalTxBytes().takeIf { it >= 0 }?.let { putDouble("sent",it.toDouble()) }
         }
     }
     @ReactMethod fun scan(p: Promise) {
@@ -171,6 +181,7 @@ class OrbitModule(private val ctx: ReactApplicationContext) : ReactContextBaseJa
         @Synchronized fun stop(certificate: Boolean=false) {
             if (ended) return
             ended = true
+            links.remove(id,this)
             if (opened) event("close") else ready.reject(if(certificate)"certificate" else "offline","Connection failed")
             ws?.cancel()
             origin.client.connectionPool.evictAll()
@@ -186,16 +197,16 @@ class OrbitModule(private val ctx: ReactApplicationContext) : ReactContextBaseJa
             require(input.length <= 3500)
             val info = JSONObject(input)
             val origin = Origin(info.getString("host"),info.getInt("port"),info.getString("certificate"),info.getString("fingerprint"))
-            active?.stop()
+            require(links.size < 4 && !links.containsKey(id))
             val listener = Socket(id,origin,p)
-            active = listener
+            links[id] = listener
             listener.ws = origin.client.newWebSocket(origin.request,listener)
         } catch (_: Exception) { p.reject("certificate","Peer verification failed") }
     }
-    @ReactMethod fun send(id: String,raw: String) { active?.takeIf { it.id==id }?.write(raw) }
-    @ReactMethod fun close(id: String) { active?.takeIf { it.id==id }?.stop() }
+    @ReactMethod fun send(id: String,raw: String) { links[id]?.write(raw) }
+    @ReactMethod fun close(id: String) { links[id]?.stop() }
     override fun invalidate() {
-        active?.stop()
+        links.values.toList().forEach { it.stop() }
         connectivity.unregisterNetworkCallback(changes)
         ctx.removeActivityEventListener(results)
         scanner?.resolve(null)

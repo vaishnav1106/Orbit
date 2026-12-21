@@ -36,3 +36,11 @@ apps/mobile/android/build/
 apps/mobile/android/app/build/
 apps/mobile/android/.idea/
 apps/mobile/.metro-cache/
+apps/mobile/ios/Pods/
+apps/mobile/ios/build/
+apps/mobile/ios/.xcode.env.local
+apps/mobile/vendor/
+**/xcuserdata/
+*.mobileprovision
+*.ipa
+*.p12

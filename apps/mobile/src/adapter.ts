@@ -1,4 +1,4 @@
-import {DeviceEventEmitter,NativeModules} from 'react-native'
+import {DeviceEventEmitter,NativeEventEmitter,NativeModules,Platform} from 'react-native'
 import type {Dial,Transport} from '../../../packages/sdk'
 import {identity} from '../../../packages/protocol'
 import {version} from '../package.json'
@@ -11,19 +11,20 @@ export interface NativePort {
   open(id:string,endpoint:string):Promise<boolean>;send(id:string,text:string):void;close(id:string):void
   panel(enabled:boolean,awake:boolean,dim:boolean):void
   notify(event:string):void
-  phone():Promise<{model:string;version:string;app:string;battery?:number;charging:boolean;memory:number;storage:number;uptime:number;network:string}>
+  phone():Promise<import('../../../packages/protocol/monitor').Phone>
   scan():Promise<string|null>
 }
 export const native=NativeModules.OrbitNative as NativePort
+export const events=Platform.OS==='ios'?new NativeEventEmitter(NativeModules.OrbitNative):DeviceEventEmitter
 export async function provider(name:string){
   const data=JSON.parse(await native.identity())
-  return {identity:identity.parse({...data,name,platform:'android',type:'phone',version:1,appVersion:version}),
+  return {identity:identity.parse({...data,name,platform:Platform.OS==='ios'?'ios':'android',type:'phone',version:1,appVersion:version}),
     sign:(text:string)=>native.sign(text),verify:(key:string,text:string,sig:string)=>native.verify(key,text,sig)}
 }
 export const dial:Dial=async input=>{
   const endpoint=validTarget(input),id=native.uuid()
   let done=false,onText:((raw:string)=>void)|undefined,onClose:(()=>void)|undefined
-  const listener=DeviceEventEmitter.addListener('orbitSocket',(event:{id:string;kind:string;raw:string})=>{
+  const listener=events.addListener('orbitSocket',(event:{id:string;kind:string;raw:string})=>{
     if(id!==event.id||done)return
     if(event.kind==='message'&&onText)onText(event.raw)
     else end()
