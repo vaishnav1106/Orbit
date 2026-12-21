@@ -21,7 +21,7 @@ function StatusCard({peer}:{peer:Peer}){
     <View style={row}><Monitor color={c.accent} size={26}/><View style={grow}>
       <T bold size={19}>{peer.label}</T><T size={13} color={c.sub}>{peer.identity?.platform??'Desktop'} · {peer.identity?.type??'computer'} · {transport(peer.endpoint.host)} {peer.identity?.appVersion}</T>
     </View><T color={peer.revoked?c.bad:online?c.ok:c.sub}>{peer.revoked?'Revoked':state}</T></View>
-    <T size={14} color={c.sub}>{online?'Battery '+percent(sample?.batteryPercent):'Last seen '+new Date(peer.last).toLocaleString()}</T>
+    <T size={14} color={c.sub}>{online?'Battery '+percent(sample?.batteryPercent)+'   ·   ':''}Last seen {new Date(peer.last).toLocaleString()}</T>
     <T size={13} color={c.sub}>{peer.features.filter(f=>f.available).map(f=>f.id).join('  ·  ')||'Capabilities unavailable'}</T>
     <View style={wrap}>
       {online?<Button icon={Unplug} title="Disconnect" onPress={disconnect}/>:<Button primary title={selectedNow?'Reconnect':'Switch here'} disabled={peer.revoked} onPress={()=>void connect(peer.endpoint)}/>}

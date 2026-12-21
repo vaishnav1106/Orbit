@@ -22,6 +22,7 @@ export const get=useApp.getState,patch=useApp.setState
 export function go(page:Page){patch({page,error:undefined});subscribe();refreshMedia()}
 export const selected=(state:View)=>state.profile.peers.find(p=>p.endpoint.server===state.profile.preferred)
 let active:Client|undefined,epoch=0
+let inBackground=false
 let saving:Promise<unknown>=Promise.resolve()
 export function persist(next:Profile){
   const clean=profile.parse(next)
@@ -50,7 +51,7 @@ export async function boot(){
     const keys=await provider(profile.prefs.name)
     patch({profile,ready:true,publicId:keys.identity.id,page:profile.prefs.completed?profile.prefs.mode==='Panel'?'Panel':'Home':'Welcome'})
     const peer=selected(get())
-    if(profile.prefs.completed&&profile.prefs.auto&&peer&&!peer.revoked)connect(peer.endpoint)
+    if(!inBackground&&profile.prefs.completed&&profile.prefs.auto&&peer&&!peer.revoked)connect(peer.endpoint)
   }catch{patch({ready:true,blocked:true,error:'Secure profile unavailable. Data has not been overwritten.'})}
 }
 export function disconnect(){
@@ -101,6 +102,7 @@ export async function connect(endpoint:Endpoint,invitation?:string){
     validTarget(endpoint)
     const keys=await provider(get().profile.prefs.name)
     if(ticket!==epoch)return
+    if(inBackground){disconnect();return}
     const client=new Client(keys,dial,()=>native.nonce(),{
       state:state=>{
         if(ticket!==epoch||state==='disconnected'&&!active)return
@@ -146,7 +148,11 @@ export async function connect(endpoint:Endpoint,invitation?:string){
     else client.resume(endpoint)
     invitation=undefined
     active=client
-  }catch{patch({error:'Secure connection could not start.',state:'error',pairing:false,code:undefined})}
+  }catch{
+    if(ticket!==epoch)return
+    patch({error:'Secure connection could not start.',state:'error',pairing:false,code:undefined,
+      ...(get().page==='Compare'?{page:'Pair' as const}:{})})
+  }
 }
 function receive(m:Frame,endpoint:Endpoint){
   if(m.type==='telemetry.update'||m.type==='telemetry.snapshot'){
@@ -235,10 +241,13 @@ export function lifecycle(){
   let resume=false
   const state=AppState.addEventListener('change',next=>{
     if(next==='background'){
-      resume=!!active&&resumeAfterBackground(get().state,get().pairing)
+      inBackground=true
+      resume=resumeAfterBackground(get().state,get().pairing)
       if(get().page==='Compare')go('Devices')
       disconnect()
-    }else if(next==='active'&&resume){
+    }else if(next==='active'){
+      inBackground=false
+      if(!resume)return
       resume=false
       const peer=selected(get())
       if(peer&&!peer.revoked&&get().profile.prefs.auto)void connect(peer.endpoint)

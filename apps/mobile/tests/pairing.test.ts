@@ -32,6 +32,7 @@ test('desktop samples must be fresh, correctly addressed, and bounded',()=>{
   assert.equal(history(Array(400).fill(ok),{...ok,measured:100020}).length,30)
   assert.equal(interval('Settings',2),0)
   assert.equal(interval('Panel',1),2)
+  assert.equal(interval('Devices',2),8)
 })
 import {allowed} from '../src/commands'
 import type {Peer} from '../src/profile'

@@ -7,6 +7,7 @@ export function reading(raw:unknown,host:string,now:number){
   return parsed.data
 }
 export function interval(page:Page,seconds:number){
+  if(page==='Devices')return 8
   return ['Home','Panel','Details','Media'].includes(page)?Math.min(10,Math.max(2,seconds)):0
 }
 export const history=(items:Telemetry[],value:Telemetry)=>[...items.filter(s=>s.measured<value.measured).slice(-29),value]

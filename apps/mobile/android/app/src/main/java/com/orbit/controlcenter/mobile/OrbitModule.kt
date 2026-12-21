@@ -32,7 +32,7 @@ class OrbitModule(private val ctx: ReactApplicationContext) : ReactContextBaseJa
             scanner = null
         }
     }
-    private val connectivity = ctx.getSystemService(android.net.ConnectivityManager::class.java)
+    private val connectivity = requireNotNull(ctx.getSystemService(android.net.ConnectivityManager::class.java))
     private val changes = object: android.net.ConnectivityManager.NetworkCallback() {
         private var previous: android.net.Network? = null
         override fun onAvailable(network: android.net.Network) {
@@ -55,7 +55,7 @@ class OrbitModule(private val ctx: ReactApplicationContext) : ReactContextBaseJa
         val now = android.os.SystemClock.elapsedRealtime()
         if (event.startsWith("Connection") && now - lastNotice < 30000) return
         lastNotice = now
-        val manager = ctx.getSystemService(android.app.NotificationManager::class.java)
+        val manager = ctx.getSystemService(android.app.NotificationManager::class.java) ?: return
         val channel = "orbit-connections"
         manager.createNotificationChannel(android.app.NotificationChannel(channel,"Device connections",android.app.NotificationManager.IMPORTANCE_DEFAULT))
         val intent = android.app.PendingIntent.getActivity(ctx,0,Intent(ctx,MainActivity::class.java),android.app.PendingIntent.FLAG_IMMUTABLE)
@@ -94,11 +94,11 @@ class OrbitModule(private val ctx: ReactApplicationContext) : ReactContextBaseJa
         }
     }
     @ReactMethod fun phone(p: Promise) = deliver(p) {
-        val battery = ctx.getSystemService(android.os.BatteryManager::class.java)
+        val battery = requireNotNull(ctx.getSystemService(android.os.BatteryManager::class.java))
         val level = battery.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
         val memory = android.app.ActivityManager.MemoryInfo()
-        ctx.getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(memory)
-        val cm = ctx.getSystemService(android.net.ConnectivityManager::class.java)
+        requireNotNull(ctx.getSystemService(android.app.ActivityManager::class.java)).getMemoryInfo(memory)
+        val cm = connectivity
         val link = cm.getNetworkCapabilities(cm.activeNetwork)
         val network = when {
             link == null -> "Offline"

@@ -1,5 +1,5 @@
-import React,{useRef,useState} from 'react'
-import {Linking,PermissionsAndroid,View} from 'react-native'
+import React,{useEffect,useRef,useState} from 'react'
+import {AppState,Linking,PermissionsAndroid,View} from 'react-native'
 import {Camera,KeyRound,Monitor,ShieldCheck,Smartphone} from 'lucide-react-native'
 import {name} from '../../../packages/protocol'
 import {Button,Card,Choices,Field,Heading,Item,Screen,T,useColors} from './ui'
@@ -35,6 +35,18 @@ export function Pairing(){
   const c=useColors(),[manual,setManual]=useState(''),[scanning,setScanning]=useState(false)
   const [denied,setDenied]=useState(false)
   const lock=useRef(false)
+  // The scanner activity may return its result before the main window resumes.
+  const pendingScan=useRef<string|null>(null)
+  useEffect(()=>{
+    const listener=AppState.addEventListener('change',state=>{
+      if(state==='active'&&pendingScan.current){
+        const text=pendingScan.current
+        pendingScan.current=null
+        if(get().page==='Pair')pair(text)
+      }
+    })
+    return ()=>{pendingScan.current=null;listener.remove()}
+  },[])
   async function scan(){
     if(lock.current)return
     lock.current=true;setScanning(true)
@@ -46,7 +58,10 @@ export function Pairing(){
         if(await PermissionsAndroid.request(permission)!=='granted'){setDenied(true);return}
       }
       const text=await native.scan()
-      if(text&&get().page==='Pair')pair(text)
+      if(text&&get().page==='Pair'){
+        if(AppState.currentState==='active')pair(text)
+        else pendingScan.current=text
+      }
     }catch{patch({error:'The camera is unavailable. Use the manual code below.'})}
     finally{lock.current=false;setScanning(false)}
   }

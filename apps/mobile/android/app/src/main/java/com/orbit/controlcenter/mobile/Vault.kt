@@ -18,10 +18,12 @@ import org.json.JSONObject
 internal class Vault(private val context: Context) {
     private val alias = "orbit-v1"
     private fun file(name: String) = AtomicFile(File(context.noBackupFilesDir, name))
+    // Older Android versions may restore the last committed record from a .bak file on open.
+    private fun AtomicFile.hasRecord() = baseFile.exists() || File(baseFile.path + ".bak").exists()
     private fun key(): SecretKey {
         val keys = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         if (keys.containsAlias(alias)) return keys.getKey(alias,null) as SecretKey
-        require(!file("identity").exists() && !file("profile").exists())
+        require(!file("identity").hasRecord() && !file("profile").hasRecord())
         return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES,"AndroidKeyStore").apply {
             init(KeyGenParameterSpec.Builder(alias,KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setKeySize(256)
@@ -30,7 +32,7 @@ internal class Vault(private val context: Context) {
     }
     private fun read(name: String): String? {
         val source = file(name)
-        if (!source.exists()) return null
+        if (!source.hasRecord()) return null
         val bytes = source.readFully()
         require(bytes.size in 28..524320)
         return Cipher.getInstance("AES/GCM/NoPadding").run {
@@ -54,7 +56,7 @@ internal class Vault(private val context: Context) {
     }
     private fun identity(): JSONObject {
         read("identity")?.let { return JSONObject(it) }
-        require(!file("profile").exists())
+        require(!file("profile").hasRecord())
         return JSONObject().put("id",UUID.randomUUID().toString()).put("created",System.currentTimeMillis())
             .put("seed",encode(Ed25519PrivateKeyParameters(random).encoded)).also { save("identity",it.toString()) }
     }
